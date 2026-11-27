@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+  <title>Compra confirmada | Treinador Ruan</title><link rel="stylesheet" href="/assets/site.css">
+  <style>
+    body{min-height:100vh;display:grid;place-items:center;padding:24px;background:#101312;color:#f7f7f4}
+    .success-card{width:min(100%,560px);padding:36px;border:1px solid #343b37;border-radius:22px;background:#191f1c;box-shadow:0 24px 80px #0005}
+    .success-mark{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:#1e5138;color:#b7f2ca;font-size:26px}
+    h1{margin:22px 0 10px;font-size:clamp(28px,6vw,38px);line-height:1.1}p{color:#c3cbc5;line-height:1.65}
+    .cta{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:26px;padding:16px 20px;border-radius:12px;background:#20a35a;color:#fff;text-decoration:none;font-weight:700}
+    .cta[hidden]{display:none}.status{margin-top:20px;font-size:14px}.muted{color:#929d95;font-size:13px}
+  </style>
+</head>
+<body>
+  <main class="success-card" aria-live="polite">
+    <div class="success-mark" aria-hidden="true">✓</div>
+    <h1 id="title">Estamos confirmando sua compra</h1>
+    <p id="message">Aguarde só um instante. Assim que o pagamento for confirmado, liberaremos o botão para conversar com nossa inteligência artificial pelo WhatsApp.</p>
+    <a id="whatsapp-link" class="cta" href="#" target="_blank" rel="noopener noreferrer" hidden>Conversar com a IA no WhatsApp</a>
+    <p id="status" class="status">Verificando pagamento…</p>
+    <p class="muted">Não compartilhe este link de confirmação com outras pessoas.</p>
+  </main>
+  <script src="/assets/checkout-success.js" defer></script>
+</body>
+</html>

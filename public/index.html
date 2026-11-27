@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Treinador Ruan: planos de treino, conteúdo e consultoria para evoluir com orientação e consistência."
+    />
+    <meta name="theme-color" content="#101714" />
+    <title>Treinador Ruan | Seu próximo nível começa aqui</title>
+    <link rel="stylesheet" href="/assets/site.css" />
+    <script src="/assets/site.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Treinador Ruan, início"
+        ><span class="brand-mark">TR</span><span>TREINADOR <b>RUAN</b></span></a
+      >
+      <a class="top-link" href="#planos"
+        >Conheça os planos <span aria-hidden="true">↗</span></a
+      >
+    </header>
+    <main>
+      <section class="hero wrap">
+        <div class="hero-copy">
+          <p class="eyebrow"><span></span> TREINAMENTO COM DIREÇÃO</p>
+          <h1>Seu próximo nível começa com <em>um plano.</em></h1>
+          <p class="lead">
+            Escolha o acompanhamento que combina com seu momento. Tenha
+            orientação, organização e consistência para evoluir no seu ritmo.
+          </p>
+          <a class="primary-link" href="#planos"
+            >Encontrar meu plano <span aria-hidden="true">↓</span></a
+          >
+
+          <a
+            id="whatsapp-sales-link"
+            class="secondary-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            hidden
+            >Prefiro tirar dúvidas no WhatsApp</a
+          >
+          <div class="trust-line">
+            <span>✓</span> Escolha simples · Atendimento pelo WhatsApp
+          </div>
+        </div>
+        <div
+          class="hero-art"
+          aria-label="Área de treinamento funcional"
+          role="img"
+        >
+          <div class="art-ring"></div>
+          <div class="art-caption">
+            <b>CONSISTÊNCIA</b><span>é o que constrói resultado.</span>
+          </div>
+        </div>
+      </section>
+      <section class="plans-section" id="planos">
+        <div class="wrap">
+          <div class="section-heading">
+            <p class="eyebrow">ESCOLHA SUA JORNADA</p>
+            <h2>Um plano para cada fase.</h2>
+            <p>Comece de onde você está. Evolua com o suporte certo.</p>
+          </div>
+          <div id="plans" class="plans-grid" aria-live="polite">
+            <div class="loading">Carregando planos disponíveis…</div>
+          </div>
+          <p class="fine-print">
+            Os planos e valores exibidos são carregados diretamente do catálogo
+            oficial. A compra só é liberada para ofertas publicadas.
+          </p>
+        </div>
+      </section>
+      <section class="steps wrap">
+        <div>
+          <p class="eyebrow">SEM COMPLICAÇÃO</p>
+          <h2>Comece em poucos passos.</h2>
+        </div>
+        <ol>
+          <li>
+            <b>01</b
+            ><span
+              ><strong>Escolha seu plano</strong
+              ><small
+                >Compare as opções e selecione a que faz sentido para
+                você.</small
+              ></span
+            >
+          </li>
+          <li>
+            <b>02</b
+            ><span
+              ><strong>Finalize o pagamento</strong
+              ><small>Pagamento seguro processado pelo Stripe.</small></span
+            >
+          </li>
+          <li>
+            <b>03</b
+            ><span
+              ><strong>Continue pelo WhatsApp</strong
+              ><small
+                >Receba as boas-vindas e siga as próximas orientações.</small
+              ></span
+            >
+          </li>
+        </ol>
+      </section>
+      <section class="lead-section wrap" id="orientacao">
+        <div class="lead-card">
+          <p class="eyebrow">PRÓXIMO PASSO</p>
+          <h2>Quer ajuda para escolher seu plano?</h2>
+          <p>
+            Deixe seu contato. A equipe Treinador Ruan pode orientar sua
+            escolha, sem compromisso.
+          </p>
+          <form id="lead-form">
+            <label
+              >Seu nome<input
+                name="name"
+                autocomplete="name"
+                minlength="2"
+                maxlength="160"
+                required
+            /></label>
+            <label
+              >E-mail (opcional)<input
+                name="email"
+                type="email"
+                autocomplete="email"
+                maxlength="254"
+            /></label>
+            <label
+              >WhatsApp (opcional)<input
+                name="phoneE164"
+                type="tel"
+                autocomplete="tel"
+                placeholder="+5531999999999"
+                pattern="\+[1-9][0-9]{7,14}"
+                maxlength="20"
+            /></label>
+            <label
+              >Como prefere receber o retorno?
+              <select name="contactChannel" required>
+                <option value="">Selecione um canal</option>
+                <option value="EMAIL">E-mail</option>
+                <option value="WHATSAPP">WhatsApp</option>
+              </select>
+            </label>
+            <p class="fine-print">
+              O canal escolhido será usado para responder esta solicitação. Isso
+              não autoriza o envio de ofertas.
+            </p>
+            <label class="check-row optional"
+              ><input name="marketingConsent" type="checkbox" /><span
+                >Quero receber novidades e ofertas do Treinador Ruan. (Opcional;
+                o canal será confirmado separadamente.)</span
+              ></label
+            >
+            <button class="submit-button" type="submit">
+              Solicitar orienta??o
+            </button>
+            <p
+              id="lead-message"
+              class="form-message"
+              role="status"
+              aria-live="polite"
+            ></p>
+          </form>
+        </div>
+      </section>
+      <section class="checkout-section" id="checkout" hidden>
+        <div class="checkout-card">
+          <button
+            class="close-button"
+            id="close-checkout"
+            type="button"
+            aria-label="Fechar"
+          >
+            ×
+          </button>
+          <p class="eyebrow">QUASE LÁ</p>
+          <h2>Vamos preparar seu acesso.</h2>
+          <p id="selected-plan" class="selected-plan"></p>
+          <form id="checkout-form">
+            <label
+              >Seu nome<input
+                name="name"
+                autocomplete="name"
+                minlength="2"
+                maxlength="160"
+                required
+            /></label>
+            <label
+              >E-mail (opcional)<input
+                name="email"
+                type="email"
+                autocomplete="email"
+                maxlength="254"
+            /></label>
+            <label
+              >WhatsApp com código do país<input
+                name="phoneE164"
+                type="tel"
+                placeholder="+5531999999999"
+                autocomplete="tel"
+                pattern="\+[1-9][0-9]{7,14}"
+                required
+              /><small>Exemplo: +55 seguido do DDD e número.</small></label
+            >
+            <label class="check-row"
+              ><input name="whatsappConsent" type="checkbox" required /><span
+                >Autorizo mensagens transacionais sobre minha compra, entrega e
+                atendimento pelo WhatsApp.</span
+              ></label
+            >
+            <label class="check-row optional"
+              ><input name="marketingConsent" type="checkbox" /><span
+                >Quero receber novidades e ofertas do Treinador Ruan por
+                WhatsApp. (Opcional)</span
+              ></label
+            >
+            <button class="submit-button" type="submit">
+              Continuar para pagamento
+              <span aria-hidden="true">→</span>
+            </button>
+            <p id="checkout-message" class="form-message" role="status"></p>
+            <p class="secure-note">
+              Pagamento processado em ambiente seguro do Stripe. Não armazenamos
+              dados de cartão.
+            </p>
+          </form>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap footer-inner">
+        <a class="brand" href="/"
+          ><span class="brand-mark">TR</span
+          ><span>TREINADOR <b>RUAN</b></span></a
+        >
+        <p>Treinamento, orientação e evolução contínua.</p>
+        <small
+          >© <span id="year"></span> Treinador Ruan. ·
+          <button id="cookie-preferences" class="text-button" type="button">
+            Preferências de cookies
+          </button></small
+        >
+      </div>
+    </footer>
+    <section
+      id="cookie-consent"
+      class="cookie-consent"
+      role="dialog"
+      aria-labelledby="cookie-title"
+      aria-describedby="cookie-description"
+      hidden
+    >
+      <div class="cookie-copy">
+        <strong id="cookie-title">Sua privacidade importa</strong>
+        <p id="cookie-description">
+          Usamos cookies de marketing, com sua autorização, para medir campanhas
+          e melhorar a entrega dos anúncios. Você pode aceitar ou recusar. A
+          escolha pode ser alterada a qualquer momento em Preferências de
+          cookies.
+        </p>
+      </div>
+      <div class="cookie-actions">
+        <button id="cookie-reject" class="cookie-secondary" type="button">
+          Recusar</button
+        ><button id="cookie-accept" class="cookie-primary" type="button">
+          Aceitar cookies de marketing
+        </button>
+      </div>
+    </section>
+  </body>
+</html>

@@ -1,0 +1,386 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#111111" />
+    <title>AdministraÃ§Ã£o | Treinador Ruan</title>
+    <link rel="stylesheet" href="/assets/admin.css" />
+    <script src="/assets/admin.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Treinador Ruan"
+          >TREINADOR <span>RUAN</span></a
+        >
+        <span class="access-label">ACESSO LOCAL</span>
+      </header>
+      <section id="dashboard">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">VISÃƒO GERAL</p>
+            <h1>CRM de contatos</h1>
+          </div>
+          <button id="refresh" class="button button-quiet" type="button">
+            Atualizar
+          </button>
+        </div>
+        <div id="metrics" class="metrics" aria-live="polite"></div>
+        <section class="panel operations-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">OBSERVABILIDADE</p>
+              <h2>Saúde da plataforma</h2>
+            </div>
+            <button id="operations-refresh" class="button button-quiet" type="button">Atualizar indicadores</button>
+          </div>
+          <p id="operations-feedback" class="muted" role="status">Carregando indicadores...</p>
+          <div id="operations-metrics" class="metrics compact-metrics" aria-live="polite"></div>
+          <div class="panel-heading operations-alert-heading">
+            <h3>Exceções operacionais</h3>
+            <span id="operations-alert-count" class="muted">Verificando...</span>
+          </div>
+          <div id="operations-alerts" class="queue-alerts" aria-live="polite">
+            <p class="muted">Carregando exceções...</p>
+          </div>
+          <p class="footnote">Indicadores HTTP em janela móvel de 5 minutos. Custos e consumo de IA em 30 dias. Alertas são registrados localmente e não enviam mensagens externas.</p>
+        </section>        <section class="panel queue-alerts-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">SAÃšDE OPERACIONAL</p>
+              <h2>Alertas da fila</h2>
+            </div>
+            <span id="queue-alert-count" class="muted">Verificando...</span>
+          </div>
+          <div id="queue-alerts" class="queue-alerts" aria-live="polite">
+            <p class="muted">Carregando alertas operacionais...</p>
+          </div>
+        </section>
+        <section class="panel queue-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">OPERAÃ‡ÃƒO WHATSAPP</p>
+              <h2>Fila de mensagens</h2>
+            </div>
+            <div class="queue-controls">
+              <label class="filter-label" for="queue-status-filter"
+                >Status
+                <select id="queue-status-filter">
+                  <option value="">Todos</option>
+                  <option value="PENDING">Pendentes</option>
+                  <option value="PROCESSING">Processando</option>
+                  <option value="DEAD">Falhas definitivas</option>
+                  <option value="COMPLETED">ConcluÃ­dos</option>
+                </select>
+              </label>
+              <button
+                id="queue-refresh"
+                class="button button-quiet"
+                type="button"
+              >
+                Atualizar fila
+              </button>
+            </div>
+          </div>
+          <div
+            id="queue-metrics"
+            class="metrics compact-metrics"
+            aria-live="polite"
+          ></div>
+          <p id="queue-feedback" class="muted" role="status"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Recebida</th>
+                  <th>Tentativas</th>
+                  <th>Ãšltimo erro</th>
+                  <th>AÃ§Ã£o</th>
+                </tr>
+              </thead>
+              <tbody id="queue-jobs-body">
+                <tr>
+                  <td colspan="5">Carregando fila...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="footnote">
+            O reprocessamento manual Ã© permitido somente para falhas definitivas
+            e fica registrado na auditoria. ConteÃºdo das mensagens nÃ£o Ã©
+            exibido.
+          </p>
+        </section>
+        <section class="panel event-log-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">RASTREABILIDADE</p>
+              <h2>Registro de eventos</h2>
+            </div>
+            <button
+              id="events-refresh"
+              class="button button-quiet"
+              type="button"
+            >
+              Atualizar eventos
+            </button>
+          </div>
+          <p id="events-feedback" class="muted" role="status"></p>
+          <div id="event-log" class="event-log" aria-live="polite">
+            <p class="muted">Carregando eventos...</p>
+          </div>
+          <button
+            id="events-more"
+            class="button button-quiet"
+            type="button"
+            hidden
+          >
+            Carregar mais
+          </button>
+          <p class="footnote">
+            Exibe a??es e identificadores. Conte?do de mensagens, telefones e
+            payloads privados n?o s?o exibidos.
+          </p>
+        </section>
+        <section class="panel inbox-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">ATENDIMENTO WHATSAPP</p>
+              <h2>Inbox e atendimento humano</h2>
+            </div>
+            <div class="queue-controls">
+              <label class="filter-label" for="inbox-status-filter"
+                >Status
+                <select id="inbox-status-filter">
+                  <option value="">Todas as conversas</option>
+                  <option value="HUMAN_PENDING">Aguardando atendente</option>
+                  <option value="HUMAN_ACTIVE">Em atendimento humano</option>
+                  <option value="BOT_ACTIVE">IA ativa</option>
+                  <option value="BOT_PAUSED">IA pausada</option>
+                  <option value="CLOSED">Encerradas</option>
+                </select>
+              </label>
+              <input
+                id="inbox-search"
+                type="search"
+                maxlength="40"
+                placeholder="Buscar telefone"
+                aria-label="Buscar por telefone"
+              />
+              <button
+                id="inbox-refresh"
+                class="button button-quiet"
+                type="button"
+              >
+                Atualizar inbox
+              </button>
+            </div>
+          </div>
+          <p id="inbox-feedback" class="muted" role="status"></p>
+          <div class="inbox-layout">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Contato</th>
+                    <th>Status</th>
+                    <th>Ãšltima mensagem</th>
+                    <th>AtribuiÃ§Ã£o</th>
+                    <th>AÃ§Ã£o</th>
+                  </tr>
+                </thead>
+                <tbody id="inbox-conversations-body">
+                  <tr>
+                    <td colspan="5">Carregando conversas...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <section
+              class="conversation-detail"
+              aria-label="HistÃ³rico da conversa"
+            >
+              <div class="conversation-detail-heading">
+                <h3 id="conversation-title">Selecione uma conversa</h3>
+                <span id="conversation-status" class="muted"></span>
+              </div>
+              <div
+                id="conversation-messages"
+                class="conversation-messages"
+                aria-live="polite"
+              >
+                <p class="muted">O histÃ³rico serÃ¡ exibido aqui.</p>
+              </div>
+              <form id="human-reply-form" class="human-reply-form">
+                <label for="human-reply-message">Resposta do atendente</label>
+                <textarea
+                  id="human-reply-message"
+                  maxlength="4096"
+                  rows="3"
+                  placeholder="Digite uma resposta..."
+                  required
+                ></textarea>
+                <button
+                  id="human-reply-send"
+                  class="button"
+                  type="submit"
+                  disabled
+                >
+                  Enviar pela fila
+                </button>
+                <small class="muted"
+                  >DisponÃ­vel somente quando a conversa estiver sob atendimento
+                  humano e dentro da janela de 24 horas.</small
+                >
+              </form>
+            </section>
+          </div>
+          <p class="footnote">
+            Assumir uma conversa pausa a IA e registra o atendente na auditoria.
+            Retomar a automaÃ§Ã£o reativa a IA. O painel nÃ£o envia mensagens ao
+            cliente.
+          </p>
+        </section>
+        <section class="panel ai-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">INTELIGÃŠNCIA ARTIFICIAL</p>
+              <h2>Provedores e consumo</h2>
+            </div>
+            <span id="ai-period" class="muted">Ãšltimos 30 dias</span>
+          </div>
+          <div id="providers" class="providers" aria-live="polite"></div>
+          <div id="ai-usage" class="usage-summary"></div>
+          <p id="ai-feedback" class="muted" role="status"></p>
+        </section>
+        <section class="panel ai-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">IA COMERCIAL</p>
+              <h2>QualificaÃ§Ã£o de interessados</h2>
+            </div>
+            <span class="muted">Dados persistidos das conversas</span>
+          </div>
+          <div
+            id="qualification-metrics"
+            class="metrics compact-metrics"
+            aria-live="polite"
+          ></div>
+          <p id="qualification-feedback" class="muted" role="status"></p>
+        </section>
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">PIPELINE COMERCIAL</p>
+              <h2>Leads recebidos</h2>
+            </div>
+            <label class="filter-label" for="queue-filter"
+              >Fila<select id="queue-filter">
+                <option value="">Todas</option>
+                <option value="HUMAN_REVIEW">Revis?o humana</option>
+                <option value="READY">Prontos</option>
+                <option value="NURTURE">Nutri??o</option>
+              </select></label
+            >
+            <label class="filter-label" for="status-filter"
+              >Status
+              <select id="status-filter">
+                <option value="">Todos</option>
+                <option value="NEW">Novo</option>
+                <option value="CONTACTED">Contatado</option>
+                <option value="QUALIFIED">Qualificado</option>
+                <option value="CONVERTED">Convertido</option>
+                <option value="LOST">Perdido</option>
+              </select>
+            </label>
+          </div>
+          <p id="dashboard-feedback" class="feedback" role="status"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Contato</th>
+                  <th>Score</th>
+                  <th>Fila</th>
+                  <th>Origem</th>
+                  <th>Campanha</th>
+                  <th>Cadastro</th>
+                  <th>Status</th>
+                  <th>Marketing</th>
+                </tr>
+              </thead>
+              <tbody id="leads-body">
+                <tr>
+                  <td colspan="8">Carregando...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel follow-up-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">ACOMPANHAMENTO</p>
+              <h2>Follow-ups pendentes</h2>
+            </div>
+            <button
+              id="follow-ups-refresh"
+              class="button button-quiet"
+              type="button"
+            >
+              Atualizar follow-ups
+            </button>
+          </div>
+          <form id="follow-up-form" class="queue-controls">
+            <label class="filter-label" for="follow-up-lead"
+              >Lead
+              <select id="follow-up-lead" required>
+                <option value="">Selecione um lead com canal escolhido</option>
+              </select>
+            </label>
+            <label class="filter-label" for="follow-up-date"
+              >Data e hora
+              <input id="follow-up-date" type="datetime-local" required />
+            </label>
+            <label class="filter-label" for="follow-up-note"
+              >ObservaÃ§Ã£o
+              <input id="follow-up-note" type="text" maxlength="500" />
+            </label>
+            <button class="button" type="submit">Agendar retorno</button>
+          </form>
+          <p id="follow-up-feedback" class="muted" role="status"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lead</th>
+                  <th>Canal escolhido</th>
+                  <th>Agendado para</th>
+                  <th>ObservaÃ§Ã£o</th>
+                  <th>AÃ§Ã£o</th>
+                </tr>
+              </thead>
+              <tbody id="follow-ups-body">
+                <tr>
+                  <td colspan="5">Carregando follow-ups...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="footnote">
+            Esta fila cria tarefas internas para a equipe. Nenhuma mensagem Ã©
+            enviada automaticamente.
+          </p>
+        </section>
+        <p class="footnote">
+          Painel disponÃ­vel somente por conexÃ£o local. AlteraÃ§Ãµes de status sÃ£o
+          registradas no histÃ³rico de auditoria.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
+
