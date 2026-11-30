@@ -1,0 +1,15 @@
+﻿.git
+node_modules
+coverage
+backups
+.backups
+.sentinel-backups
+*.log
+*.sqlite
+*.db
+*.dump
+*.pem
+*.key
+*.p12
+.env
+.env.*

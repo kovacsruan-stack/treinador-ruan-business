@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: treinador-ruan-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: treinador_ruan
+      POSTGRES_USER: treinador_ruan
+      POSTGRES_PASSWORD: local_dev_only
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - treinador_ruan_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U treinador_ruan -d treinador_ruan"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  treinador_ruan_postgres:

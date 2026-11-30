@@ -1,0 +1,2 @@
+-- One WhatsApp lead per normalized phone. Existing duplicates were audited before migration.
+CREATE UNIQUE INDEX "leads_whatsapp_phone_e164_unique" ON "leads" ("phone_e164") WHERE "source" = 'whatsapp' AND "phone_e164" IS NOT NULL;
