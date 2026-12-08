@@ -1,0 +1,15 @@
+﻿.env
+.env.*
+!.env.example
+node_modules
+coverage
+backups
+.backups
+.sentinel-backups
+data
+logs
+*.log
+*.bak.*
+*.bak-*
+infra/n8n
+scripts/start-local-stack.ps1
