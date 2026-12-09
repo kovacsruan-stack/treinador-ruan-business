@@ -99,3 +99,7 @@
 4. Mantenha credenciais, dados reais de clientes e payloads sensíveis fora do Git.
 5. Diferencie implementação, teste local, homologação externa e produção.
 6. Mantenha Vibecoding transparente; revisão, decisões, validação e responsabilidade permanecem humanas.
+
+## Instruções para agentes e colaboradores
+
+Antes de alterar código, documentação ou infraestrutura, leia as [instruções do repositório](../AGENTS.md). Elas definem comandos de referência, limites de segurança, regras para arquivos gerados, critérios de validação e cuidados para mudanças estruturais.
