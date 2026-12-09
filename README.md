@@ -122,3 +122,7 @@ A estratégia vigente é WhatsApp-first: anúncio → landing page → WhatsApp 
 ## CRM, agentes e atribui??o
 
 A captura de leads, atribui??o UTM, v?nculo com pedidos pagos, agentes especializados e ledger de custo de IA est?o descritos em [docs/HYBRID_FUNNEL_AND_AI_PROVIDERS.md](docs/HYBRID_FUNNEL_AND_AI_PROVIDERS.md). Endpoints internos exigem INTERNAL_API_KEY; provedores gratuitos permanecem desabilitados por padr?o.
+
+## Índice da documentação
+
+Consulte o [índice em português](docs/README.md) ou o [índice em inglês](docs/README.en.md) para navegar por escopo do produto, arquitetura, CRM, integrações, protocolos MFIT, segurança, operações e evidências de release.
