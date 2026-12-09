@@ -99,3 +99,7 @@ Central index for the Treinador Ruan AI commercial core. The service coordinates
 4. Keep credentials, real customer data, and sensitive payloads out of Git.
 5. Distinguish implementation, local testing, external homologation, and production.
 6. Keep Vibecoding transparent; review, decisions, validation, and accountability remain human responsibilities.
+
+## Contributor and agent instructions
+
+Read the repository-specific [AGENTS.md](../AGENTS.md) before changing code, documentation, or infrastructure. It defines the project scope, validation commands, security boundaries, generated-file policy, and safe structural-change criteria.
