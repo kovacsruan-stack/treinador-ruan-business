@@ -995,7 +995,6 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
   });
 }
 
-
 // CTA flutuante: mantém acesso rápido sem competir com o botão da oferta.
 (() => {
   const stickyCta = document.querySelector('.mobile-sticky-cta');
@@ -1021,7 +1020,6 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
 
   offerObserver.observe(offerSection);
 })();
-
 
 // Mensuração do funil da landing page. Todos os eventos Meta respeitam
 // o consentimento de marketing armazenado pelo banner de privacidade.
@@ -1086,7 +1084,9 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
       const details = event.target;
       if (!(details instanceof HTMLDetailsElement) || !details.open) return;
       trackCustomEvent('FAQInteraction', {
-        question: details.querySelector('summary')?.textContent?.trim().slice(0, 120) || 'FAQ',
+        question:
+          details.querySelector('summary')?.textContent?.trim().slice(0, 120) ||
+          'FAQ',
       });
     }, true);
   }
