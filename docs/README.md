@@ -108,3 +108,9 @@ Antes de alterar código, documentação ou infraestrutura, leia as [instruçõe
 
 - [Mapa de diretórios](REPOSITORY_MAP.md) — responsabilidade das pastas, pontos de entrada e cuidados para reorganização.
 - [Auditoria de duplicatas](DUPLICATE_CLEANUP.md) — arquivos com hash idêntico, possíveis consumidores e decisões de limpeza.
+
+## Estrutura do repositório
+
+- [Mapa de diretórios](REPOSITORY_MAP.md) — visão das camadas NestJS, banco, infraestrutura e frontend público.
+- [Guia de diretórios](REPOSITORY_DIRECTORY_GUIDE.md) — responsabilidade das pastas e limites operacionais.
+- [Catálogo de arquivos da raiz](ROOT_FILE_CATALOG.md) — função dos manifests e configurações principais.
