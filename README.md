@@ -126,3 +126,7 @@ A captura de leads, atribui??o UTM, v?nculo com pedidos pagos, agentes especiali
 ## Índice da documentação
 
 Consulte o [índice em português](docs/README.md) ou o [índice em inglês](docs/README.en.md) para navegar por escopo do produto, arquitetura, CRM, integrações, protocolos MFIT, segurança, operações e evidências de release.
+
+## Instruções de desenvolvimento
+
+Antes de contribuir, leia o [AGENTS.md](AGENTS.md) e o [índice da documentação](docs/README.md). As instruções registram comandos de validação, limites de segurança e critérios para reorganizar arquivos sem quebrar o projeto.
