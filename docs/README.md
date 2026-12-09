@@ -107,3 +107,4 @@ Antes de alterar código, documentação ou infraestrutura, leia as [instruçõe
 ## Estrutura do repositório
 
 - [Mapa de diretórios](REPOSITORY_MAP.md) — responsabilidade das pastas, pontos de entrada e cuidados para reorganização.
+- [Auditoria de duplicatas](DUPLICATE_CLEANUP.md) — arquivos com hash idêntico, possíveis consumidores e decisões de limpeza.
