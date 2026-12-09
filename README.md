@@ -1,3 +1,5 @@
+> Languages / Idiomas: [Português (Brasil)](README.pt-BR.md) · [English](README.en.md)
+
 # Treinador Ruan Business
 
 API comercial e núcleo de negócio do Personal Trainer Ruan IA. O MVP vende produtos digitais, recebe pagamentos, controla acesso ao MFIT e organiza atendimento pelo WhatsApp. A API não é um aplicativo de prescrição de treinos.
