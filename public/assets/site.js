@@ -1080,14 +1080,20 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
   }
 
   if (faqSection) {
-    faqSection.addEventListener('toggle', (event) => {
-      const details = event.target;
-      if (!(details instanceof HTMLDetailsElement) || !details.open) return;
-      trackCustomEvent('FAQInteraction', {
-        question:
-          details.querySelector('summary')?.textContent?.trim().slice(0, 120) ||
-          'FAQ',
-      });
-    }, true);
+    faqSection.addEventListener(
+      'toggle',
+      (event) => {
+        const details = event.target;
+        if (!(details instanceof HTMLDetailsElement) || !details.open) return;
+        trackCustomEvent('FAQInteraction', {
+          question:
+            details
+              .querySelector('summary')
+              ?.textContent?.trim()
+              .slice(0, 120) || 'FAQ',
+        });
+      },
+      true,
+    );
   }
 })();
