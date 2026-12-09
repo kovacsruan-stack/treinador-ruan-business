@@ -16,3 +16,7 @@ Removido: `public/assets/ruan-hero-arms-crossed.png`.
 Mantido: `public/assets/ruan-portrait.png` como cópia canônica disponível para uso futuro.
 
 A remoção elimina um arquivo redundante sem alterar as referências ativas. A validação de CI pós-commit deve ser consultada antes de declarar a mudança validada em runtime.
+
+### Resultado do CI pós-remoção
+
+O workflow [CI](https://github.com/kovacsruan-stack/treinador-ruan-business/actions/runs/48314736202) passou por instalação de dependências, geração do Prisma Client, validação do schema e aplicação de migrations no PostgreSQL efêmero. Parou em `npm run format:check`; lint, testes e build foram ignorados pelo encadeamento do job. O mesmo estágio `Format check` já falhava em execução anterior à remoção (run [48304758146](https://github.com/kovacsruan-stack/treinador-ruan-business/actions/runs/48304758146)), portanto trata-se de bloqueio preexistente e não há evidência de regressão causada pela exclusão da imagem. A validação de runtime deste repositório permanece pendente até corrigir o format check e rerodar a suíte completa.
