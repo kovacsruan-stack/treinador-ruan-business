@@ -4,6 +4,7 @@ import {
   GoneException,
   Injectable,
   Logger,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -19,6 +20,8 @@ import {
 import Stripe from 'stripe';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import { CreateCheckoutDto } from '../presentation/dto/create-checkout.dto';
+import { signCheckoutAccessToken } from './checkout-access-token';
+import { IntegrationConfigService } from '../../integrations/application/integration-config.service';
 
 const PROVIDER = 'stripe';
 const CHECKOUT_SESSION_TTL_SECONDS = 24 * 60 * 60;
@@ -47,9 +50,66 @@ export class CheckoutService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    @Optional() private readonly integrationConfigs?: IntegrationConfigService,
   ) {
     const secretKey = config.get<string>('STRIPE_SECRET_KEY');
     this.stripe = secretKey ? new Stripe(secretKey) : null;
+  }
+
+  private async getStripeClient(): Promise<Stripe> {
+    if (this.integrationConfigs) {
+      try {
+        const resolved =
+          await this.integrationConfigs.resolveRuntimeIntegration(
+            'default',
+            'STRIPE',
+            'stripe',
+          );
+        const secretKey = resolved.decryptedSecrets.secretKey?.trim();
+        if (secretKey) {
+          return new Stripe(secretKey);
+        }
+      } catch {
+        // Fall back to environment configuration
+      }
+    }
+    if (this.stripe) {
+      return this.stripe;
+    }
+    throw new ServiceUnavailableException('Checkout ainda não configurado.');
+  }
+
+  private async assertWebhookProcessingReady(): Promise<void> {
+    if (this.config.get<string>('STRIPE_WEBHOOK_WORKER_ENABLED') !== 'true') {
+      throw new ServiceUnavailableException(
+        'Checkout indisponível: processamento automático de pagamentos está desativado.',
+      );
+    }
+
+    let webhookSecretConfigured = Boolean(
+      this.config.get<string>('STRIPE_WEBHOOK_SECRET')?.trim(),
+    );
+    if (!webhookSecretConfigured && this.integrationConfigs) {
+      try {
+        const resolved =
+          await this.integrationConfigs.resolveRuntimeIntegration(
+            'default',
+            'STRIPE',
+            'stripe',
+          );
+        webhookSecretConfigured = Boolean(
+          resolved.decryptedSecrets.webhookSecret?.trim(),
+        );
+      } catch {
+        webhookSecretConfigured = false;
+      }
+    }
+
+    if (!webhookSecretConfigured) {
+      throw new ServiceUnavailableException(
+        'Checkout indisponível: segredo de assinatura do webhook Stripe não configurado.',
+      );
+    }
   }
 
   async listAvailableProducts() {
@@ -86,9 +146,8 @@ export class CheckoutService {
         'As vendas ainda não foram liberadas.',
       );
     }
-    if (!this.stripe) {
-      throw new ServiceUnavailableException('Checkout ainda não configurado.');
-    }
+    await this.assertWebhookProcessingReady();
+    const stripe = await this.getStripeClient();
     if (input.productCode !== 'TREINO-ESSENCIAL') {
       throw new BadRequestException(
         'Produto indisponível para esta etapa do lançamento.',
@@ -102,8 +161,21 @@ export class CheckoutService {
       );
     }
 
-    const successUrl = this.requireUrl('CHECKOUT_SUCCESS_URL');
-    const cancelUrl = this.requireUrl('CHECKOUT_CANCEL_URL');
+    const checkoutMode =
+      this.config.get<string>('STRIPE_CHECKOUT_MODE') ?? 'session';
+    if (!['session', 'payment_link'].includes(checkoutMode)) {
+      throw new ServiceUnavailableException(
+        'Modo de checkout Stripe não configurado corretamente.',
+      );
+    }
+    const successUrl =
+      checkoutMode === 'session'
+        ? this.requireUrl('CHECKOUT_SUCCESS_URL')
+        : null;
+    const cancelUrl =
+      checkoutMode === 'session'
+        ? this.requireUrl('CHECKOUT_CANCEL_URL')
+        : null;
     const name = input.name.trim();
     const phone = input.phoneE164.trim();
     const email = input.email?.trim().toLowerCase() || null;
@@ -287,9 +359,32 @@ export class CheckoutService {
       );
     }
 
+    if (order.providerOrderId.startsWith('plink_')) {
+      try {
+        const existingLink = await stripe.paymentLinks.retrieve(
+          order.providerOrderId,
+        );
+        if (existingLink.active && existingLink.url) {
+          return {
+            checkoutUrl: existingLink.url,
+            orderReference: order.id,
+          };
+        }
+        throw new ConflictException(
+          'Este link de pagamento já foi utilizado ou desativado.',
+        );
+      } catch (error) {
+        if (error instanceof ConflictException) throw error;
+        this.logger.warn('Unable to retrieve an existing Stripe payment link.');
+        throw new ServiceUnavailableException(
+          'Não foi possível recuperar o link de pagamento. Tente novamente.',
+        );
+      }
+    }
+
     if (!order.providerOrderId.startsWith('pending_')) {
       try {
-        const existingSession = await this.stripe.checkout.sessions.retrieve(
+        const existingSession = await stripe.checkout.sessions.retrieve(
           order.providerOrderId,
         );
         if (existingSession.status === 'open' && existingSession.url) {
@@ -322,6 +417,10 @@ export class CheckoutService {
       }
     }
 
+    if (checkoutMode === 'payment_link') {
+      return this.createPaymentLink(order, product, idempotencyKey, stripe);
+    }
+
     const metadata = {
       orderId: order.id,
       localCustomerId: order.customerId,
@@ -330,13 +429,13 @@ export class CheckoutService {
 
     let session: Stripe.Checkout.Session;
     try {
-      session = await this.stripe.checkout.sessions.create(
+      session = await stripe.checkout.sessions.create(
         {
           mode: 'payment',
           expires_at:
             Math.floor(Date.now() / 1000) + CHECKOUT_SESSION_TTL_SECONDS,
-          success_url: `${successUrl}${successUrl.includes('?') ? '&' : '?'}session_id={CHECKOUT_SESSION_ID}`,
-          cancel_url: cancelUrl,
+          success_url: `${successUrl!}${successUrl!.includes('?') ? '&' : '?'}session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: cancelUrl!,
           customer_email: email ?? undefined,
           client_reference_id: order.customerId,
           phone_number_collection: { enabled: true },
@@ -388,6 +487,260 @@ export class CheckoutService {
     }
 
     return { checkoutUrl: session.url, orderReference: order.id };
+  }
+
+  async createDirectSession(
+    input: {
+      productCode: string;
+      marketingTrackingConsent?: boolean;
+      metaFbp?: string;
+      metaFbc?: string;
+    },
+    tracking: CheckoutTrackingContext = { clientUserAgent: null },
+    requestIdempotencyKey: string = randomUUID(),
+  ): Promise<{ checkoutUrl: string }> {
+    if (this.config.get<string>('CHECKOUT_ENABLED') !== 'true') {
+      throw new ServiceUnavailableException(
+        'As vendas ainda não foram liberadas.',
+      );
+    }
+
+    await this.assertWebhookProcessingReady();
+
+    const idempotencyKey = requestIdempotencyKey.trim().toLowerCase();
+    if (!UUID_V4_PATTERN.test(idempotencyKey)) {
+      throw new BadRequestException(
+        'Cabeçalho Idempotency-Key ausente ou inválido.',
+      );
+    }
+
+    const orderIdSecret = this.config.get<string>(
+      'CHECKOUT_ACCESS_TOKEN_SECRET',
+    );
+    if (!orderIdSecret || orderIdSecret.length < 32) {
+      throw new ServiceUnavailableException(
+        'Segredo de idempotência do checkout não configurado.',
+      );
+    }
+    const orderIdDigest = createHmac('sha256', orderIdSecret)
+      .update('direct-checkout-order:v1:' + idempotencyKey)
+      .digest();
+    const orderIdBytes = Buffer.from(orderIdDigest.subarray(0, 16));
+    orderIdBytes[6] = (orderIdBytes[6] & 0x0f) | 0x40;
+    orderIdBytes[8] = (orderIdBytes[8] & 0x3f) | 0x80;
+    const orderIdHex = orderIdBytes.toString('hex');
+    const orderId =
+      orderIdHex.slice(0, 8) +
+      '-' +
+      orderIdHex.slice(8, 12) +
+      '-' +
+      orderIdHex.slice(12, 16) +
+      '-' +
+      orderIdHex.slice(16, 20) +
+      '-' +
+      orderIdHex.slice(20);
+
+    const stripe = await this.getStripeClient();
+    const product = await this.prisma.product.findFirst({
+      where: { code: input.productCode, status: ProductStatus.ACTIVE },
+      select: {
+        code: true,
+        stripePriceId: true,
+        billingType: true,
+      },
+    });
+
+    if (
+      !product ||
+      product.code !== 'TREINO-ESSENCIAL' ||
+      product.billingType !== ProductBillingType.ONE_TIME
+    ) {
+      throw new BadRequestException('Produto indisponível para esta etapa.');
+    }
+    if (!product.stripePriceId) {
+      throw new ServiceUnavailableException(
+        'O plano ainda não possui um preço Stripe vinculado.',
+      );
+    }
+
+    const successUrl = this.requireUrl('CHECKOUT_SUCCESS_URL');
+    const cancelUrl = new URL(this.requireUrl('CHECKOUT_CANCEL_URL'));
+    cancelUrl.searchParams.set('checkout', 'cancelled');
+
+    const trackingConsent = input.marketingTrackingConsent === true;
+    const metadata = {
+      flow: 'direct_v1',
+      orderId,
+      productCode: product.code,
+      marketingTrackingConsent: trackingConsent ? 'true' : 'false',
+      metaFbp: trackingConsent ? (input.metaFbp ?? '') : '',
+      metaFbc: trackingConsent ? (input.metaFbc ?? '') : '',
+      metaClientUserAgent:
+        trackingConsent && tracking.clientUserAgent
+          ? tracking.clientUserAgent.slice(0, 500)
+          : '',
+    };
+
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await stripe.checkout.sessions.create(
+        {
+          mode: 'payment',
+          customer_creation: 'always',
+          phone_number_collection: { enabled: true },
+          name_collection: { individual: { enabled: true } },
+          line_items: [{ quantity: 1, price: product.stripePriceId }],
+          success_url: `${successUrl}${successUrl.includes('?') ? '&' : '?'}session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: cancelUrl.toString(),
+          metadata,
+          payment_intent_data: { metadata },
+        },
+        { idempotencyKey: `direct-checkout:${idempotencyKey}` },
+      );
+    } catch (error) {
+      this.logger.warn(
+        'Stripe direct checkout creation failed: ' +
+          (error instanceof Error ? error.name : 'UnknownError'),
+      );
+      throw new ServiceUnavailableException(
+        'Não foi possível iniciar o pagamento. Tente novamente.',
+      );
+    }
+
+    if (!session.url || !session.url.startsWith('https://')) {
+      throw new ServiceUnavailableException(
+        'O provedor não retornou um checkout seguro disponível.',
+      );
+    }
+
+    return { checkoutUrl: session.url };
+  }
+
+  private async createPaymentLink(
+    order: CheckoutOrderReference,
+    product: { code: string; stripePriceId: string | null },
+    idempotencyKey: string,
+    stripe: Stripe,
+  ): Promise<{ checkoutUrl: string; orderReference: string }> {
+    const businessPhone = this.config
+      .get<string>('WHATSAPP_PUBLIC_NUMBER')
+      ?.replace(/\D/g, '');
+    const tokenSecret = this.config.get<string>('CHECKOUT_ACCESS_TOKEN_SECRET');
+    if (!businessPhone || !/^[1-9]\d{7,14}$/.test(businessPhone)) {
+      throw new ServiceUnavailableException(
+        'Número de WhatsApp do atendimento não configurado.',
+      );
+    }
+    if (!tokenSecret || tokenSecret.length < 32) {
+      throw new ServiceUnavailableException(
+        'Segredo de acesso do checkout não configurado.',
+      );
+    }
+    if (!product.stripePriceId) {
+      throw new ServiceUnavailableException(
+        'Preço Stripe do produto não configurado.',
+      );
+    }
+
+    const publicBaseUrl = this.config
+      .get<string>('CHECKOUT_PUBLIC_URL')
+      ?.trim();
+    let postPaymentUrl: string;
+    if (publicBaseUrl) {
+      try {
+        const parsedUrl = new URL(publicBaseUrl);
+        if (
+          parsedUrl.protocol !== 'https:' ||
+          !parsedUrl.hostname ||
+          parsedUrl.username ||
+          parsedUrl.password ||
+          parsedUrl.search ||
+          parsedUrl.hash
+        ) {
+          throw new Error('Invalid checkout public URL');
+        }
+        const publicPath = parsedUrl.pathname.replace(/\/+$/, '');
+        postPaymentUrl =
+          parsedUrl.origin +
+          publicPath +
+          '/checkout-success?session_id={CHECKOUT_SESSION_ID}';
+      } catch {
+        throw new ServiceUnavailableException(
+          'URL pública do checkout deve ser HTTPS e válida.',
+        );
+      }
+    } else {
+      const expiresAt = Math.floor(Date.now() / 1000) + 48 * 60 * 60;
+      const accessToken = signCheckoutAccessToken(
+        { version: 1, orderId: order.id, expiresAt },
+        tokenSecret,
+      );
+      const message =
+        'Olá! Quero iniciar meu atendimento do Treinador Ruan. [TR-ACCESS:' +
+        accessToken +
+        ']';
+      postPaymentUrl =
+        'https://wa.me/' +
+        businessPhone +
+        '?text=' +
+        encodeURIComponent(message);
+    }
+    const metadata = {
+      app: 'treinador-ruan-business',
+      orderId: order.id,
+      localCustomerId: order.customerId,
+      productCode: product.code,
+      environment:
+        this.config.get<string>('NODE_ENV') === 'production' ? 'live' : 'test',
+    };
+
+    let paymentLink: Stripe.PaymentLink;
+    try {
+      paymentLink = await stripe.paymentLinks.create(
+        {
+          line_items: [{ price: product.stripePriceId, quantity: 1 }],
+          metadata,
+          payment_intent_data: { metadata },
+          restrictions: { completed_sessions: { limit: 1 } },
+          after_completion: {
+            type: 'redirect',
+            redirect: { url: postPaymentUrl },
+          },
+        },
+        { idempotencyKey: 'payment-link:' + idempotencyKey },
+      );
+    } catch (error) {
+      this.logger.warn(
+        'Stripe payment link creation failed: ' +
+          (error instanceof Error ? error.name : 'UnknownError'),
+      );
+      throw new ServiceUnavailableException(
+        'Não foi possível preparar o link de pagamento. Tente novamente.',
+      );
+    }
+
+    if (!paymentLink.url) {
+      throw new ServiceUnavailableException(
+        'A Stripe não retornou um link de pagamento disponível.',
+      );
+    }
+
+    try {
+      await this.prisma.order.update({
+        where: { id: order.id },
+        data: { providerOrderId: paymentLink.id },
+      });
+    } catch (error) {
+      this.logger.error(
+        'Stripe payment link was created but its local reference could not be saved: ' +
+          (error instanceof Error ? error.name : 'UnknownError'),
+      );
+      throw new ServiceUnavailableException(
+        'O link foi preparado, mas a confirmação local está pendente. Tente novamente.',
+      );
+    }
+
+    return { checkoutUrl: paymentLink.url, orderReference: order.id };
   }
 
   private async findCheckoutOrder(

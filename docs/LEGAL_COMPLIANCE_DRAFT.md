@@ -11,14 +11,14 @@ Este documento organiza os tratamentos de dados identificados na implementação
 
 ## 2. Dados identificados no fluxo
 
-| Categoria | Exemplos técnicos | Finalidade operacional |
-| --- | --- | --- |
-| Identificação e contato | Nome, telefone E.164 e e-mail opcional | Criar pedido, identificar cadastro e iniciar atendimento solicitado |
-| Compra e pagamento | Produto, valor, moeda, IDs Stripe, estado do pedido, eventos financeiros | Processar pagamento, conciliar pedido, reembolso e disputa |
-| Atendimento | IDs de conversa/mensagem, conteúdo enviado pelo cliente, estado de automação e handoff | Responder solicitações, manter histórico e permitir atendimento humano |
-| Dados de saúde potencialmente sensíveis | Relatos espontâneos de dor, lesão, condição ou limitação física em mensagens | Identificar situações que exigem bloqueio da automação e encaminhamento humano |
-| Dados técnicos | Request ID, user-agent limitado, timestamps e status HTTP | Segurança, diagnóstico e prevenção de falhas |
-| Atribuição de marketing | Cookies/click IDs e eventos de navegação/compra | Mensuração de campanhas somente após consentimento de marketing |
+| Categoria                               | Exemplos técnicos                                                                      | Finalidade operacional                                                         |
+| --------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Identificação e contato                 | Nome, telefone E.164 e e-mail opcional                                                 | Criar pedido, identificar cadastro e iniciar atendimento solicitado            |
+| Compra e pagamento                      | Produto, valor, moeda, IDs Stripe, estado do pedido, eventos financeiros               | Processar pagamento, conciliar pedido, reembolso e disputa                     |
+| Atendimento                             | IDs de conversa/mensagem, conteúdo enviado pelo cliente, estado de automação e handoff | Responder solicitações, manter histórico e permitir atendimento humano         |
+| Dados de saúde potencialmente sensíveis | Relatos espontâneos de dor, lesão, condição ou limitação física em mensagens           | Identificar situações que exigem bloqueio da automação e encaminhamento humano |
+| Dados técnicos                          | Request ID, user-agent limitado, timestamps e status HTTP                              | Segurança, diagnóstico e prevenção de falhas                                   |
+| Atribuição de marketing                 | Cookies/click IDs e eventos de navegação/compra                                        | Mensuração de campanhas somente após consentimento de marketing                |
 
 ## 3. Terceiros e compartilhamentos técnicos identificados
 
@@ -51,6 +51,7 @@ Não presumir que store=false significa ausência de retenção em todos os sist
 ## 6. Segurança e direitos do titular — pendências
 
 Antes da publicação, preencher e aprovar:
+
 - Identificação jurídica do controlador, CNPJ/CPF empresarial aplicável e canal de contato.
 - Encarregado/DPO ou canal formal para solicitações de privacidade.
 - Finalidades e bases legais por operação, incluindo dados sensíveis.
@@ -63,14 +64,14 @@ Antes da publicação, preencher e aprovar:
 
 ## 7. Retenção — proposta para discussão, não configuração vigente
 
-| Categoria | Proposta inicial | Aprovação necessária |
-| --- | --- | --- |
-| Pedido, pagamento, nota e disputa | Conforme obrigações legais/contábeis e defesa de direitos | Jurídico/contabilidade |
-| Conversas de suporte | Menor prazo compatível com suporte, auditoria e defesa de direitos | Jurídico/negócio |
-| Mensagens com dados de saúde | Minimização e prazo restrito, com acesso limitado | Jurídico/privacidade |
-| Logs técnicos | Janela curta, sem payloads ou segredos | Segurança/operação |
-| Cookies e atribuição | Conforme consentimento e política de cookies | Jurídico/marketing |
-| Backups | Prazo definido, criptografia, teste de restauração e expiração | Operação/segurança |
+| Categoria                         | Proposta inicial                                                   | Aprovação necessária   |
+| --------------------------------- | ------------------------------------------------------------------ | ---------------------- |
+| Pedido, pagamento, nota e disputa | Conforme obrigações legais/contábeis e defesa de direitos          | Jurídico/contabilidade |
+| Conversas de suporte              | Menor prazo compatível com suporte, auditoria e defesa de direitos | Jurídico/negócio       |
+| Mensagens com dados de saúde      | Minimização e prazo restrito, com acesso limitado                  | Jurídico/privacidade   |
+| Logs técnicos                     | Janela curta, sem payloads ou segredos                             | Segurança/operação     |
+| Cookies e atribuição              | Conforme consentimento e política de cookies                       | Jurídico/marketing     |
+| Backups                           | Prazo definido, criptografia, teste de restauração e expiração     | Operação/segurança     |
 
 Nenhum prazo desta tabela está implementado como política automática de retenção.
 

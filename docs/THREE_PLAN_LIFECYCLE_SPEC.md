@@ -27,11 +27,11 @@ Princípios obrigatórios:
 
 ## 2. Catálogo comercial vigente
 
-| Plano | Condição vigente no Brasil | Entrega central | Limites principais |
-|---|---|---|---|
-| Treino Essencial | R$ 27,90, pagamento único | Triagem curta e seleção determinística de um protocolo existente, validado e elegível; entrega via MFIT | Sem prescrição individual, ajustes personalizados ou acompanhamento contínuo |
-| Clube Treinador Ruan | R$ 39,90/mês | Biblioteca, conteúdo educativo semanal, atividade temática mensal e atualização mensal da biblioteca | Sem avaliação individual, treino exclusivo, ajustes de prescrição ou suporte individual ilimitado |
-| Consultoria Premium | R$ 197,00/mês | Avaliação individual, planejamento/prescrição, MFIT, check-in semanal, até um ajuste programado mensal, reavaliação a cada 8 semanas e suporte individual conforme SLA | Sem atendimento 24/7, resposta imediata, prescrição nutricional, diagnóstico ou tratamento clínico |
+| Plano                | Condição vigente no Brasil | Entrega central                                                                                                                                                        | Limites principais                                                                                 |
+| -------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Treino Essencial     | R$ 27,90, pagamento único  | Triagem curta e seleção determinística de um protocolo existente, validado e elegível; entrega via MFIT                                                                | Sem prescrição individual, ajustes personalizados ou acompanhamento contínuo                       |
+| Clube Treinador Ruan | R$ 39,90/mês               | Biblioteca, conteúdo educativo semanal, atividade temática mensal e atualização mensal da biblioteca                                                                   | Sem avaliação individual, treino exclusivo, ajustes de prescrição ou suporte individual ilimitado  |
+| Consultoria Premium  | R$ 197,00/mês              | Avaliação individual, planejamento/prescrição, MFIT, check-in semanal, até um ajuste programado mensal, reavaliação a cada 8 semanas e suporte individual conforme SLA | Sem atendimento 24/7, resposta imediata, prescrição nutricional, diagnóstico ou tratamento clínico |
 
 Referências de Portugal: Essencial € 7,90 e Clube € 14,90/mês. Preço Premium em Portugal permanece pendente. Não converter automaticamente valores brasileiros.
 
@@ -49,6 +49,7 @@ Referências de Portugal: Essencial € 7,90 e Clube € 14,90/mês. Preço Prem
 **Promessa permitida:** receber uma opção de treino existente, selecionada conforme as respostas e os protocolos elegíveis disponíveis.
 
 **Fluxo contratado:**
+
 1. Lead conhece a oferta na landing page e inicia conversa no WhatsApp.
 2. Ruan IA explica escopo, preço e limites usando catálogo publicado.
 3. Cliente segue para checkout oficial; não envia dados de cartão pelo WhatsApp.
@@ -69,6 +70,7 @@ Referências de Portugal: Essencial € 7,90 e Clube € 14,90/mês. Preço Prem
 **Promessa permitida:** acesso recorrente à biblioteca e aos conteúdos efetivamente incluídos enquanto a assinatura estiver ativa.
 
 **Operação mínima antes da venda:**
+
 - Biblioteca inicial organizada por objetivo, nível e contexto de uso, usando apenas materiais revisados/publicados.
 - Calendário editorial mensal com quatro conteúdos educativos/técnicos como meta operacional.
 - Uma atividade/desafio temático por mês, sem prometer premiação ou resultado físico.
@@ -77,6 +79,7 @@ Referências de Portugal: Essencial € 7,90 e Clube € 14,90/mês. Preço Prem
 - Canal de suporte e política de resposta definidos. Comunidade exclusiva somente se implementada.
 
 **Organização editorial proposta:**
+
 - Semana 1: organização, consistência e adaptação.
 - Semana 2: técnica e execução segura.
 - Semana 3: recuperação, descanso e hábitos.
@@ -85,6 +88,7 @@ Referências de Portugal: Essencial € 7,90 e Clube € 14,90/mês. Preço Prem
 Os temas são uma sugestão editorial, não obrigação comercial fixa. Cada conteúdo deve ter objetivo, público, fonte, revisão, data de publicação, versão e estado. Conteúdo com recomendação individual ou tema clínico deve ser revisado e encaminhado adequadamente.
 
 **Jornada do assinante:**
+
 1. Pagamento recorrente confirmado pelo provedor e assinatura sincronizada.
 2. Backend concede acesso à biblioteca correspondente ao plano ativo.
 3. WhatsApp envia boas-vindas e instrução para encontrar o material publicado.
@@ -99,6 +103,7 @@ Os temas são uma sugestão editorial, não obrigação comercial fixa. Cada con
 **Promessa permitida:** acompanhamento individual realizado pelo Treinador Ruan dentro da capacidade e dos limites contratados.
 
 **Processo operacional obrigatório:**
+
 1. Confirmar assinatura ativa e vaga/capacidade disponível antes de aceitar novo cliente.
 2. Coletar avaliação inicial: objetivos, histórico de treino, rotina, equipamentos e limitações relevantes. Dados sensíveis devem ser minimizados e protegidos.
 3. Sinalizar para o treinador qualquer dor, lesão, condição clínica, gestação, sintoma ou restrição; IA não avalia clinicamente nem prescreve nesses casos.
@@ -205,18 +210,18 @@ Já existem módulos e modelos relacionados a `catalog`, `checkout`, `triage`, `
 
 ## 6. Capacidades técnicas propostas
 
-| Capacidade | Responsabilidade | Prioridade pós-MVP |
-|---|---|---|
-| Offer Recommendation | Recomendar apenas ofertas ativas e elegíveis com base em necessidade declarada | P1 |
-| Customer Lifecycle | Consolidar estado comercial e operacional do cliente sem duplicar pedido/assinatura | P1 |
-| Content Library | Publicação/versionamento de conteúdo do Clube e controle de acesso | P1 para Clube |
-| Editorial Scheduler | Planejar comunicação editorial com consentimento e janela válida | P1 para Clube |
-| Premium Check-in | Coletar check-in semanal e gerar fila de revisão humana | P1 para Premium |
-| Coach Review Queue | Aprovar respostas, ajustes e relatórios profissionais | P1 para Premium |
-| Renewal & Payment Recovery | Comunicar falha/renovação com dados do Stripe e política aprovada | P1 |
-| Churn Signals | Sinais operacionais de risco de cancelamento, sem dados de saúde | P2 |
-| Upgrade Recommendation | Recomendar mudança de plano com base em necessidade e elegibilidade | P2 |
-| Customer Health Score | Indicador de engajamento comercial, não indicador clínico | P2 |
+| Capacidade                 | Responsabilidade                                                                    | Prioridade pós-MVP |
+| -------------------------- | ----------------------------------------------------------------------------------- | ------------------ |
+| Offer Recommendation       | Recomendar apenas ofertas ativas e elegíveis com base em necessidade declarada      | P1                 |
+| Customer Lifecycle         | Consolidar estado comercial e operacional do cliente sem duplicar pedido/assinatura | P1                 |
+| Content Library            | Publicação/versionamento de conteúdo do Clube e controle de acesso                  | P1 para Clube      |
+| Editorial Scheduler        | Planejar comunicação editorial com consentimento e janela válida                    | P1 para Clube      |
+| Premium Check-in           | Coletar check-in semanal e gerar fila de revisão humana                             | P1 para Premium    |
+| Coach Review Queue         | Aprovar respostas, ajustes e relatórios profissionais                               | P1 para Premium    |
+| Renewal & Payment Recovery | Comunicar falha/renovação com dados do Stripe e política aprovada                   | P1                 |
+| Churn Signals              | Sinais operacionais de risco de cancelamento, sem dados de saúde                    | P2                 |
+| Upgrade Recommendation     | Recomendar mudança de plano com base em necessidade e elegibilidade                 | P2                 |
+| Customer Health Score      | Indicador de engajamento comercial, não indicador clínico                           | P2                 |
 
 Nenhuma capacidade desta tabela é declarada como implementada apenas por constar aqui.
 
@@ -252,6 +257,7 @@ Reutilizar primeiro os modelos existentes. Se lacunas forem confirmadas, avaliar
 - `CustomerEngagementEvent`: eventos minimizados de uso/participação, sem dados clínicos.
 
 Restrições:
+
 - IDs opacos e relações com FKs.
 - Índices para customerId, status, scheduledAt, subscriptionId e chaves de idempotência conforme consultas reais.
 - Unique constraints para evitar check-in duplicado por cliente/período e publicação duplicada por versão/canal.
@@ -286,29 +292,34 @@ Cada evento deve ter `eventId`, `occurredAt`, `aggregateId`, `correlationId`, `s
 ## 11. Métricas e indicadores
 
 ### Aquisição e conversão
+
 - Leads por canal/campanha/UTM.
 - Conversas iniciadas e qualificadas.
 - Cliques de checkout, sessões criadas e pagamentos confirmados.
 - Conversão por oferta e CAC por compra.
 
 ### Entrega e suporte
+
 - Tempo pagamento → entrega confirmada.
 - Percentual de entrega automática, pendências e falhas.
 - Taxa de handoff humano e tempo de resolução.
 - Reembolso, chargeback e reclamação por oferta.
 
 ### Clube
+
 - Assinantes ativos, MRR, churn voluntário/involuntário.
 - Conteúdos publicados no prazo e consumo agregado por material.
 - Participação em atividades, cancelamentos e motivos voluntariamente informados.
 
 ### Premium
+
 - Clientes ativos versus capacidade configurada.
 - Check-ins recebidos/concluídos por semana.
 - Tempo até revisão humana e cumprimento do SLA.
 - Ajustes realizados, reavaliações no prazo e cancelamentos.
 
 ### Custos e IA
+
 - Tokens e custo estimado por conversa, cliente e intenção.
 - Taxa de cache, erros por provedor, fallback e latência.
 - Custo por lead qualificado e por venda.
@@ -318,6 +329,7 @@ Cada evento deve ter `eventId`, `occurredAt`, `aggregateId`, `correlationId`, `s
 ## 12. Plano de execução por fases
 
 ### Fase 0 — proteger e concluir o lançamento atual (P0)
+
 - Resolver blockers do catálogo Essencial sem publicar automaticamente versões.
 - Homologar matriz de seleção, divergência CAS-001 e regras de frequência/Fullbody com revisão do treinador.
 - Concluir gates de Stripe TEST, segurança, consentimento, política legal, suporte e entrega.
@@ -327,6 +339,7 @@ Cada evento deve ter `eventId`, `occurredAt`, `aggregateId`, `correlationId`, `s
 **Saída:** Treino Essencial pode ser vendido e entregue de ponta a ponta em ambiente aprovado, com evidência e autorização.
 
 ### Fase 1 — consolidar venda e atendimento WhatsApp (P1)
+
 - Auditar router, executor de ferramentas, prompts, CRM e outbox já existentes.
 - Completar leitura de catálogo publicado, recomendação determinística e link oficial de checkout.
 - Garantir contexto de pedido/assinatura/acesso confirmado e handoff humano.
@@ -335,6 +348,7 @@ Cada evento deve ter `eventId`, `occurredAt`, `aggregateId`, `correlationId`, `s
 **Saída:** lead pode tirar dúvidas, escolher oferta disponível e comprar sem respostas inventadas.
 
 ### Fase 2 — preparar Clube (P1, bloqueada por operação)
+
 - Preparar biblioteca inicial, conteúdo revisado, calendário editorial e termos.
 - Validar Stripe subscription lifecycle, falha de cobrança, cancelamento e acesso por período pago.
 - Implementar publicação, autorização de acesso e comunicação editorial usando modelos existentes quando possível.
@@ -343,6 +357,7 @@ Cada evento deve ter `eventId`, `occurredAt`, `aggregateId`, `correlationId`, `s
 **Saída:** todos os benefícios anunciados existem e são entregues continuamente.
 
 ### Fase 3 — preparar Premium (P1, bloqueada por capacidade profissional)
+
 - Definir formulário/roteiro de avaliação e consentimentos específicos.
 - Implementar fila de check-in semanal e revisão humana.
 - Controlar capacidade, agenda, SLA, ajustes mensais e reavaliação de oito semanas.
@@ -352,6 +367,7 @@ Cada evento deve ter `eventId`, `occurredAt`, `aggregateId`, `correlationId`, `s
 **Saída:** operação individual pode cumprir o que foi vendido sem depender de improviso.
 
 ### Fase 4 — retenção e otimização (P2)
+
 - Implementar sinais de engajamento minimizados e score não clínico.
 - Recomendações de upgrade com regras claras e opção de recusa.
 - Recuperação de pagamento e renovação com eventos confirmados.
@@ -362,12 +378,14 @@ Cada evento deve ter `eventId`, `occurredAt`, `aggregateId`, `correlationId`, `s
 ## 13. Critérios de aceite e testes
 
 ### Segurança e pagamentos
+
 - Webhook inválido, duplicado ou fora de ordem não concede acesso incorreto.
 - Retry com mesma chave não cria pedido/sessão duplicados.
 - Pagamento pendente/falho/reembolsado não concede nem mantém direito indevido.
 - Assinatura inativa não libera conteúdo recorrente.
 
 ### IA e ferramentas
+
 - IA só apresenta ofertas ativas e preços do backend.
 - IA não escolhe link MFIT nem modifica prescrição.
 - Ferramenta fora da allowlist é rejeitada.
@@ -375,18 +393,21 @@ Cada evento deve ter `eventId`, `occurredAt`, `aggregateId`, `correlationId`, `s
 - Perguntas clínicas acionam handoff sem aconselhamento individual.
 
 ### Clube
+
 - Conteúdo DRAFT não aparece para cliente.
 - Assinante ativo acessa somente conteúdo do seu plano.
 - Cancelamento respeita período pago e política publicada.
 - Opt-out impede comunicação promocional futura.
 
 ### Premium
+
 - Check-in duplicado para o mesmo período é rejeitado/idempotente.
 - Check-in não modifica treino nem prescrição automaticamente.
 - Relatório só é enviado após revisão profissional.
 - SLA é calculado em dias úteis conforme política publicada.
 
 ### Operação
+
 - Falha de provedor entra em retry e dead-letter com alerta.
 - Handoff mantém histórico e contexto mínimo.
 - Toda alteração sensível tem actor, timestamp, motivo e audit log.

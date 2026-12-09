@@ -8,6 +8,11 @@ const OPTIONAL_SECRET_MIN_LENGTH: Readonly<Record<string, number>> = {
   META_APP_SECRET: 24,
   META_WHATSAPP_VERIFY_TOKEN: 24,
   CHECKOUT_ACCESS_TOKEN_SECRET: 32,
+  CREDENTIALS_MASTER_KEY: 32,
+  CREDENTIALS_MASTER_KEY_V1: 32,
+  CREDENTIALS_MASTER_KEY_V2: 32,
+  EVOLUTION_API_KEY: 32,
+  EVOLUTION_WEBHOOK_SECRET: 32,
 };
 
 function readString(config: Environment, key: string): string | undefined {
@@ -148,14 +153,61 @@ export function validateEnvironment(config: Environment): Environment {
     );
   }
 
+  const stripeCheckoutMode =
+    readString(config, 'STRIPE_CHECKOUT_MODE') ?? 'session';
+  const checkoutPublicUrl = readString(config, 'CHECKOUT_PUBLIC_URL');
+  if (checkoutPublicUrl) requireHttpsUrl(config, 'CHECKOUT_PUBLIC_URL');
+  if (!['session', 'payment_link'].includes(stripeCheckoutMode)) {
+    throw new Error(
+      'Invalid environment configuration: STRIPE_CHECKOUT_MODE must be session or payment_link.',
+    );
+  }
+
+  for (const key of [
+    'STRIPE_WEBHOOK_WORKER_ENABLED',
+    'WHATSAPP_INBOUND_WORKER_ENABLED',
+    'META_LEAD_EVENTS_WORKER_ENABLED',
+    'WHATSAPP_DELIVERY_STATUS_WORKER_ENABLED',
+    'WHATSAPP_OUTBOX_WORKER_ENABLED',
+  ]) {
+    const value = readString(config, key) ?? 'false';
+    if (!['true', 'false'].includes(value)) {
+      throw new Error(
+        `Invalid environment configuration: ${key} must be true or false.`,
+      );
+    }
+  }
+
+  const outboxInterval = readString(
+    config,
+    'WHATSAPP_OUTBOX_WORKER_INTERVAL_MS',
+  );
+  if (outboxInterval !== undefined) {
+    const interval = Number(outboxInterval);
+    if (
+      !/^\d+$/.test(outboxInterval) ||
+      !Number.isInteger(interval) ||
+      interval < 5_000 ||
+      interval > 60_000
+    ) {
+      throw new Error(
+        'Invalid environment configuration: WHATSAPP_OUTBOX_WORKER_INTERVAL_MS must be between 5000 and 60000.',
+      );
+    }
+  }
+
   const stripeSecretKey = readString(config, 'STRIPE_SECRET_KEY');
   const stripeWebhookSecret = readString(config, 'STRIPE_WEBHOOK_SECRET');
+  const stripeWebhookWorkerEnabled =
+    readString(config, 'STRIPE_WEBHOOK_WORKER_ENABLED') === 'true';
   if (
-    (stripeSecretKey && !stripeWebhookSecret) ||
-    (!stripeSecretKey && stripeWebhookSecret)
+    (!stripeSecretKey && stripeWebhookSecret) ||
+    (stripeSecretKey &&
+      !stripeWebhookSecret &&
+      (checkoutEnabled === 'true' || stripeWebhookWorkerEnabled))
   ) {
     throw new Error(
-      'Invalid environment configuration: STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET must be configured together.',
+      'Invalid environment configuration: STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET must be configured together when checkout or webhook processing is enabled.',
     );
   }
   if (
@@ -175,6 +227,18 @@ export function validateEnvironment(config: Environment): Environment {
     );
   }
 
+  const stripeKeyMode = stripeSecretKey?.match(/^(?:sk|rk)_(test|live)_/)?.[1];
+  if (stripeSecretKey && nodeEnv === 'production' && stripeKeyMode !== 'live') {
+    throw new Error(
+      'Invalid environment configuration: production must use a live-mode Stripe secret key.',
+    );
+  }
+  if (stripeSecretKey && nodeEnv !== 'production' && stripeKeyMode !== 'test') {
+    throw new Error(
+      'Invalid environment configuration: non-production environments must use a test-mode Stripe secret key.',
+    );
+  }
+
   if (checkoutEnabled === 'true') {
     if (!stripeSecretKey || !stripeWebhookSecret) {
       throw new Error(
@@ -191,6 +255,67 @@ export function validateEnvironment(config: Environment): Environment {
     if (!publicWhatsAppNumber) {
       throw new Error(
         'Invalid environment configuration: WHATSAPP_PUBLIC_NUMBER is required when checkout is enabled.',
+      );
+    }
+  }
+
+  const whatsappProvider = readString(config, 'WHATSAPP_PROVIDER') ?? 'meta';
+  if (!['meta', 'evolution'].includes(whatsappProvider)) {
+    throw new Error(
+      'Invalid environment configuration: WHATSAPP_PROVIDER must be meta or evolution.',
+    );
+  }
+
+  if (whatsappProvider === 'evolution') {
+    const evolutionUrl = readString(config, 'EVOLUTION_API_URL');
+    const evolutionKey = readString(config, 'EVOLUTION_API_KEY');
+    const evolutionInstance = readString(config, 'EVOLUTION_INSTANCE_NAME');
+    const evolutionWebhookSecret = readString(
+      config,
+      'EVOLUTION_WEBHOOK_SECRET',
+    );
+
+    if (
+      !evolutionUrl ||
+      !evolutionKey ||
+      evolutionKey.length < 32 ||
+      !evolutionInstance ||
+      !evolutionWebhookSecret ||
+      evolutionWebhookSecret.length < 32
+    ) {
+      throw new Error(
+        'Invalid environment configuration: Evolution API requires EVOLUTION_API_URL, EVOLUTION_API_KEY, EVOLUTION_INSTANCE_NAME and EVOLUTION_WEBHOOK_SECRET.',
+      );
+    }
+
+    let parsedEvolutionUrl: URL;
+    try {
+      parsedEvolutionUrl = new URL(evolutionUrl);
+    } catch {
+      throw new Error(
+        'Invalid environment configuration: EVOLUTION_API_URL must be a valid HTTP(S) URL.',
+      );
+    }
+    if (
+      !['http:', 'https:'].includes(parsedEvolutionUrl.protocol) ||
+      !parsedEvolutionUrl.hostname ||
+      parsedEvolutionUrl.username ||
+      parsedEvolutionUrl.password ||
+      parsedEvolutionUrl.search ||
+      parsedEvolutionUrl.hash
+    ) {
+      throw new Error(
+        'Invalid environment configuration: EVOLUTION_API_URL must be HTTP(S), without credentials or query parameters.',
+      );
+    }
+    if (nodeEnv === 'production' && parsedEvolutionUrl.protocol !== 'https:') {
+      throw new Error(
+        'Invalid environment configuration: EVOLUTION_API_URL must use HTTPS in production.',
+      );
+    }
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(evolutionInstance)) {
+      throw new Error(
+        'Invalid environment configuration: EVOLUTION_INSTANCE_NAME has an unsupported format.',
       );
     }
   }

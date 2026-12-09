@@ -46,11 +46,11 @@ Não calcula séries efetivas, tonelagem, volume relativo por massa corporal, in
 
 Três séries de supino com `CHEST` primário e `TRICEPS`/`SHOULDERS` secundários produzem:
 
-| Grupo | Séries diretas | Exposição indireta |
-|---|---:|---:|
-| Peito | 3 | 0 |
-| Tríceps | 0 | 3 |
-| Ombros | 0 | 3 |
+| Grupo   | Séries diretas | Exposição indireta |
+| ------- | -------------: | -----------------: |
+| Peito   |              3 |                  0 |
+| Tríceps |              0 |                  3 |
+| Ombros  |              0 |                  3 |
 
 Se houver também duas séries diretas de tríceps isolado, tríceps passa a 2 diretas + 3 indiretas; não se transforma automaticamente em 3,5 ou 5 séries efetivas.
 

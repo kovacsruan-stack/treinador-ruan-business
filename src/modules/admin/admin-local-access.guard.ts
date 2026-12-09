@@ -5,30 +5,12 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-
-function normalizeAddress(address: string | undefined): string | undefined {
-  if (!address) return undefined;
-  const normalized = address.toLowerCase().replace(/^::ffff:/, '');
-  return normalized === '::1' ? '127.0.0.1' : normalized;
-}
-
-function isLoopback(address: string | undefined): boolean {
-  return normalizeAddress(address) === '127.0.0.1';
-}
-
-function isLoopbackHost(hostHeader: string | undefined): boolean {
-  if (!hostHeader) return false;
-  try {
-    const hostname = new URL('http://' + hostHeader).hostname.toLowerCase();
-    return (
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname === '[::1]'
-    );
-  } catch {
-    return false;
-  }
-}
+import {
+  hasForwardingHeaders,
+  isLoopbackAddress,
+  isLoopbackHost,
+  normalizeAddress,
+} from '../../shared/presentation/http/loopback-request';
 
 @Injectable()
 export class AdminLocalAccessGuard implements CanActivate {
@@ -46,8 +28,8 @@ export class AdminLocalAccessGuard implements CanActivate {
     const hostHeader = request.get('host');
 
     if (
-      !isLoopback(remoteAddress) ||
-      !isLoopback(clientAddress) ||
+      !isLoopbackAddress(remoteAddress) ||
+      !isLoopbackAddress(clientAddress) ||
       !isLoopbackHost(hostHeader)
     ) {
       throw new ForbiddenException(
@@ -57,11 +39,7 @@ export class AdminLocalAccessGuard implements CanActivate {
 
     // A local reverse proxy could hide the original client address.
     // Forwarded requests are rejected rather than trusted.
-    if (
-      request.headers.forwarded ||
-      request.headers['x-forwarded-for'] ||
-      request.headers['x-real-ip']
-    ) {
+    if (hasForwardingHeaders(request)) {
       throw new ForbiddenException(
         'O painel administrativo não pode ser publicado por proxy.',
       );

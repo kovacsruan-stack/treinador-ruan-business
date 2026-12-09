@@ -7,6 +7,7 @@ Validar comportamentos que dependem de constraints, transações e operações a
 ## Proteção do ambiente
 
 O runner scripts/run-postgres-integration-tests.js aceita exclusivamente:
+
 - Host localhost ou 127.0.0.1
 - Porta 5432
 - Banco treinador_ruan_test

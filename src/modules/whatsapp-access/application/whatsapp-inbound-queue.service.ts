@@ -5,6 +5,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import { WhatsAppAiService } from './whatsapp-ai.service';
 
@@ -13,6 +14,7 @@ interface ClaimedInboundJob {
   messageId: string;
   conversationId: string;
   attempts: number;
+  lockedAt: Date;
 }
 
 @Injectable()
@@ -22,41 +24,96 @@ export class WhatsAppInboundQueueService
   private readonly logger = new Logger(WhatsAppInboundQueueService.name);
   private interval?: NodeJS.Timeout;
   private processing = false;
+  private activeProcessingCycle: Promise<number> | null = null;
   private healthInterval?: NodeJS.Timeout;
   private evaluatingHealth = false;
+  private activeHealthCycle: Promise<void> | null = null;
+  private shuttingDown = false;
   private readonly maxAttempts = 6;
   private readonly leaseMs = 5 * 60 * 1000;
   private readonly healthCheckIntervalMs = 60 * 1000;
+  private readonly enabled: boolean;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly ai: WhatsAppAiService,
-  ) {}
+    config?: ConfigService,
+  ) {
+    this.enabled = config
+      ? config.get<string>('WHATSAPP_INBOUND_WORKER_ENABLED') === 'true'
+      : true;
+  }
 
   onModuleInit(): void {
-    this.interval = setInterval(() => {
-      void this.processPending().catch((error: unknown) =>
-        this.logFailure('worker cycle', error),
+    if (!this.enabled) {
+      this.logger.warn(
+        'WhatsApp inbound worker disabled; queued messages remain pending.',
       );
-    }, 5000);
-    this.healthInterval = setInterval(() => {
-      void this.evaluateQueueHealth().catch((error: unknown) =>
-        this.logFailure('health monitor', error),
-      );
-    }, this.healthCheckIntervalMs);
+      return;
+    }
+
+    this.interval = setInterval(
+      () => this.startProcessingCycle('worker cycle'),
+      5000,
+    );
+    this.healthInterval = setInterval(
+      () => this.startHealthCycle('health monitor'),
+      this.healthCheckIntervalMs,
+    );
     this.interval.unref?.();
     this.healthInterval.unref?.();
-    void this.processPending().catch((error: unknown) =>
-      this.logFailure('startup cycle', error),
-    );
-    void this.evaluateQueueHealth().catch((error: unknown) =>
-      this.logFailure('startup health monitor', error),
+    this.startProcessingCycle('startup cycle');
+    this.startHealthCycle('startup health monitor');
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    this.shuttingDown = true;
+    if (this.interval) clearInterval(this.interval);
+    if (this.healthInterval) clearInterval(this.healthInterval);
+    this.interval = undefined;
+    this.healthInterval = undefined;
+
+    // Drain both loops before Nest closes the database connection.
+    const activeCycles: Promise<unknown>[] = [];
+    if (this.activeProcessingCycle) {
+      activeCycles.push(this.activeProcessingCycle);
+    }
+    if (this.activeHealthCycle) activeCycles.push(this.activeHealthCycle);
+    await Promise.allSettled(activeCycles);
+  }
+
+  private startProcessingCycle(scope: string): void {
+    if (this.shuttingDown || this.activeProcessingCycle) return;
+    const cycle = this.processPending();
+    this.activeProcessingCycle = cycle;
+    void cycle.then(
+      () => {
+        if (this.activeProcessingCycle === cycle) {
+          this.activeProcessingCycle = null;
+        }
+      },
+      (error: unknown) => {
+        this.logFailure(scope, error);
+        if (this.activeProcessingCycle === cycle) {
+          this.activeProcessingCycle = null;
+        }
+      },
     );
   }
 
-  onModuleDestroy(): void {
-    if (this.interval) clearInterval(this.interval);
-    if (this.healthInterval) clearInterval(this.healthInterval);
+  private startHealthCycle(scope: string): void {
+    if (this.shuttingDown || this.activeHealthCycle) return;
+    const cycle = this.evaluateQueueHealth();
+    this.activeHealthCycle = cycle;
+    void cycle.then(
+      () => {
+        if (this.activeHealthCycle === cycle) this.activeHealthCycle = null;
+      },
+      (error: unknown) => {
+        this.logFailure(scope, error);
+        if (this.activeHealthCycle === cycle) this.activeHealthCycle = null;
+      },
+    );
   }
 
   async enqueueInbound(
@@ -76,7 +133,13 @@ export class WhatsAppInboundQueueService
   }
 
   async processPending(limit = 10): Promise<number> {
-    if (!this.prisma.whatsAppInboundJob || this.processing) return 0;
+    if (
+      !this.enabled ||
+      this.shuttingDown ||
+      !this.prisma.whatsAppInboundJob ||
+      this.processing
+    )
+      return 0;
     this.processing = true;
     let completed = 0;
     try {
@@ -89,13 +152,53 @@ export class WhatsAppInboundQueueService
       ) {
         const job = await this.claimNext();
         if (!job) break;
+        let currentLockedAt = job.lockedAt;
+        let leaseLost = false;
+        let heartbeatInFlight: Promise<void> | null = null;
+        const heartbeat = setInterval(
+          () => {
+            if (heartbeatInFlight || leaseLost) return;
+            heartbeatInFlight = (async () => {
+              const renewedAt = new Date();
+              const renewed = await this.prisma.whatsAppInboundJob.updateMany({
+                where: {
+                  id: job.id,
+                  status: 'PROCESSING',
+                  lockedAt: currentLockedAt,
+                },
+                data: { lockedAt: renewedAt },
+              });
+              if (renewed.count === 1) currentLockedAt = renewedAt;
+              else leaseLost = true;
+            })()
+              .catch((error: unknown) => {
+                leaseLost = true;
+                this.logFailure('lease heartbeat ' + job.id, error);
+              })
+              .finally(() => {
+                heartbeatInFlight = null;
+              });
+          },
+          Math.floor(this.leaseMs / 3),
+        );
+        heartbeat.unref?.();
+
         try {
           await this.ai.answerInbound({
             conversationId: job.conversationId,
             inboundMessageId: job.messageId,
           });
-          await this.prisma.whatsAppInboundJob.update({
-            where: { id: job.id },
+          clearInterval(heartbeat);
+          await Promise.resolve(heartbeatInFlight);
+          if (leaseLost) {
+            throw new Error('Inbound job lease lost during AI processing.');
+          }
+          const finalized = await this.prisma.whatsAppInboundJob.updateMany({
+            where: {
+              id: job.id,
+              status: 'PROCESSING',
+              lockedAt: currentLockedAt,
+            },
             data: {
               status: 'COMPLETED',
               completedAt: new Date(),
@@ -103,22 +206,43 @@ export class WhatsAppInboundQueueService
               lastError: null,
             },
           });
+          if (finalized.count !== 1) {
+            leaseLost = true;
+            throw new Error('Inbound job lease lost before completion.');
+          }
           completed += 1;
         } catch (error) {
+          clearInterval(heartbeat);
+          await Promise.resolve(heartbeatInFlight);
+          if (leaseLost) {
+            this.logFailure('stale job lease ' + job.id, error);
+            continue;
+          }
           const terminal = job.attempts >= this.maxAttempts;
           const delayMs = Math.min(
             15_000 * 2 ** Math.max(job.attempts - 1, 0),
             60 * 60 * 1000,
           );
-          await this.prisma.whatsAppInboundJob.update({
-            where: { id: job.id },
+          const jitterMs = Math.floor(
+            Math.random() * Math.min(delayMs * 0.2, 30_000),
+          );
+          const released = await this.prisma.whatsAppInboundJob.updateMany({
+            where: {
+              id: job.id,
+              status: 'PROCESSING',
+              lockedAt: currentLockedAt,
+            },
             data: {
               status: terminal ? 'DEAD' : 'PENDING',
-              nextAttemptAt: new Date(Date.now() + delayMs),
+              nextAttemptAt: new Date(Date.now() + delayMs + jitterMs),
               lockedAt: null,
               lastError: this.safeError(error),
             },
           });
+          if (released.count !== 1) {
+            this.logFailure('stale job release ' + job.id, error);
+            continue;
+          }
           this.logFailure('job ' + job.id, error);
           if (!terminal) break;
         }
@@ -131,6 +255,7 @@ export class WhatsAppInboundQueueService
 
   async evaluateQueueHealth(now = new Date()): Promise<void> {
     if (
+      this.shuttingDown ||
       this.evaluatingHealth ||
       !this.prisma.whatsAppInboundJob ||
       !this.prisma.auditLog
@@ -268,7 +393,7 @@ export class WhatsAppInboundQueueService
         UPDATE whatsapp_inbound_jobs job
         SET status = 'PROCESSING', attempts = job.attempts + 1, locked_at = NOW(), updated_at = NOW()
         FROM candidate WHERE job.id = candidate.id
-        RETURNING job.id, (SELECT inbound.provider_message_id FROM whatsapp_conversation_messages inbound WHERE inbound.id = job.message_id) AS "messageId", job.conversation_id AS "conversationId", job.attempts
+        RETURNING job.id, (SELECT inbound.provider_message_id FROM whatsapp_conversation_messages inbound WHERE inbound.id = job.message_id) AS "messageId", job.conversation_id AS "conversationId", job.attempts, job.locked_at AS "lockedAt"
       `);
         return rows[0] ?? null;
       },
@@ -316,7 +441,14 @@ export class WhatsAppInboundQueueService
       error instanceof Error
         ? error.message
         : 'Unknown inbound processing error';
-    return message.replace(/[\r\n\t]/g, ' ').slice(0, 500);
+    return message
+      .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
+      .replace(/(?:sk|rk|whsec)_[A-Za-z0-9_]+/g, '[REDACTED]')
+      .replace(/access_token(?:=|:)\s*[^&\s]+/gi, 'access_token=[REDACTED]')
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[EMAIL]')
+      .replace(/\+?\d[\d ()-]{7,}\d/g, '[PHONE]')
+      .replace(/[\r\n\t]/g, ' ')
+      .slice(0, 500);
   }
 
   private logFailure(scope: string, error: unknown): void {

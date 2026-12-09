@@ -6,6 +6,7 @@ describe('WhatsAppAgentToolExecutor', () => {
     whatsAppKnowledgeEntry: { findMany: jest.fn() },
     order: { findFirst: jest.fn() },
     whatsAppAccess: { findUnique: jest.fn() },
+    studentCheckIn: { findMany: jest.fn() },
   };
   const executor = new WhatsAppAgentToolExecutor(
     prisma as unknown as PrismaService,
@@ -27,6 +28,18 @@ describe('WhatsAppAgentToolExecutor', () => {
       properties: {},
       additionalProperties: false,
     });
+  });
+
+  it('ignores inherited and duplicate tool names in runtime allowlists', () => {
+    const definitions = executor.getDefinitions([
+      'knowledge.read_published',
+      'knowledge.read_published',
+      'toString',
+      '__proto__',
+    ] as never);
+
+    expect(definitions).toHaveLength(1);
+    expect(definitions[0].name).toBe('knowledge_read_published');
   });
 
   it('rejects tools outside the role allowlist', async () => {
@@ -127,5 +140,40 @@ describe('WhatsAppAgentToolExecutor', () => {
     expect(result.ok).toBe(true);
     expect(result.data).toMatchObject({ truncated: true });
     expect(JSON.stringify(result.data).length).toBeLessThanOrEqual(6_100);
+  });
+
+  it('reads student check-in history safely for authenticated student', async () => {
+    prisma.studentCheckIn.findMany.mockResolvedValue([
+      {
+        type: 'DAY_7_ONBOARDING',
+        status: 'RESPONDED',
+        scheduledFor: new Date('2026-11-17T12:00:00.000Z'),
+        respondedAt: new Date('2026-11-17T15:00:00.000Z'),
+        feedbackCategory: 'SATISFIED',
+        feedbackSummary: 'Tudo ótimo com os treinos',
+      },
+    ]);
+
+    const result = await executor.execute({
+      name: 'student.read_checkin_history',
+      argumentsJson: '{}',
+      allowedTools: ['student.read_checkin_history'],
+      context: { conversationId: 'conv-1', customerId: 'customer-1' },
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.data).toEqual({
+      found: true,
+      checkIns: [
+        {
+          type: 'DAY_7_ONBOARDING',
+          status: 'RESPONDED',
+          scheduledFor: '2026-11-17T12:00:00.000Z',
+          respondedAt: '2026-11-17T15:00:00.000Z',
+          feedbackCategory: 'SATISFIED',
+          feedbackSummary: 'Tudo ótimo com os treinos',
+        },
+      ],
+    });
   });
 });

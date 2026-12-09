@@ -8,8 +8,13 @@ import { createHmac } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
-const mockStripeCreate = jest.fn();
+const mockStripeCreate = jest.fn<
+  Promise<unknown>,
+  [Record<string, unknown>, { idempotencyKey?: string }]
+>();
 const mockStripeRetrieve = jest.fn();
+const mockStripePaymentLinkCreate = jest.fn();
+const mockStripePaymentLinkRetrieve = jest.fn();
 
 jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
@@ -18,6 +23,10 @@ jest.mock('stripe', () =>
         create: mockStripeCreate,
         retrieve: mockStripeRetrieve,
       },
+    },
+    paymentLinks: {
+      create: mockStripePaymentLinkCreate,
+      retrieve: mockStripePaymentLinkRetrieve,
     },
   })),
 );
@@ -82,11 +91,16 @@ describe('CheckoutService', () => {
 
   const configValues: Record<string, string | undefined> = {
     STRIPE_SECRET_KEY: 'sk_test_checkout_unit',
+    STRIPE_WEBHOOK_SECRET: 'whsec_test_checkout',
+    STRIPE_WEBHOOK_WORKER_ENABLED: 'true',
     CHECKOUT_ENABLED: 'true',
     CHECKOUT_SUCCESS_URL: 'https://app.example.com/checkout/success?source=web',
     CHECKOUT_CANCEL_URL: 'https://app.example.com/checkout/cancel',
     CHECKOUT_ACCESS_TOKEN_SECRET:
       'test-secret-for-checkout-fingerprint-at-least-32-chars',
+    STRIPE_CHECKOUT_MODE: 'session',
+    CHECKOUT_PUBLIC_URL: undefined,
+    WHATSAPP_PUBLIC_NUMBER: '5511999999999',
   };
   const config = {
     get: jest.fn((key: string) => configValues[key]),
@@ -98,12 +112,17 @@ describe('CheckoutService', () => {
     jest.clearAllMocks();
     Object.assign(configValues, {
       STRIPE_SECRET_KEY: 'sk_test_checkout_unit',
+      STRIPE_WEBHOOK_SECRET: 'whsec_test_checkout',
+      STRIPE_WEBHOOK_WORKER_ENABLED: 'true',
       CHECKOUT_ENABLED: 'true',
       CHECKOUT_SUCCESS_URL:
         'https://app.example.com/checkout/success?source=web',
       CHECKOUT_CANCEL_URL: 'https://app.example.com/checkout/cancel',
       CHECKOUT_ACCESS_TOKEN_SECRET:
         'test-secret-for-checkout-fingerprint-at-least-32-chars',
+      STRIPE_CHECKOUT_MODE: 'session',
+      CHECKOUT_PUBLIC_URL: undefined,
+      WHATSAPP_PUBLIC_NUMBER: '5511999999999',
     });
 
     tx.customer.upsert.mockResolvedValue(customer);
@@ -129,6 +148,16 @@ describe('CheckoutService', () => {
       id: 'cs_test_123',
       url: 'https://checkout.stripe.com/c/pay/cs_test_123',
       status: 'open',
+    });
+    mockStripePaymentLinkCreate.mockResolvedValue({
+      id: 'plink_test_123',
+      url: 'https://buy.stripe.com/test_123',
+      active: true,
+    });
+    mockStripePaymentLinkRetrieve.mockResolvedValue({
+      id: 'plink_test_123',
+      url: 'https://buy.stripe.com/test_123',
+      active: true,
     });
 
     service = new CheckoutService(prisma as never, config);
@@ -164,6 +193,96 @@ describe('CheckoutService', () => {
         orderBy: { createdAt: 'asc' },
       }),
     );
+  });
+
+  it('creates a direct Stripe Checkout session that collects customer name and phone', async () => {
+    configValues.STRIPE_WEBHOOK_WORKER_ENABLED = 'true';
+    configValues.STRIPE_WEBHOOK_SECRET = 'whsec_test_checkout';
+    const idempotencyKey = 'b7f0a63d-88a0-4b9e-9e3a-12a1d11b8a10';
+
+    await expect(
+      service.createDirectSession(
+        {
+          productCode: 'TREINO-ESSENCIAL',
+          marketingTrackingConsent: true,
+          metaFbp: 'fb.1.1234567890.123',
+        },
+        { clientUserAgent: 'Unit test browser' },
+        idempotencyKey,
+      ),
+    ).resolves.toEqual({
+      checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_123',
+    });
+
+    const firstCall = mockStripeCreate.mock.calls[0];
+    expect(firstCall).toBeDefined();
+    const firstMetadataValue = firstCall?.[0].metadata;
+    if (
+      !firstMetadataValue ||
+      typeof firstMetadataValue !== 'object' ||
+      !('orderId' in firstMetadataValue)
+    ) {
+      throw new Error('Direct checkout metadata was not created.');
+    }
+    const firstMetadata = firstMetadataValue as Record<string, unknown>;
+    expect(firstMetadata.flow).toBe('direct_v1');
+    expect(typeof firstMetadata.orderId).toBe('string');
+    expect(firstMetadata.productCode).toBe('TREINO-ESSENCIAL');
+    expect(firstMetadata.marketingTrackingConsent).toBe('true');
+    expect(firstMetadata.metaFbp).toBe('fb.1.1234567890.123');
+    expect(firstMetadata.metaClientUserAgent).toBe('Unit test browser');
+    expect(firstCall?.[1]).toEqual({
+      idempotencyKey: 'direct-checkout:' + idempotencyKey,
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+
+    await service.createDirectSession(
+      {
+        productCode: 'TREINO-ESSENCIAL',
+        marketingTrackingConsent: true,
+        metaFbp: 'fb.1.1234567890.123',
+      },
+      { clientUserAgent: 'Unit test browser' },
+      idempotencyKey,
+    );
+    const secondCall = mockStripeCreate.mock.calls[1];
+    const secondMetadataValue = secondCall?.[0].metadata;
+    if (
+      !secondMetadataValue ||
+      typeof secondMetadataValue !== 'object' ||
+      !('orderId' in secondMetadataValue)
+    ) {
+      throw new Error('Idempotent retry did not preserve checkout metadata.');
+    }
+    expect(secondMetadataValue.orderId).toBe(firstMetadata.orderId);
+    expect(secondCall?.[1]).toEqual({
+      idempotencyKey: 'direct-checkout:' + idempotencyKey,
+    });
+  });
+
+  it('fails closed when direct checkout webhook processing is not ready', async () => {
+    configValues.STRIPE_WEBHOOK_WORKER_ENABLED = 'false';
+    configValues.STRIPE_WEBHOOK_SECRET = 'whsec_test_checkout';
+
+    await expect(
+      service.createDirectSession({
+        productCode: 'TREINO-ESSENCIAL',
+      }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+
+    expect(mockStripeCreate).not.toHaveBeenCalled();
+    expect(prisma.product.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('blocks the legacy checkout when webhook processing is disabled', async () => {
+    configValues.STRIPE_WEBHOOK_WORKER_ENABLED = 'false';
+
+    await expect(service.createSession(input)).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+
+    expect(mockStripeCreate).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('fails closed when checkout is disabled', async () => {
@@ -520,8 +639,6 @@ describe('CheckoutService', () => {
       }),
     });
 
-    // Jest matcher typings expose asymmetric matchers as any; suppress only this assertion line.
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
     const stripePayload = mockStripeCreate.mock.calls[0][0];
     expect(stripePayload).toEqual(
       expect.objectContaining({
@@ -656,6 +773,145 @@ describe('CheckoutService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(mockStripeCreate).not.toHaveBeenCalled();
   });
+  it('creates an order-specific Stripe Payment Link without requiring a website domain', async () => {
+    configValues.STRIPE_CHECKOUT_MODE = 'payment_link';
+    configValues.CHECKOUT_SUCCESS_URL = undefined;
+    configValues.CHECKOUT_CANCEL_URL = undefined;
+    service = new CheckoutService(prisma as never, config);
+
+    const result = await service.createSession(
+      input,
+      undefined,
+      'd5f8c28a-46e0-4a7a-9c3a-1b84aeb5f4e2',
+    );
+    expect(result.checkoutUrl).toBe('https://buy.stripe.com/test_123');
+    expect(result.orderReference).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+
+    expect(mockStripeCreate).not.toHaveBeenCalled();
+    expect(mockStripePaymentLinkCreate).toHaveBeenCalledTimes(1);
+    const paymentLinkCalls = mockStripePaymentLinkCreate.mock
+      .calls as unknown as Array<[unknown, unknown]>;
+    const [paymentLinkPayload, requestOptions] = paymentLinkCalls[0] as [
+      {
+        line_items: Array<{ price: string; quantity: number }>;
+        restrictions: { completed_sessions: { limit: number } };
+        metadata: Record<string, string>;
+        payment_intent_data: { metadata: Record<string, string> };
+        after_completion: { type: string; redirect: { url: string } };
+      },
+      { idempotencyKey: string },
+    ];
+
+    expect(paymentLinkPayload.line_items).toEqual([
+      { price: 'price_essential', quantity: 1 },
+    ]);
+    expect(paymentLinkPayload.restrictions.completed_sessions.limit).toBe(1);
+    expect(paymentLinkPayload.metadata.app).toBe('treinador-ruan-business');
+    expect(paymentLinkPayload.metadata.localCustomerId).toBe('customer-1');
+    expect(paymentLinkPayload.metadata.productCode).toBe('TREINO-ESSENCIAL');
+    expect(paymentLinkPayload.metadata.orderId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+    expect(paymentLinkPayload.payment_intent_data.metadata).toEqual(
+      paymentLinkPayload.metadata,
+    );
+    expect(paymentLinkPayload.after_completion.type).toBe('redirect');
+
+    const redirectUrl = new URL(
+      paymentLinkPayload.after_completion.redirect.url,
+    );
+    expect(redirectUrl.origin + redirectUrl.pathname).toBe(
+      'https://wa.me/5511999999999',
+    );
+    const message = redirectUrl.searchParams.get('text') ?? '';
+    expect(message).toContain('[TR-ACCESS:');
+    expect(message).toContain('Treinador Ruan');
+    expect(requestOptions.idempotencyKey).toBe(
+      'payment-link:d5f8c28a-46e0-4a7a-9c3a-1b84aeb5f4e2',
+    );
+
+    const orderUpdateCalls = prisma.order.update.mock.calls as unknown as Array<
+      [unknown]
+    >;
+    const orderUpdate = orderUpdateCalls[0][0] as {
+      where: { id: string };
+      data: { providerOrderId: string };
+    };
+    expect(orderUpdate.where.id).toBe(result.orderReference);
+    expect(orderUpdate.data.providerOrderId).toBe('plink_test_123');
+  });
+
+  it('redirects Payment Link buyers to the hosted triage page when a provider subdomain is configured', async () => {
+    configValues.STRIPE_CHECKOUT_MODE = 'payment_link';
+    configValues.CHECKOUT_PUBLIC_URL = 'https://treinador-ruan.vercel.app/';
+    service = new CheckoutService(prisma as never, config);
+
+    await service.createSession(
+      input,
+      undefined,
+      'd5f8c28a-46e0-4a7a-9c3a-1b84aeb5f4e2',
+    );
+
+    const paymentLinkCalls = mockStripePaymentLinkCreate.mock
+      .calls as unknown as Array<[Record<string, unknown>, unknown]>;
+    const payload = paymentLinkCalls[0][0];
+    const afterCompletion = payload.after_completion as {
+      redirect: { url: string };
+    };
+    expect(afterCompletion.redirect.url).toBe(
+      'https://treinador-ruan.vercel.app/checkout-success?session_id={CHECKOUT_SESSION_ID}',
+    );
+  });
+
+  it('reuses an active Payment Link for an idempotent retry', async () => {
+    configValues.STRIPE_CHECKOUT_MODE = 'payment_link';
+    const fingerprintKey = createHmac(
+      'sha256',
+      'test-secret-for-checkout-fingerprint-at-least-32-chars',
+    )
+      .update('checkout-request-fingerprint:v1')
+      .digest();
+    const fingerprint = createHmac('sha256', fingerprintKey)
+      .update(
+        JSON.stringify({
+          name: 'Cliente Teste',
+          email: 'cliente@example.com',
+          phone: '+5531999999999',
+          productCode: 'TREINO-ESSENCIAL',
+          whatsappConsent: true,
+          marketingConsent: false,
+          leadId: null,
+        }),
+      )
+      .digest('hex');
+    prisma.order.findUnique.mockResolvedValueOnce({
+      id: 'order-existing',
+      customerId: 'customer-1',
+      providerOrderId: 'plink_existing',
+      status: 'PENDING',
+      checkoutRequestFingerprint: fingerprint,
+    });
+
+    await expect(
+      service.createSession(
+        input,
+        undefined,
+        'd5f8c28a-46e0-4a7a-9c3a-1b84aeb5f4e2',
+      ),
+    ).resolves.toEqual({
+      checkoutUrl: 'https://buy.stripe.com/test_123',
+      orderReference: 'order-existing',
+    });
+
+    expect(mockStripePaymentLinkRetrieve).toHaveBeenCalledWith(
+      'plink_existing',
+    );
+    expect(mockStripePaymentLinkCreate).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('keeps the order pending and maps Stripe errors to a safe retryable response', async () => {
     const stripeError = new Error('Stripe unavailable with internal details');
     mockStripeCreate.mockRejectedValue(stripeError);

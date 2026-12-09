@@ -2,6 +2,42 @@ import { BadRequestException } from '@nestjs/common';
 import { CheckoutController } from './checkout.controller';
 
 describe('CheckoutController', () => {
+  it('returns a WhatsApp contact URL only for a valid configured number', () => {
+    const checkout = {
+      listAvailableProducts: jest.fn(),
+      createSession: jest.fn(),
+    };
+    const links = { createConfirmation: jest.fn() };
+    const config = { get: jest.fn().mockReturnValue('+55 (31) 99999-9999') };
+    const controller = new CheckoutController(
+      checkout as never,
+      links as never,
+      config as never,
+    );
+
+    expect(controller.getContactOptions()).toEqual({
+      whatsapp: { enabled: true, url: 'https://wa.me/5531999999999' },
+    });
+  });
+
+  it('keeps WhatsApp contact disabled when no valid public number is configured', () => {
+    const checkout = {
+      listAvailableProducts: jest.fn(),
+      createSession: jest.fn(),
+    };
+    const links = { createConfirmation: jest.fn() };
+    const config = { get: jest.fn().mockReturnValue(undefined) };
+    const controller = new CheckoutController(
+      checkout as never,
+      links as never,
+      config as never,
+    );
+
+    expect(controller.getContactOptions()).toEqual({
+      whatsapp: { enabled: false, url: null },
+    });
+  });
+
   it('delegates paid-session confirmation without caching', async () => {
     const checkout = {
       listAvailableProducts: jest.fn(),
@@ -13,11 +49,51 @@ describe('CheckoutController', () => {
     const controller = new CheckoutController(
       checkout as never,
       links as never,
+      { get: jest.fn().mockReturnValue(undefined) } as never,
     );
     await expect(controller.confirmPayment('cs_test_123')).resolves.toEqual({
       status: 'PROCESSING',
     });
     expect(links.createConfirmation).toHaveBeenCalledWith('cs_test_123');
+  });
+
+  it('requires transactional WhatsApp consent and records the optional marketing choice', async () => {
+    const checkout = {
+      listAvailableProducts: jest.fn(),
+      createSession: jest.fn(),
+    };
+    const links = {
+      createConfirmation: jest.fn(),
+      recordWhatsAppConsent: jest.fn().mockResolvedValue({
+        status: 'PAID',
+        channelStatus: 'AVAILABLE',
+      }),
+    };
+    const controller = new CheckoutController(
+      checkout as never,
+      links as never,
+      { get: jest.fn().mockReturnValue(undefined) } as never,
+    );
+
+    expect(() =>
+      controller.recordWhatsAppConsent({
+        sessionId: 'cs_test_123',
+        transactionalConsent: false,
+      }),
+    ).toThrow(BadRequestException);
+    expect(links.recordWhatsAppConsent).not.toHaveBeenCalled();
+
+    await expect(
+      controller.recordWhatsAppConsent({
+        sessionId: 'cs_test_123',
+        transactionalConsent: true,
+        marketingConsent: true,
+      }),
+    ).resolves.toEqual({ status: 'PAID', channelStatus: 'AVAILABLE' });
+    expect(links.recordWhatsAppConsent).toHaveBeenCalledWith(
+      'cs_test_123',
+      true,
+    );
   });
 
   it('requires a client idempotency key for checkout session creation', async () => {
@@ -31,6 +107,7 @@ describe('CheckoutController', () => {
     const controller = new CheckoutController(
       checkout as never,
       links as never,
+      { get: jest.fn().mockReturnValue(undefined) } as never,
     );
     const body = {
       name: 'Cliente',

@@ -1,5 +1,6 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ConversationStatus } from '@prisma/client';
+import { StudentRetentionService } from '../../student-retention/application/student-retention.service';
 import {
   decideConversationMode,
   ConversationIntent,
@@ -35,6 +36,8 @@ export class ConversationOrchestratorService {
   constructor(
     @Inject(CONVERSATION_REPOSITORY)
     private readonly repository: ConversationRepository,
+    @Optional()
+    private readonly studentRetention?: StudentRetentionService,
   ) {}
 
   evaluateInboundMessage(
@@ -97,14 +100,37 @@ export class ConversationOrchestratorService {
       };
     }
 
+    let requiresRetentionHumanReview = false;
+    if (this.studentRetention) {
+      try {
+        const retentionFeedback =
+          await this.studentRetention.processStudentInboundFeedback({
+            customerId,
+            messageBody: input.body,
+            occurredAt,
+          });
+        if (
+          retentionFeedback.processed &&
+          retentionFeedback.classification.requiresHumanReview
+        ) {
+          requiresRetentionHumanReview = true;
+        }
+      } catch {
+        // Safe non-blocking execution
+      }
+    }
+
     const effectiveDecision = decideConversationMode({
       message: input.body,
       context: {
         humanTakeoverActive:
+          requiresRetentionHumanReview ||
           persisted.status === ConversationStatus.HUMAN_ACTIVE ||
           persisted.status === ConversationStatus.HUMAN_PENDING ||
           persisted.status === ConversationStatus.CLOSED,
-        automationEnabled: persisted.automationEnabled,
+        automationEnabled: requiresRetentionHumanReview
+          ? false
+          : persisted.automationEnabled,
         optedOut: Boolean(persisted.optedOutAt),
       },
     });

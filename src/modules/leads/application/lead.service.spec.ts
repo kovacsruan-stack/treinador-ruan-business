@@ -179,6 +179,19 @@ describe('LeadService', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  it('rejects unexpected fields instead of silently accepting mass-assignment payloads', async () => {
+    await expect(
+      service.capture({ ...validInput, status: 'CONVERTED' } as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.capture({
+        ...validInput,
+        marketingConsentAt: new Date(),
+      } as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('rejects unsafe landing paths', async () => {
     await expect(
       service.capture({ ...validInput, landingPath: '//external.example' }),

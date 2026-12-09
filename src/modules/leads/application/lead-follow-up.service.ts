@@ -59,8 +59,15 @@ export class LeadFollowUpService {
   }
 
   async schedule(leadId: string, input: ScheduleLeadFollowUpInput) {
-    if (!input || typeof input !== 'object') {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
       throw new BadRequestException('Dados do follow-up inválidos.');
+    }
+    if (
+      Object.keys(input).some((key) => !['scheduledAt', 'note'].includes(key))
+    ) {
+      throw new BadRequestException(
+        'A solicitação contém campos não permitidos.',
+      );
     }
     const scheduledAt = this.parseFutureDate(input.scheduledAt);
     const note = this.normalizeNote(input.note);
@@ -138,8 +145,17 @@ export class LeadFollowUpService {
   }
 
   async update(id: string, input: UpdateLeadFollowUpInput) {
-    if (!input || typeof input !== 'object') {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
       throw new BadRequestException('Dados da alteração inválidos.');
+    }
+    if (
+      Object.keys(input).some(
+        (key) => !['status', 'scheduledAt', 'note'].includes(key),
+      )
+    ) {
+      throw new BadRequestException(
+        'A solicitação contém campos não permitidos.',
+      );
     }
     if (
       input.status !== undefined &&
@@ -224,6 +240,74 @@ export class LeadFollowUpService {
     );
   }
 
+  async scheduleCheckoutRecovery(
+    tx: Prisma.TransactionClient,
+    leadId: string,
+    orderId: string,
+  ): Promise<{ id: string; scheduled: boolean } | null> {
+    const lead = await tx.lead.findUnique({
+      where: { id: leadId },
+      select: { id: true, status: true, contactChannel: true },
+    });
+
+    if (
+      !lead ||
+      !lead.contactChannel ||
+      TERMINAL_LEAD_STATUSES.has(lead.status)
+    ) {
+      return null;
+    }
+
+    const idempotencyKey = 'checkout:' + orderId + ':lead-recovery';
+    const existing = await tx.leadFollowUp.findFirst({
+      where: { idempotencyKey },
+      select: { id: true },
+    });
+    if (existing) return { id: existing.id, scheduled: false };
+
+    // Preserve the one-pending-task-per-lead contract. An existing callback
+    // request already gives the team a task to review this lead.
+    const pending = await tx.leadFollowUp.findFirst({
+      where: { leadId, status: LeadFollowUpStatus.PENDING },
+      select: { id: true },
+    });
+    if (pending) return { id: pending.id, scheduled: false };
+
+    const latest = await tx.leadFollowUp.aggregate({
+      where: { leadId },
+      _max: { sequence: true },
+    });
+    const sequence = (latest._max.sequence ?? 0) + 1;
+    const followUp = await tx.leadFollowUp.create({
+      data: {
+        leadId,
+        sequence,
+        channel: lead.contactChannel,
+        status: LeadFollowUpStatus.PENDING,
+        scheduledAt: new Date(Date.now() + 30 * 60 * 1000),
+        note:
+          'Checkout não concluído. Pedido ' +
+          orderId +
+          '. Revisão humana; nenhum envio automático foi realizado.',
+        idempotencyKey,
+      },
+      select: { id: true },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorType: 'SYSTEM',
+        actorId: 'checkout-recovery',
+        action: 'CHECKOUT_RECOVERY_TASK_SCHEDULED',
+        entityType: 'LeadFollowUp',
+        entityId: followUp.id,
+        metadata: { leadId, orderId, channel: lead.contactChannel },
+      },
+    });
+
+    return { id: followUp.id, scheduled: true };
+  }
+
   async cancelPendingForLead(
     tx: Prisma.TransactionClient,
     leadId: string,
@@ -242,8 +326,17 @@ export class LeadFollowUpService {
     if (typeof value !== 'string' || !value.trim()) {
       throw new BadRequestException('Informe uma data válida para o retorno.');
     }
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+    const normalized = value.trim();
+    const isIso8601WithTimezone =
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/i.test(
+        normalized,
+      );
+    const parsed = new Date(normalized);
+    if (
+      !isIso8601WithTimezone ||
+      Number.isNaN(parsed.getTime()) ||
+      parsed.getTime() <= Date.now()
+    ) {
       throw new BadRequestException(
         'A data do follow-up deve estar no futuro.',
       );

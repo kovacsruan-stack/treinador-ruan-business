@@ -6,10 +6,13 @@ import { CONVERSATION_REPOSITORY } from './application/conversation.repository';
 import { PrismaConversationRepository } from './infrastructure/prisma-conversation.repository';
 import { TreinadorRuanPromptBuilder } from './application/treinador-ruan-prompt.builder';
 import { MetaWhatsAppWebhookService } from './application/meta-whatsapp-webhook.service';
+import { EvolutionWebhookService } from './application/evolution-webhook.service';
 import { MetaWhatsAppDeliveryStatusService } from './application/meta-whatsapp-delivery-status.service';
 import { MetaWhatsAppDeliveryStatusWorker } from './application/meta-whatsapp-delivery-status.worker';
 import { MetaWhatsAppWebhookController } from './presentation/meta-whatsapp-webhook.controller';
+import { EvolutionWebhookController } from './presentation/evolution-webhook.controller';
 import { WhatsAppOutboxService } from './application/whatsapp-outbox.service';
+import { WhatsAppOutboxWorker } from './application/whatsapp-outbox.worker';
 import { WhatsAppOutboxController } from './presentation/whatsapp-outbox.controller';
 import { WhatsAppAccessService } from './application/whatsapp-access.service';
 import { WhatsAppAiService } from './application/whatsapp-ai.service';
@@ -25,6 +28,7 @@ import { WhatsAppAdminController } from './presentation/whatsapp-admin.controlle
   imports: [PrismaModule, CheckoutModule],
   controllers: [
     MetaWhatsAppWebhookController,
+    EvolutionWebhookController,
     WhatsAppOutboxController,
     WhatsAppAdminController,
   ],
@@ -40,9 +44,11 @@ import { WhatsAppAdminController } from './presentation/whatsapp-admin.controlle
     ConversationOrchestratorService,
     TreinadorRuanPromptBuilder,
     MetaWhatsAppWebhookService,
+    EvolutionWebhookService,
     MetaWhatsAppDeliveryStatusService,
     MetaWhatsAppDeliveryStatusWorker,
     WhatsAppOutboxService,
+    WhatsAppOutboxWorker,
     {
       provide: CONVERSATION_REPOSITORY,
       useClass: PrismaConversationRepository,
@@ -53,6 +59,7 @@ import { WhatsAppAdminController } from './presentation/whatsapp-admin.controlle
     ConversationOrchestratorService,
     AiProviderGateway,
     WhatsAppOutboxService,
+    WhatsAppOutboxWorker,
   ],
 })
 export class WhatsAppAccessModule {}

@@ -16,6 +16,8 @@ import {
   type MetaDeliveryStatus,
 } from './meta-whatsapp-delivery-status.service';
 
+const MAX_FUTURE_MESSAGE_CLOCK_SKEW_MS = 5 * 60 * 1000;
+
 interface MetaTextMessage {
   from: string;
   id: string;
@@ -100,6 +102,7 @@ export class MetaWhatsAppWebhookService {
         message.id.length > 180 ||
         !Number.isFinite(epochSeconds) ||
         Number.isNaN(occurredAt.getTime()) ||
+        occurredAt.getTime() > Date.now() + MAX_FUTURE_MESSAGE_CLOCK_SKEW_MS ||
         !message.text?.body?.trim() ||
         message.text.body.length > 4096
       ) {

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Compra confirmada | Treinador Ruan</title>
+    <link rel="stylesheet" href="/assets/site.css" />
+    <style>
+      body {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #101312;
+        color: #f7f7f4;
+      }
+      .success-card {
+        width: min(100%, 560px);
+        padding: 36px;
+        border: 1px solid #343b37;
+        border-radius: 22px;
+        background: #191f1c;
+        box-shadow: 0 24px 80px #0005;
+      }
+      .success-mark {
+        width: 52px;
+        height: 52px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #1e5138;
+        color: #b7f2ca;
+        font-size: 26px;
+      }
+      h1 {
+        margin: 22px 0 10px;
+        font-size: clamp(28px, 6vw, 38px);
+        line-height: 1.1;
+      }
+      p {
+        color: #c3cbc5;
+        line-height: 1.65;
+      }
+      .cta {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin-top: 26px;
+        padding: 16px 20px;
+        border-radius: 12px;
+        background: #20a35a;
+        color: #fff;
+        text-decoration: none;
+        font-weight: 700;
+      }
+      .cta[hidden] {
+        display: none;
+      }
+      .status {
+        margin-top: 20px;
+        font-size: 14px;
+      }
+      .muted {
+        color: #929d95;
+        font-size: 13px;
+      }
+      .triage-form {
+        display: grid;
+        gap: 12px;
+        margin-top: 24px;
+        padding: 20px;
+        border: 1px solid #343b37;
+        border-radius: 14px;
+        background: #141a17;
+      }
+      .triage-form[hidden] {
+        display: none;
+      }
+      .triage-form label {
+        display: grid;
+        gap: 6px;
+        color: #dce4de;
+        font-size: 14px;
+      }
+      .triage-form select {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #47534b;
+        border-radius: 9px;
+        background: #101512;
+        color: #fff;
+        font: inherit;
+      }
+      .triage-form button {
+        padding: 14px;
+        border: 0;
+        border-radius: 10px;
+        background: #d5b66a;
+        color: #171914;
+        font-weight: 700;
+        font: inherit;
+        cursor: pointer;
+      }
+      .triage-result {
+        font-size: 14px;
+        margin: 0;
+      }
+      .triage-result:empty {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="success-card" aria-live="polite">
+      <div class="success-mark" aria-hidden="true">✓</div>
+      <h1 id="title">Estamos confirmando sua compra</h1>
+      <p id="message">
+        Aguarde só um instante. Assim que o pagamento for confirmado,
+        liberaremos o acesso ao atendimento pelo WhatsApp.
+      </p>
+      <a
+        id="whatsapp-link"
+        class="cta"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        hidden
+        >Falar com o atendimento pelo WhatsApp</a
+      >
+      <form id="triage-form" class="triage-form" hidden>
+        <h2>Vamos preparar seu treino</h2>
+        <p>
+          Responda estas perguntas rápidas para selecionarmos o protocolo mais
+          adequado ao seu objetivo.
+        </p>
+        <input type="hidden" name="token" id="triage-token" />
+        <label
+          >Qual é seu objetivo?
+          <select name="objective" required>
+            <option value="">Selecione</option>
+            <option value="HYPERTROPHY">Hipertrofia</option>
+            <option value="WEIGHT_LOSS">Emagrecimento</option>
+            <option value="CONDITIONING">Condicionamento físico</option>
+          </select>
+        </label>
+        <label
+          >Onde você treina?
+          <select name="trainingLocation" required>
+            <option value="">Selecione</option>
+            <option value="GYM">Academia</option>
+            <option value="HOME">Em casa</option>
+          </select>
+        </label>
+        <label
+          >Qual seu nível de experiência?
+          <select name="experience" required>
+            <option value="">Selecione</option>
+            <option value="BEGINNER">Iniciante</option>
+            <option value="INTERMEDIATE">Intermediário</option>
+            <option value="ADVANCED">Avançado</option>
+          </select>
+        </label>
+        <label
+          >Quantos dias por semana pretende treinar?
+          <select name="trainingDays" required>
+            <option value="">Selecione</option>
+            <option value="2">2 dias</option>
+            <option value="3">3 dias</option>
+            <option value="4">4 dias</option>
+            <option value="5">5 dias</option>
+            <option value="6">6 dias</option>
+          </select>
+        </label>
+        <label
+          >Divisão de treino preferida (opcional)
+          <select name="preferredSplit">
+            <option value="">Sem preferência</option>
+            <option value="FULL_BODY">Corpo inteiro</option>
+            <option value="UPPER_LOWER">Superior / inferior</option>
+            <option value="ABC">ABC</option>
+            <option value="ABCD">ABCD</option>
+            <option value="ABCDE">ABCDE</option>
+            <option value="ANTERIOR_POSTERIOR">Anterior / posterior</option>
+          </select>
+        </label>
+        <button type="submit">Enviar respostas</button>
+        <p
+          id="triage-result"
+          class="triage-result"
+          role="status"
+          aria-live="polite"
+        ></p>
+      </form>
+      <p id="status" class="status">Verificando pagamento…</p>
+      <p class="muted">
+        Não compartilhe este link de confirmação com outras pessoas.
+      </p>
+    </main>
+    <script src="/assets/checkout-success.js" defer></script>
+  </body>
+</html>

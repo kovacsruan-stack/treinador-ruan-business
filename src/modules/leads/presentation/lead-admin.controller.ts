@@ -86,7 +86,13 @@ export class LeadAdminController {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: { status?: string },
   ) {
-    if (!body || !LEAD_STATUSES.includes(body.status as LeadStatus)) {
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      Array.isArray(body) ||
+      Object.keys(body).some((key) => key !== 'status') ||
+      !LEAD_STATUSES.includes(body.status as LeadStatus)
+    ) {
       throw new BadRequestException('Status de lead inválido.');
     }
     return this.prisma.$transaction(

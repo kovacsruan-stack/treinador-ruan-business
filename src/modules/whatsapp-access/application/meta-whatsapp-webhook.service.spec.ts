@@ -139,6 +139,45 @@ describe('MetaWhatsAppWebhookService', () => {
     });
   });
 
+  it('ignores inbound events with timestamps beyond the allowed future clock skew', async () => {
+    receiveInboundMessage.mockClear();
+    const rawBody = Buffer.from(
+      JSON.stringify({
+        entry: [
+          {
+            changes: [
+              {
+                value: {
+                  messages: [
+                    {
+                      from: '5511999999999',
+                      id: 'wamid.future-timestamp',
+                      timestamp: String(
+                        Math.floor((Date.now() + 10 * 60 * 1000) / 1000),
+                      ),
+                      type: 'text',
+                      text: { body: 'Oi, tudo bem?' },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    const signature =
+      'sha256=' +
+      createHmac('sha256', 's'.repeat(32)).update(rawBody).digest('hex');
+
+    await expect(service.processWebhook(rawBody, signature)).resolves.toEqual({
+      processed: 0,
+      ignored: 1,
+      deliveryStatusesUpdated: 0,
+    });
+    expect(receiveInboundMessage).not.toHaveBeenCalled();
+  });
+
   it('rejects invalid signatures before parsing the payload', async () => {
     await expect(
       service.processWebhook(Buffer.from('{}'), 'sha256=' + '0'.repeat(64)),

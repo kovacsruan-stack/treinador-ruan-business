@@ -81,6 +81,13 @@ export class PrismaEssentialTriageRepository implements EssentialTriageRepositor
               );
             }
             if (existing.status === PrismaEssentialTriageStatus.MATCHED) {
+              await this.activateJourneyIfEntitled(
+                tx,
+                orderId,
+                existing.customerId,
+                essentialItem.productId,
+                existing.id,
+              );
               return existing;
             }
             return this.tryAutoAssign(
@@ -221,6 +228,13 @@ export class PrismaEssentialTriageRepository implements EssentialTriageRepositor
           }
           if (submission.status === PrismaEssentialTriageStatus.MATCHED) {
             if (submission.selectedProtocol?.code === protocolCode) {
+              await this.activateJourneyIfEntitled(
+                tx,
+                orderId,
+                submission.customerId,
+                essentialItem.productId,
+                submission.id,
+              );
               return submission;
             }
             throw new ResourceConflictError(
@@ -388,6 +402,8 @@ export class PrismaEssentialTriageRepository implements EssentialTriageRepositor
       include: { selectedProtocol: { select: { code: true } } },
     });
 
+    await this.activateJourney(tx, submission.orderId, submission.id);
+
     await tx.auditLog.create({
       data: {
         actorType: 'SYSTEM',
@@ -410,6 +426,51 @@ export class PrismaEssentialTriageRepository implements EssentialTriageRepositor
 
     return updated;
   }
+  private async activateJourneyIfEntitled(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    customerId: string,
+    productId: string,
+    triageSubmissionId: string,
+  ): Promise<void> {
+    const entitlement = await tx.customerProtocolAccess.findFirst({
+      where: {
+        customerId,
+        productId,
+        status: ProtocolAccessStatus.ACTIVE,
+        source: ProtocolAccessSource.ESSENTIAL_PURCHASE,
+      },
+      select: { id: true },
+    });
+
+    if (!entitlement) return;
+    await this.activateJourney(tx, orderId, triageSubmissionId);
+  }
+
+  private async activateJourney(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    triageSubmissionId: string,
+  ): Promise<void> {
+    const result = await tx.journey.updateMany({
+      where: { orderId, status: 'PENDING' },
+      data: { status: 'ACTIVE', startedAt: new Date() },
+    });
+
+    if (result.count === 0) return;
+
+    await tx.auditLog.create({
+      data: {
+        actorType: 'SYSTEM',
+        actorId: 'essential-triage',
+        action: 'ESSENTIAL_JOURNEY_ACTIVATED',
+        entityType: 'JOURNEY',
+        entityId: orderId,
+        metadata: { orderId, triageSubmissionId },
+      },
+    });
+  }
+
   private mapSubmission(row: {
     id: string;
     orderId: string;

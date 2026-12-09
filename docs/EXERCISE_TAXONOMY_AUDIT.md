@@ -10,26 +10,26 @@
 
 ## Novas entradas adicionadas nesta primeira rodada
 
-| Exercício da fonte | Classificação proposta | Estado |
-|---|---|---|
-| Remada Baixa na Polia Baixa (Pegada Neutra) | Costas primário; bíceps/trapézio secundários | Revisão do treinador pendente |
-| Abdominal Oblíquo Unilateral | CORE | Revisão do treinador pendente |
-| Rosca Alternada Banco Inclinado | Bíceps | Revisão do treinador pendente |
-| Remada Alta na Polia Baixa com Corda | Sem grupos atribuídos | Pendente: execução/ênfase não especificada |
-| Elevação de Quadril apoiando banco nas costas | Glúteos primário; posteriores/CORE secundários | Revisão do treinador pendente |
-| Perdigueiro Alternado | CORE | Revisão do treinador pendente |
-| Rosca Direta Barra Reta | Bíceps | Revisão do treinador pendente |
-| Levantamento Terra | Sem grupos atribuídos | Pendente: variação/base não especificada |
-| Agachamento Isométrico na Parede | Quadríceps primário; glúteos/CORE secundários | Revisão do treinador pendente |
-| Tríceps na Polia com Barra Reta | Tríceps | Revisão do treinador pendente |
-| Remada Curvada com Halteres (Pegada Neutra) | Costas primário; bíceps/trapézio secundários | Revisão do treinador pendente |
-| Ativação de Glúteo com Elevação Pélvica | Glúteos primário; posteriores/CORE secundários | Revisão do treinador pendente |
-| Remada Alta com Carga | Sem grupos atribuídos | Pendente: implemento/execução não especificados |
-| Rosca Direta | Bíceps | Revisão do treinador pendente |
-| Rosca Direta Unilateral | Bíceps | Revisão do treinador pendente |
-| Elevação Frontal com Carga | Ombros | Revisão do treinador pendente |
-| Elevação Lateral com Carga | Ombros | Revisão do treinador pendente |
-| Desenvolvimento com Carga | Ombros primário; tríceps secundário | Revisão do treinador pendente |
+| Exercício da fonte                            | Classificação proposta                         | Estado                                          |
+| --------------------------------------------- | ---------------------------------------------- | ----------------------------------------------- |
+| Remada Baixa na Polia Baixa (Pegada Neutra)   | Costas primário; bíceps/trapézio secundários   | Revisão do treinador pendente                   |
+| Abdominal Oblíquo Unilateral                  | CORE                                           | Revisão do treinador pendente                   |
+| Rosca Alternada Banco Inclinado               | Bíceps                                         | Revisão do treinador pendente                   |
+| Remada Alta na Polia Baixa com Corda          | Sem grupos atribuídos                          | Pendente: execução/ênfase não especificada      |
+| Elevação de Quadril apoiando banco nas costas | Glúteos primário; posteriores/CORE secundários | Revisão do treinador pendente                   |
+| Perdigueiro Alternado                         | CORE                                           | Revisão do treinador pendente                   |
+| Rosca Direta Barra Reta                       | Bíceps                                         | Revisão do treinador pendente                   |
+| Levantamento Terra                            | Sem grupos atribuídos                          | Pendente: variação/base não especificada        |
+| Agachamento Isométrico na Parede              | Quadríceps primário; glúteos/CORE secundários  | Revisão do treinador pendente                   |
+| Tríceps na Polia com Barra Reta               | Tríceps                                        | Revisão do treinador pendente                   |
+| Remada Curvada com Halteres (Pegada Neutra)   | Costas primário; bíceps/trapézio secundários   | Revisão do treinador pendente                   |
+| Ativação de Glúteo com Elevação Pélvica       | Glúteos primário; posteriores/CORE secundários | Revisão do treinador pendente                   |
+| Remada Alta com Carga                         | Sem grupos atribuídos                          | Pendente: implemento/execução não especificados |
+| Rosca Direta                                  | Bíceps                                         | Revisão do treinador pendente                   |
+| Rosca Direta Unilateral                       | Bíceps                                         | Revisão do treinador pendente                   |
+| Elevação Frontal com Carga                    | Ombros                                         | Revisão do treinador pendente                   |
+| Elevação Lateral com Carga                    | Ombros                                         | Revisão do treinador pendente                   |
+| Desenvolvimento com Carga                     | Ombros primário; tríceps secundário            | Revisão do treinador pendente                   |
 
 ## Regras de segurança da classificação
 
@@ -52,7 +52,6 @@
 
 A próxima rodada deve revisar as entradas já existentes, começando por exercícios compostos e variações de remada/agachamento/terra, e então registrar aprovação explícita ou manter pendência por exercício. Somente classificações aprovadas pelo treinador poderão ser consideradas em cálculos de volume.
 
-
 ### Validação global após a primeira rodada
 
 - `npm run validate`: exit code 0.
@@ -72,20 +71,21 @@ A próxima rodada deve revisar as entradas já existentes, começando por exerc�
 
 ### Pontos que exigem revisão do treinador
 
-| Exercícios / família | Risco identificado | Encaminhamento |
-|---|---|---|
+| Exercícios / família                         | Risco identificado                                                                                                                                                    | Encaminhamento                                                                                                  |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Agachamento livre, com barra, sumô e búlgaro | Posteriores de coxa aparecem como secundários de forma genérica; a participação dinâmica e a contribuição para hipertrofia não são equivalentes em todas as variações | Reavaliar a inclusão de HAMSTRINGS; considerar profundidade, base, inclinação do tronco e intenção do movimento |
-| Leg Press Horizontal e Leg Press 45 | HAMSTRINGS está marcado como secundário sem informação de posicionamento dos pés ou amplitude | Não assumir participação relevante dos posteriores apenas pelo nome do exercício |
-| Passadas e afundos | HAMSTRINGS aparece como secundário em variações com execução não detalhada | Revisar se deve permanecer como sinergista ou ser excluído da classificação |
-| Elevação de quadril / hip thrust | HAMSTRINGS está como secundário em algumas variações; sua contribuição depende, entre outros fatores, da posição dos pés e do ângulo do joelho | Manter como proposta pendente; exigir critério consistente entre variantes |
-| Pullover na Cadeira com Carga | BACK primário e CHEST secundário podem variar conforme trajetória, amplitude e intenção técnica; o nome não descreve esses detalhes | Manter pendente de confirmação da execução usada na ficha |
-| Remada Alta na Polia Baixa com Barra Reta | Ombros e trapézio foram propostos como primários; a ênfase depende da trajetória e da técnica | Solicitar confirmação da execução antes de considerar grupos para volume |
-| Remadas e puxadas | BACK primário é uma categoria ampla; biceps/trapezius secundários variam com pegada, trajetória do cotovelo e ação escapular | Preservar a classificação como proposta, sem inferir equivalência de estímulo |
-| Agachamento com Desenvolvimento com Halteres | Combina padrão de membros inferiores e desenvolvimento acima da cabeça | A classificação multigrupo é coerente como hipótese, mas precisa de validação do treinador |
+| Leg Press Horizontal e Leg Press 45          | HAMSTRINGS está marcado como secundário sem informação de posicionamento dos pés ou amplitude                                                                         | Não assumir participação relevante dos posteriores apenas pelo nome do exercício                                |
+| Passadas e afundos                           | HAMSTRINGS aparece como secundário em variações com execução não detalhada                                                                                            | Revisar se deve permanecer como sinergista ou ser excluído da classificação                                     |
+| Elevação de quadril / hip thrust             | HAMSTRINGS está como secundário em algumas variações; sua contribuição depende, entre outros fatores, da posição dos pés e do ângulo do joelho                        | Manter como proposta pendente; exigir critério consistente entre variantes                                      |
+| Pullover na Cadeira com Carga                | BACK primário e CHEST secundário podem variar conforme trajetória, amplitude e intenção técnica; o nome não descreve esses detalhes                                   | Manter pendente de confirmação da execução usada na ficha                                                       |
+| Remada Alta na Polia Baixa com Barra Reta    | Ombros e trapézio foram propostos como primários; a ênfase depende da trajetória e da técnica                                                                         | Solicitar confirmação da execução antes de considerar grupos para volume                                        |
+| Remadas e puxadas                            | BACK primário é uma categoria ampla; biceps/trapezius secundários variam com pegada, trajetória do cotovelo e ação escapular                                          | Preservar a classificação como proposta, sem inferir equivalência de estímulo                                   |
+| Agachamento com Desenvolvimento com Halteres | Combina padrão de membros inferiores e desenvolvimento acima da cabeça                                                                                                | A classificação multigrupo é coerente como hipótese, mas precisa de validação do treinador                      |
 
 ### Ambiguidades preservadas
 
 Continuam sem grupos atribuídos:
+
 - `Remada Alta na Polia Baixa com Corda`
 - `Levantamento Terra`
 - `Remada Alta com Carga`
@@ -100,7 +100,6 @@ O nome isolado não define suficientemente a variação, a trajetória ou a inte
 4. Não tratar grupo secundário como fração automática de série nem inferir séries equivalentes, intensidade, recuperação ou frequência semanal.
 5. Próxima etapa: validação exercício a exercício pelo treinador, começando pelos itens sinalizados nesta tabela; registrar decisão, justificativa e evidência antes de qualquer aprovação.
 
-
 ## Terceira rodada — isoladores, membros superiores, CORE e condicionamento
 
 ### Classificações com boa coerência nominal, ainda não aprovadas
@@ -114,77 +113,76 @@ O nome isolado não define suficientemente a variação, a trajetória ou a inte
 
 ### Pontos que exigem validação
 
-| Exercício / família | Questão técnica | Encaminhamento |
-|---|---|---|
-| Elevação Frontal com Halteres | CHEST aparece como secundário; a contribuição do peitoral não deve ser presumida como estímulo relevante | Confirmar se CHEST deve ser removido dos grupos secundários |
-| Tríceps Paralelas no Gráviton e Tríceps Mergulho na Cadeira | A participação de peitoral e ombros depende da inclinação do tronco, amplitude e estratégia de execução | Manter pendente e validar a técnica efetivamente usada |
-| Tríceps na parede | O nome não define claramente posição corporal, trajetória ou variação | Solicitar descrição/foto da execução antes de confirmar |
-| Face Pull e Crucifixo Inverso | SHOULDERS, TRAPEZIUS e BACK são grupos amplos; a contribuição muda com rotação externa, retração escapular e trajetória dos cotovelos | Não converter os grupos secundários em volume equivalente sem critério aprovado |
-| Abdominal com Rodinha e Pranchas | Ombros e musculatura dorsal podem estabilizar, mas isso não significa automaticamente volume direto desses grupos | Preservar CORE como classificação principal; não adicionar sinergistas por mera estabilização |
-| Abdominal Escalador | Pode combinar demanda de CORE e condicionamento cardiovascular | Confirmar se a categoria CORE atende ao uso pretendido ou se precisa de categoria funcional específica |
-| Corda Naval Unilateral, Burpee e Swing Kettlebell | Estão em FUNCTIONAL sem grupos musculares atribuídos | Tratar como exposição de condicionamento separada; não misturar automaticamente com séries de hipertrofia |
+| Exercício / família                                         | Questão técnica                                                                                                                       | Encaminhamento                                                                                            |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Elevação Frontal com Halteres                               | CHEST aparece como secundário; a contribuição do peitoral não deve ser presumida como estímulo relevante                              | Confirmar se CHEST deve ser removido dos grupos secundários                                               |
+| Tríceps Paralelas no Gráviton e Tríceps Mergulho na Cadeira | A participação de peitoral e ombros depende da inclinação do tronco, amplitude e estratégia de execução                               | Manter pendente e validar a técnica efetivamente usada                                                    |
+| Tríceps na parede                                           | O nome não define claramente posição corporal, trajetória ou variação                                                                 | Solicitar descrição/foto da execução antes de confirmar                                                   |
+| Face Pull e Crucifixo Inverso                               | SHOULDERS, TRAPEZIUS e BACK são grupos amplos; a contribuição muda com rotação externa, retração escapular e trajetória dos cotovelos | Não converter os grupos secundários em volume equivalente sem critério aprovado                           |
+| Abdominal com Rodinha e Pranchas                            | Ombros e musculatura dorsal podem estabilizar, mas isso não significa automaticamente volume direto desses grupos                     | Preservar CORE como classificação principal; não adicionar sinergistas por mera estabilização             |
+| Abdominal Escalador                                         | Pode combinar demanda de CORE e condicionamento cardiovascular                                                                        | Confirmar se a categoria CORE atende ao uso pretendido ou se precisa de categoria funcional específica    |
+| Corda Naval Unilateral, Burpee e Swing Kettlebell           | Estão em FUNCTIONAL sem grupos musculares atribuídos                                                                                  | Tratar como exposição de condicionamento separada; não misturar automaticamente com séries de hipertrofia |
 
 ### Conclusão da rodada
 
 As classificações isoladoras são, em geral, coerentes com os nomes, mas continuam propostas. Os itens listados acima exigem validação da execução real e da semântica que o produto pretende dar a grupo secundário. Nenhuma entrada foi aprovada ou modificada nesta rodada.
 
-
 ## Matriz individual de aprovação — 50 exercícios com grupos secundários ou primários indefinidos
 
 Esta matriz foi extraída diretamente de `EXERCISE_MUSCLE_TAXONOMY`. Os grupos abaixo são as propostas atuais do código, não decisões aprovadas. A coluna de decisão permanece pendente para preenchimento pelo treinador. A ausência de grupos (`—`) é intencional nos três exercícios sem descrição suficiente.
 
-| Exercício (nome-fonte) | Primários propostos | Secundários propostos | Decisão do treinador |
-|---|---|---|---|
-| Supino Máquina (Pegada Pronada) | CHEST | TRICEPS, SHOULDERS | Pendente |
-| Supino Inclinado com Halteres | CHEST | TRICEPS, SHOULDERS | Pendente |
-| Supino Reto com Halteres | CHEST | TRICEPS, SHOULDERS | Pendente |
-| Supino Reto com Barra Reta | CHEST | TRICEPS, SHOULDERS | Pendente |
-| Flexão de Braços | CHEST | TRICEPS, SHOULDERS, CORE | Pendente |
-| Flexão de Braço (Pegada Fechada) | TRICEPS | CHEST, SHOULDERS | Pendente |
-| Tríceps Paralelas no Gráviton | TRICEPS | CHEST, SHOULDERS | Pendente |
-| Tríceps Mergulho na Cadeira | TRICEPS | CHEST, SHOULDERS | Pendente |
-| Tríceps na parede | TRICEPS | CHEST, SHOULDERS | Pendente |
-| Puxada Aberta Barra reta | BACK | BICEPS, TRAPEZIUS | Pendente |
-| Puxada Fechada barra reta | BACK | BICEPS | Pendente |
-| Puxada Neutra triângulo | BACK | BICEPS | Pendente |
-| Pulldown Barra Aberta | BACK | BICEPS | Pendente |
-| Remada Máquina (Pegada Neutra) | BACK | BICEPS, TRAPEZIUS | Pendente |
-| Remada Baixa na Polia Baixa (Pegada Supinada) | BACK | BICEPS | Pendente |
-| Remada Unilateral com Halteres no Banco Inclinado (Serrote) | BACK | BICEPS, TRAPEZIUS | Pendente |
-| Remada Curvada com Barra Reta (Pegada Pronada) | BACK | BICEPS, TRAPEZIUS | Pendente |
-| Remada Curvada com Carga (Pegada Neutra) | BACK | BICEPS, TRAPEZIUS | Pendente |
-| Pullover na Cadeira com Carga | BACK | CHEST | Pendente |
-| Desenvolvimento com Halteres Sentado | SHOULDERS | TRICEPS | Pendente |
-| Desenvolvimento Arnold Sentado | SHOULDERS | TRICEPS | Pendente |
-| Desenvolvimento Barra Reta | SHOULDERS | TRICEPS | Pendente |
-| Elevação Frontal com Halteres | SHOULDERS | CHEST | Pendente |
-| Face Pull | SHOULDERS | TRAPEZIUS, BACK | Pendente |
-| Crucifixo Inverso no Banco Inclinado | SHOULDERS | BACK | Pendente |
-| Agachamento Livre | QUADRICEPS | GLUTES, HAMSTRINGS, CORE | Pendente |
-| Agachamento Livre com Barra | QUADRICEPS | GLUTES, HAMSTRINGS, CORE | Pendente |
-| Agachamento Sumô com Barra | QUADRICEPS, GLUTES | HAMSTRINGS | Pendente |
-| Agachamento Búlgaro | QUADRICEPS, GLUTES | HAMSTRINGS, CORE | Pendente |
-| Agachamento com Desenvolvimento com Halteres | QUADRICEPS, SHOULDERS | GLUTES, TRICEPS, CORE | Pendente |
-| Leg Press Horizontal | QUADRICEPS | GLUTES, HAMSTRINGS | Pendente |
-| Leg Press 45 | QUADRICEPS | GLUTES, HAMSTRINGS | Pendente |
-| Stiff com Halteres | HAMSTRINGS, GLUTES | BACK, CORE | Pendente |
-| Stiff na Polia (Pés Apoiados na Anilha) | HAMSTRINGS, GLUTES | BACK, CORE | Pendente |
-| Stiff com Carga | HAMSTRINGS, GLUTES | BACK, CORE | Pendente |
-| Elevação de Quadril | GLUTES | HAMSTRINGS, CORE | Pendente |
-| Elevação de Quadril Unilateral | GLUTES | HAMSTRINGS, CORE | Pendente |
-| Passada com Halteres | QUADRICEPS, GLUTES | HAMSTRINGS, CORE | Pendente |
-| Passada em Avanço com Halteres | QUADRICEPS, GLUTES | HAMSTRINGS, CORE | Pendente |
-| Afundo | QUADRICEPS, GLUTES | HAMSTRINGS, CORE | Pendente |
-| Afundo Alternado com Salto | QUADRICEPS, GLUTES | HAMSTRINGS, CORE | Pendente |
-| Remada Baixa na Polia Baixa (Pegada Neutra) | BACK | BICEPS, TRAPEZIUS | Pendente |
-| Remada Alta na Polia Baixa com Corda | — | — | Pendente — descrever execução |
-| Elevação de Quadril apoiando banco nas costas | GLUTES | HAMSTRINGS, CORE | Pendente |
-| Levantamento Terra | — | — | Pendente — especificar variação |
-| Agachamento Isométrico na Parede | QUADRICEPS | GLUTES, CORE | Pendente |
-| Remada Curvada com Halteres (Pegada Neutra) | BACK | BICEPS, TRAPEZIUS | Pendente |
-| Ativação de Glúteo com Elevação Pélvica | GLUTES | HAMSTRINGS, CORE | Pendente |
-| Remada Alta com Carga | — | — | Pendente — descrever execução |
-| Desenvolvimento com Carga | SHOULDERS | TRICEPS | Pendente |
+| Exercício (nome-fonte)                                      | Primários propostos   | Secundários propostos    | Decisão do treinador            |
+| ----------------------------------------------------------- | --------------------- | ------------------------ | ------------------------------- |
+| Supino Máquina (Pegada Pronada)                             | CHEST                 | TRICEPS, SHOULDERS       | Pendente                        |
+| Supino Inclinado com Halteres                               | CHEST                 | TRICEPS, SHOULDERS       | Pendente                        |
+| Supino Reto com Halteres                                    | CHEST                 | TRICEPS, SHOULDERS       | Pendente                        |
+| Supino Reto com Barra Reta                                  | CHEST                 | TRICEPS, SHOULDERS       | Pendente                        |
+| Flexão de Braços                                            | CHEST                 | TRICEPS, SHOULDERS, CORE | Pendente                        |
+| Flexão de Braço (Pegada Fechada)                            | TRICEPS               | CHEST, SHOULDERS         | Pendente                        |
+| Tríceps Paralelas no Gráviton                               | TRICEPS               | CHEST, SHOULDERS         | Pendente                        |
+| Tríceps Mergulho na Cadeira                                 | TRICEPS               | CHEST, SHOULDERS         | Pendente                        |
+| Tríceps na parede                                           | TRICEPS               | CHEST, SHOULDERS         | Pendente                        |
+| Puxada Aberta Barra reta                                    | BACK                  | BICEPS, TRAPEZIUS        | Pendente                        |
+| Puxada Fechada barra reta                                   | BACK                  | BICEPS                   | Pendente                        |
+| Puxada Neutra triângulo                                     | BACK                  | BICEPS                   | Pendente                        |
+| Pulldown Barra Aberta                                       | BACK                  | BICEPS                   | Pendente                        |
+| Remada Máquina (Pegada Neutra)                              | BACK                  | BICEPS, TRAPEZIUS        | Pendente                        |
+| Remada Baixa na Polia Baixa (Pegada Supinada)               | BACK                  | BICEPS                   | Pendente                        |
+| Remada Unilateral com Halteres no Banco Inclinado (Serrote) | BACK                  | BICEPS, TRAPEZIUS        | Pendente                        |
+| Remada Curvada com Barra Reta (Pegada Pronada)              | BACK                  | BICEPS, TRAPEZIUS        | Pendente                        |
+| Remada Curvada com Carga (Pegada Neutra)                    | BACK                  | BICEPS, TRAPEZIUS        | Pendente                        |
+| Pullover na Cadeira com Carga                               | BACK                  | CHEST                    | Pendente                        |
+| Desenvolvimento com Halteres Sentado                        | SHOULDERS             | TRICEPS                  | Pendente                        |
+| Desenvolvimento Arnold Sentado                              | SHOULDERS             | TRICEPS                  | Pendente                        |
+| Desenvolvimento Barra Reta                                  | SHOULDERS             | TRICEPS                  | Pendente                        |
+| Elevação Frontal com Halteres                               | SHOULDERS             | CHEST                    | Pendente                        |
+| Face Pull                                                   | SHOULDERS             | TRAPEZIUS, BACK          | Pendente                        |
+| Crucifixo Inverso no Banco Inclinado                        | SHOULDERS             | BACK                     | Pendente                        |
+| Agachamento Livre                                           | QUADRICEPS            | GLUTES, HAMSTRINGS, CORE | Pendente                        |
+| Agachamento Livre com Barra                                 | QUADRICEPS            | GLUTES, HAMSTRINGS, CORE | Pendente                        |
+| Agachamento Sumô com Barra                                  | QUADRICEPS, GLUTES    | HAMSTRINGS               | Pendente                        |
+| Agachamento Búlgaro                                         | QUADRICEPS, GLUTES    | HAMSTRINGS, CORE         | Pendente                        |
+| Agachamento com Desenvolvimento com Halteres                | QUADRICEPS, SHOULDERS | GLUTES, TRICEPS, CORE    | Pendente                        |
+| Leg Press Horizontal                                        | QUADRICEPS            | GLUTES, HAMSTRINGS       | Pendente                        |
+| Leg Press 45                                                | QUADRICEPS            | GLUTES, HAMSTRINGS       | Pendente                        |
+| Stiff com Halteres                                          | HAMSTRINGS, GLUTES    | BACK, CORE               | Pendente                        |
+| Stiff na Polia (Pés Apoiados na Anilha)                     | HAMSTRINGS, GLUTES    | BACK, CORE               | Pendente                        |
+| Stiff com Carga                                             | HAMSTRINGS, GLUTES    | BACK, CORE               | Pendente                        |
+| Elevação de Quadril                                         | GLUTES                | HAMSTRINGS, CORE         | Pendente                        |
+| Elevação de Quadril Unilateral                              | GLUTES                | HAMSTRINGS, CORE         | Pendente                        |
+| Passada com Halteres                                        | QUADRICEPS, GLUTES    | HAMSTRINGS, CORE         | Pendente                        |
+| Passada em Avanço com Halteres                              | QUADRICEPS, GLUTES    | HAMSTRINGS, CORE         | Pendente                        |
+| Afundo                                                      | QUADRICEPS, GLUTES    | HAMSTRINGS, CORE         | Pendente                        |
+| Afundo Alternado com Salto                                  | QUADRICEPS, GLUTES    | HAMSTRINGS, CORE         | Pendente                        |
+| Remada Baixa na Polia Baixa (Pegada Neutra)                 | BACK                  | BICEPS, TRAPEZIUS        | Pendente                        |
+| Remada Alta na Polia Baixa com Corda                        | —                     | —                        | Pendente — descrever execução   |
+| Elevação de Quadril apoiando banco nas costas               | GLUTES                | HAMSTRINGS, CORE         | Pendente                        |
+| Levantamento Terra                                          | —                     | —                        | Pendente — especificar variação |
+| Agachamento Isométrico na Parede                            | QUADRICEPS            | GLUTES, CORE             | Pendente                        |
+| Remada Curvada com Halteres (Pegada Neutra)                 | BACK                  | BICEPS, TRAPEZIUS        | Pendente                        |
+| Ativação de Glúteo com Elevação Pélvica                     | GLUTES                | HAMSTRINGS, CORE         | Pendente                        |
+| Remada Alta com Carga                                       | —                     | —                        | Pendente — descrever execução   |
+| Desenvolvimento com Carga                                   | SHOULDERS             | TRICEPS                  | Pendente                        |
 
 ### Regras para preencher a decisão
 
@@ -196,85 +194,84 @@ Esta matriz foi extraída diretamente de `EXERCISE_MUSCLE_TAXONOMY`. Os grupos a
 
 Nenhuma linha desta matriz altera o código ou libera contagem. A aprovação exige decisão explícita do treinador e atualização rastreável da taxonomia/testes.
 
-
 ## Matriz individual complementar - 72 exercicios de grupo unico e categorias especificas
 
 Esta matriz complementa a matriz de 50 itens acima e cobre as 72 entradas restantes da taxonomia. Grupos e categorias sao propostas atuais do codigo, nao aprovacoes. Mesmo os exercicios com um unico grupo permanecem pendentes de decisao do treinador.
 
-| Exercicio (nome-fonte) | Categoria | Classificacao proposta | Decisao do treinador |
-|---|---|---|---|
-| Crucifixo com Halteres | RESISTANCE | Primario: CHEST | Pendente |
-| Crucifixo na Polia Média | RESISTANCE | Primario: CHEST | Pendente |
-| Tríceps Invertido na Polia com Barra | RESISTANCE | Primario: TRICEPS | Pendente |
-| Tríceps Francês com Halteres | RESISTANCE | Primario: TRICEPS | Pendente |
-| Tríceps Coice com Halteres | RESISTANCE | Primario: TRICEPS | Pendente |
-| Tríceps Unilateral na Polia Alta (Pegada Neutra) | RESISTANCE | Primario: TRICEPS | Pendente |
-| Rosca Direta com Halteres | RESISTANCE | Primario: BICEPS | Pendente |
-| Rosca Direta na Polia (Barra Reta) | RESISTANCE | Primario: BICEPS | Pendente |
-| Rosca Martelo com Halteres | RESISTANCE | Primario: BICEPS | Pendente |
-| Rosca Martelo Alternada com Halteres | RESISTANCE | Primario: BICEPS | Pendente |
-| Rosca Direta 21 na Polia Baixa | RESISTANCE | Primario: BICEPS | Pendente |
-| Rosca Direta 21 com Halteres | RESISTANCE | Primario: BICEPS | Pendente |
-| Rosca Concentrada | RESISTANCE | Primario: BICEPS | Pendente |
-| Elevação Lateral com Halteres | RESISTANCE | Primario: SHOULDERS | Pendente |
-| Elevação Frontal na Polia com Corda | RESISTANCE | Primario: SHOULDERS | Pendente |
-| Elevação Lateral Sentado com Halteres | RESISTANCE | Primario: SHOULDERS | Pendente |
-| Encolhimento de Ombros com Barra na Polia | RESISTANCE | Primario: TRAPEZIUS | Pendente |
-| Encolhimento de Ombros com Halteres | RESISTANCE | Primario: TRAPEZIUS | Pendente |
-| Remada Alta na Polia Baixa com Barra Reta | RESISTANCE | Primario: SHOULDERS, TRAPEZIUS | Pendente |
-| Cadeira Extensora | RESISTANCE | Primario: QUADRICEPS | Pendente |
-| Cadeira Extensora Unilateral | RESISTANCE | Primario: QUADRICEPS | Pendente |
-| Cadeira Flexora | RESISTANCE | Primario: HAMSTRINGS | Pendente |
-| Cadeira Flexora Unilateral | RESISTANCE | Primario: HAMSTRINGS | Pendente |
-| Flexão de Joelhos com Caneleiras | RESISTANCE | Primario: HAMSTRINGS | Pendente |
-| Abdução de Quadril Máquina | RESISTANCE | Primario: GLUTES | Pendente |
-| Panturrilha no Step | RESISTANCE | Primario: CALVES | Pendente |
-| Panturrilha no Leg Press Horizontal | RESISTANCE | Primario: CALVES | Pendente |
-| Panturrilha no Leg Press 45 | RESISTANCE | Primario: CALVES | Pendente |
-| Panturrilha inclinada na parede | RESISTANCE | Primario: CALVES | Pendente |
-| Abdominal Prancha Isométrica | CORE | CORE (categoria especifica) | Pendente |
-| Abdominal Supra Solo | CORE | CORE (categoria especifica) | Pendente |
-| Abdominal Infra com as Pernas Flexionadas | CORE | CORE (categoria especifica) | Pendente |
-| Abdominal Canivete Alternado | CORE | CORE (categoria especifica) | Pendente |
-| Abdominal Oblíquo pernas elevada | CORE | CORE (categoria especifica) | Pendente |
-| Abdominal Oblíquo Alternado | CORE | CORE (categoria especifica) | Pendente |
-| Abdominal Bicicleta | CORE | CORE (categoria especifica) | Pendente |
-| Abdominal Dead Bug | CORE | CORE (categoria especifica) | Pendente |
-| Abdominal Escalador | CORE | CORE (categoria especifica) | Pendente |
-| Abdominal com Rodinha Solo com Apoio | CORE | CORE (categoria especifica) | Pendente |
-| Abdominal Tesoura | CORE | CORE (categoria especifica) | Pendente |
-| Abdominal Oblíquo Barra Fixa | CORE | CORE (categoria especifica) | Pendente |
-| Abdominal Infra Paralelas com Pernas Estendidas | CORE | CORE (categoria especifica) | Pendente |
-| Pallof Press | CORE | CORE (categoria especifica) | Pendente |
-| Prancha Invertida | CORE | CORE (categoria especifica) | Pendente |
-| Prancha Isométrica Lateral Baixa | CORE | CORE (categoria especifica) | Pendente |
-| Prancha Dinâmica | CORE | CORE (categoria especifica) | Pendente |
-| Esteira com inclinação | CARDIO | CARDIO - fora da contagem de series de hipertrofia | Pendente |
-| Esteira Sprint | CARDIO | CARDIO - fora da contagem de series de hipertrofia | Pendente |
-| Corrida Estacionária | CARDIO | CARDIO - fora da contagem de series de hipertrofia | Pendente |
-| Corda Naval Unilateral | FUNCTIONAL | FUNCTIONAL - fora da contagem de series de hipertrofia | Pendente |
-| Burpee | FUNCTIONAL | FUNCTIONAL - fora da contagem de series de hipertrofia | Pendente |
-| Swing Kettlebell | FUNCTIONAL | FUNCTIONAL - fora da contagem de series de hipertrofia | Pendente |
-| Mobilidade de Ombro I | MOBILITY | MOBILITY - fora da contagem de series de hipertrofia | Pendente |
-| Mobilidade de Escápula I | MOBILITY | MOBILITY - fora da contagem de series de hipertrofia | Pendente |
-| Mobilidade de Escápula IX | MOBILITY | MOBILITY - fora da contagem de series de hipertrofia | Pendente |
-| Mobilidade de Quadril Dinâmico | MOBILITY | MOBILITY - fora da contagem de series de hipertrofia | Pendente |
-| Alongamento de Peitoral Espaldar | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente |
-| Alongamento Dorsal Espaldar II | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente |
-| Alongamento de Quadríceps I | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente |
-| Alongamento de Posterior I | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente |
-| Alongamento de Peitoral e Ombros | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente |
-| Alongamento de Dorsais I | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente |
-| Alongamento de Ombros | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente |
-| Abdominal Oblíquo Unilateral | CORE | CORE (categoria especifica) | Pendente |
-| Rosca Alternada Banco Inclinado | RESISTANCE | Primario: BICEPS | Pendente |
-| Perdigueiro Alternado | CORE | CORE (categoria especifica) | Pendente |
-| Rosca Direta Barra Reta | RESISTANCE | Primario: BICEPS | Pendente |
-| Tríceps na Polia com Barra Reta | RESISTANCE | Primario: TRICEPS | Pendente |
-| Rosca Direta | RESISTANCE | Primario: BICEPS | Pendente |
-| Rosca Direta Unilateral | RESISTANCE | Primario: BICEPS | Pendente |
-| Elevação Frontal com Carga | RESISTANCE | Primario: SHOULDERS | Pendente |
-| Elevação Lateral com Carga | RESISTANCE | Primario: SHOULDERS | Pendente |
+| Exercicio (nome-fonte)                           | Categoria  | Classificacao proposta                                 | Decisao do treinador |
+| ------------------------------------------------ | ---------- | ------------------------------------------------------ | -------------------- |
+| Crucifixo com Halteres                           | RESISTANCE | Primario: CHEST                                        | Pendente             |
+| Crucifixo na Polia Média                         | RESISTANCE | Primario: CHEST                                        | Pendente             |
+| Tríceps Invertido na Polia com Barra             | RESISTANCE | Primario: TRICEPS                                      | Pendente             |
+| Tríceps Francês com Halteres                     | RESISTANCE | Primario: TRICEPS                                      | Pendente             |
+| Tríceps Coice com Halteres                       | RESISTANCE | Primario: TRICEPS                                      | Pendente             |
+| Tríceps Unilateral na Polia Alta (Pegada Neutra) | RESISTANCE | Primario: TRICEPS                                      | Pendente             |
+| Rosca Direta com Halteres                        | RESISTANCE | Primario: BICEPS                                       | Pendente             |
+| Rosca Direta na Polia (Barra Reta)               | RESISTANCE | Primario: BICEPS                                       | Pendente             |
+| Rosca Martelo com Halteres                       | RESISTANCE | Primario: BICEPS                                       | Pendente             |
+| Rosca Martelo Alternada com Halteres             | RESISTANCE | Primario: BICEPS                                       | Pendente             |
+| Rosca Direta 21 na Polia Baixa                   | RESISTANCE | Primario: BICEPS                                       | Pendente             |
+| Rosca Direta 21 com Halteres                     | RESISTANCE | Primario: BICEPS                                       | Pendente             |
+| Rosca Concentrada                                | RESISTANCE | Primario: BICEPS                                       | Pendente             |
+| Elevação Lateral com Halteres                    | RESISTANCE | Primario: SHOULDERS                                    | Pendente             |
+| Elevação Frontal na Polia com Corda              | RESISTANCE | Primario: SHOULDERS                                    | Pendente             |
+| Elevação Lateral Sentado com Halteres            | RESISTANCE | Primario: SHOULDERS                                    | Pendente             |
+| Encolhimento de Ombros com Barra na Polia        | RESISTANCE | Primario: TRAPEZIUS                                    | Pendente             |
+| Encolhimento de Ombros com Halteres              | RESISTANCE | Primario: TRAPEZIUS                                    | Pendente             |
+| Remada Alta na Polia Baixa com Barra Reta        | RESISTANCE | Primario: SHOULDERS, TRAPEZIUS                         | Pendente             |
+| Cadeira Extensora                                | RESISTANCE | Primario: QUADRICEPS                                   | Pendente             |
+| Cadeira Extensora Unilateral                     | RESISTANCE | Primario: QUADRICEPS                                   | Pendente             |
+| Cadeira Flexora                                  | RESISTANCE | Primario: HAMSTRINGS                                   | Pendente             |
+| Cadeira Flexora Unilateral                       | RESISTANCE | Primario: HAMSTRINGS                                   | Pendente             |
+| Flexão de Joelhos com Caneleiras                 | RESISTANCE | Primario: HAMSTRINGS                                   | Pendente             |
+| Abdução de Quadril Máquina                       | RESISTANCE | Primario: GLUTES                                       | Pendente             |
+| Panturrilha no Step                              | RESISTANCE | Primario: CALVES                                       | Pendente             |
+| Panturrilha no Leg Press Horizontal              | RESISTANCE | Primario: CALVES                                       | Pendente             |
+| Panturrilha no Leg Press 45                      | RESISTANCE | Primario: CALVES                                       | Pendente             |
+| Panturrilha inclinada na parede                  | RESISTANCE | Primario: CALVES                                       | Pendente             |
+| Abdominal Prancha Isométrica                     | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Abdominal Supra Solo                             | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Abdominal Infra com as Pernas Flexionadas        | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Abdominal Canivete Alternado                     | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Abdominal Oblíquo pernas elevada                 | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Abdominal Oblíquo Alternado                      | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Abdominal Bicicleta                              | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Abdominal Dead Bug                               | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Abdominal Escalador                              | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Abdominal com Rodinha Solo com Apoio             | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Abdominal Tesoura                                | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Abdominal Oblíquo Barra Fixa                     | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Abdominal Infra Paralelas com Pernas Estendidas  | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Pallof Press                                     | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Prancha Invertida                                | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Prancha Isométrica Lateral Baixa                 | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Prancha Dinâmica                                 | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Esteira com inclinação                           | CARDIO     | CARDIO - fora da contagem de series de hipertrofia     | Pendente             |
+| Esteira Sprint                                   | CARDIO     | CARDIO - fora da contagem de series de hipertrofia     | Pendente             |
+| Corrida Estacionária                             | CARDIO     | CARDIO - fora da contagem de series de hipertrofia     | Pendente             |
+| Corda Naval Unilateral                           | FUNCTIONAL | FUNCTIONAL - fora da contagem de series de hipertrofia | Pendente             |
+| Burpee                                           | FUNCTIONAL | FUNCTIONAL - fora da contagem de series de hipertrofia | Pendente             |
+| Swing Kettlebell                                 | FUNCTIONAL | FUNCTIONAL - fora da contagem de series de hipertrofia | Pendente             |
+| Mobilidade de Ombro I                            | MOBILITY   | MOBILITY - fora da contagem de series de hipertrofia   | Pendente             |
+| Mobilidade de Escápula I                         | MOBILITY   | MOBILITY - fora da contagem de series de hipertrofia   | Pendente             |
+| Mobilidade de Escápula IX                        | MOBILITY   | MOBILITY - fora da contagem de series de hipertrofia   | Pendente             |
+| Mobilidade de Quadril Dinâmico                   | MOBILITY   | MOBILITY - fora da contagem de series de hipertrofia   | Pendente             |
+| Alongamento de Peitoral Espaldar                 | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente             |
+| Alongamento Dorsal Espaldar II                   | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente             |
+| Alongamento de Quadríceps I                      | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente             |
+| Alongamento de Posterior I                       | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente             |
+| Alongamento de Peitoral e Ombros                 | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente             |
+| Alongamento de Dorsais I                         | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente             |
+| Alongamento de Ombros                            | STRETCHING | STRETCHING - fora da contagem de series de hipertrofia | Pendente             |
+| Abdominal Oblíquo Unilateral                     | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Rosca Alternada Banco Inclinado                  | RESISTANCE | Primario: BICEPS                                       | Pendente             |
+| Perdigueiro Alternado                            | CORE       | CORE (categoria especifica)                            | Pendente             |
+| Rosca Direta Barra Reta                          | RESISTANCE | Primario: BICEPS                                       | Pendente             |
+| Tríceps na Polia com Barra Reta                  | RESISTANCE | Primario: TRICEPS                                      | Pendente             |
+| Rosca Direta                                     | RESISTANCE | Primario: BICEPS                                       | Pendente             |
+| Rosca Direta Unilateral                          | RESISTANCE | Primario: BICEPS                                       | Pendente             |
+| Elevação Frontal com Carga                       | RESISTANCE | Primario: SHOULDERS                                    | Pendente             |
+| Elevação Lateral com Carga                       | RESISTANCE | Primario: SHOULDERS                                    | Pendente             |
 
 ### Criterio de revisao
 
@@ -290,29 +287,32 @@ A matriz totaliza 122/122 exercicios-fonte: 50 itens na matriz anterior e 72 nes
 A pesquisa externa ajuda a reduzir a ambiguidade, mas nao substitui a confirmacao da execucao presente nos PDFs. Nenhuma classificacao foi aplicada ao codigo nesta etapa.
 
 ### Remada Alta na Polia Baixa com Corda
+
 - Correspondencia provavel: cable upright row / rope upright row, desde que a corda seja puxada verticalmente junto ao tronco, com cotovelos conduzindo o movimento.
 - Grupos provaveis: primarios deltoide lateral e trapezio superior; assistentes deltoide anterior e flexores do cotovelo (incluindo biceps).
 - Confianca: alta para essa execucao; validar por imagem ou video do exercicio-fonte.
 - Referencias: PureGym, "Cable Upright Row" (https://www.puregym.com/exercises/arms-and-shoulders/upright-rows/cable-upright-row/); WorkoutCard, "Wide Rope Cable Upright Row" (https://workoutcard.com/library/cable-upright-row); estudo de movimentos de puxada, Journal of Functional Morphology and Kinesiology (https://www.mdpi.com/2411-5142/2/3/33).
 
 ### Levantamento Terra
+
 - O nome isolado nao define a variacao: convencional, sumo, romeno, pernas estendidas e trap bar possuem demandas diferentes.
 - Para o convencional, fontes de referencia apontam extensao de quadril e joelho; gluteo maximo e quadriceps como motores principais, isquiotibiais/adutores como sinergistas e eretores da espinha/CORE como estabilizadores. A ativacao relativa muda entre variantes.
 - Decisao: manter sem classificacao ate confirmar a variante do inventario; nao converter estabilizacao isometrica automaticamente em serie direta de hipertrofia.
 - Referencias: ACE Fitness, "How to Deadlift" (https://www.acefitness.org/continuing-education/prosource/september-2015/5579/technique-series-how-to-deadlift/); revisao sistematica de EMG, PLOS ONE (https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0229507); repositorio UNESP, "Analise da atividade muscular em diferentes tipos de levantamento terra" (https://repositorio.unesp.br/entities/publication/dd3ba335-9348-42d9-94b0-a8f3c4f283c9).
 
 ### Remada Alta com Carga
+
 - Correspondencia provavel: upright row com barra, halteres ou kettlebell, se a carga for elevada verticalmente junto ao corpo com cotovelos conduzindo o movimento.
 - Grupos provaveis: primarios deltoide lateral e trapezio superior; assistentes deltoide anterior e biceps/braquial.
 - Confianca: media-alta para o padrao de remada vertical; o equipamento e a tecnica nao estao especificados no nome-fonte.
 - Referencias: Training.fit, "Remada alta com halteres" (https://training.fit/pt-br/exercicio/remada-alta-com-halteres/); Hercules Gym, "Remada alta com barra" (https://www.hercules-gym.com/pt/exercises/barbell-upright-rows); UOL VivaBem, "Remada alta com kettlebell" (https://www.uol.com.br/vivabem/noticias/redacao/2019/06/19/remada-alta-com-kettlebell-como-fazer-o-movimento-eficiente-para-os-ombros.htm).
 
 ### Limites e decisao
+
 - As classificacoes acima sao hipoteses fundamentadas na literatura e em descricoes de execucao, nao aprovacao do treinador.
 - A remada alta com corda e a remada alta com carga podem compartilhar grupos provaveis, mas nao devem ser consolidadas como equivalentes sem verificar trajetoria, implemento, pegada e amplitude.
 - O levantamento terra permanece sem grupos ate identificar a variante exata.
 - Nao alterar taxonomia, nao liberar calculo de volume e manter reviewRequired: true ate decisao explicita do treinador.
-
 
 ## Cruzamento com 16 fichas adicionais do MFIT (26/11/2026)
 
@@ -325,15 +325,14 @@ Os 16 PDFs adicionais foram baixados e o texto foi extraído. A extração não 
 
 Conclusão: a corda e a barra reta reduzem a ambiguidade do equipamento nas duas remadas da polia, mas não comprovam o padrão cinemático. Remada Alta com Carga continua sem implemento definido e Levantamento Terra continua sem variante definida. Manter todas as linhas pendentes, sem alterar taxonomia, sem reviewRequired:false e sem cálculo de volume. Os outros 12 PDFs foram cruzados e não acrescentaram evidência específica para esses quatro nomes.
 
-
 ## Aprovação explícita do treinador — remadas altas na polia (26/11/2026)
 
 O treinador confirmou explicitamente a manutenção das classificações propostas para as duas variantes abaixo. Esta decisão substitui o estado pendente registrado nas seções históricas anteriores e na matriz inicial.
 
-| Exercício | Grupos primários no modelo | Grupo secundário no modelo | Estado |
-|---|---|---|---|
-| Remada Alta na Polia Baixa com Corda | SHOULDERS (ênfase proposta: deltoide lateral), TRAPEZIUS (ênfase proposta: trapézio superior) | BICEPS | Aprovado pelo treinador |
-| Remada Alta na Polia Baixa com Barra Reta | SHOULDERS (ênfase proposta: deltoide lateral), TRAPEZIUS (ênfase proposta: trapézio superior) | BICEPS | Aprovado pelo treinador |
+| Exercício                                 | Grupos primários no modelo                                                                    | Grupo secundário no modelo | Estado                  |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------- | ----------------------- |
+| Remada Alta na Polia Baixa com Corda      | SHOULDERS (ênfase proposta: deltoide lateral), TRAPEZIUS (ênfase proposta: trapézio superior) | BICEPS                     | Aprovado pelo treinador |
+| Remada Alta na Polia Baixa com Barra Reta | SHOULDERS (ênfase proposta: deltoide lateral), TRAPEZIUS (ênfase proposta: trapézio superior) | BICEPS                     | Aprovado pelo treinador |
 
 **Limite do modelo atual:** `MuscleGroup` possui `SHOULDERS` e não separa deltoide lateral de anterior. Por isso, a ênfase anatômica aprovada fica registrada neste documento, enquanto o código usa o grupo amplo `SHOULDERS`. O deltoide anterior não foi duplicado como grupo secundário, pois isso colidiria com o mesmo grupo amplo. O bíceps é o único grupo secundário representável sem duplicidade.
 
@@ -360,7 +359,6 @@ O PDF 03 e o JSON de inventário indicam `Emagrecimento / Iniciante / Fullbody`;
 ### Conclusão desta rodada
 
 A cobertura nominal do inventário está completa. A homologação dos mapas de sessões já estava concluída e não foi repetida. A homologação exercício-a-exercício permanece parcial: 120/122 entradas ainda aguardam decisão explícita do treinador. A taxonomia não deve alimentar cálculo de volume ou agenda semanal até haver contrato de grupos primários/secundários e aprovação de intensidade/recuperação.
-
 
 ## Aprovação global da taxonomia pelo treinador (26/11/2026)
 

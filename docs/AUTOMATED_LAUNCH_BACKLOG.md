@@ -248,6 +248,7 @@ Tarefas:
 - [x] Documentar runbooks de incidente, reconhecimento e reprocessamento sem replay automático.
 
 Aceite parcial no código: exceções monitoradas geram registro correlacionado e visível no painel local; deduplicação evita ruído e condições resolvidas são encerradas. A entrega integral do macrobloco depende de canal fora de banda aprovado, SLO/retention formal e backup/restore periódico testado.
+
 ### P0.9 â€” E2E, CI/CD e release
 
 Arquivos:
@@ -271,14 +272,14 @@ Aceite: E2E cobre jornada; CI bloqueia release defeituoso; rollback testado; nen
 
 ## 5. Fases e gates
 
-| Fase | Entrega                                              | Gate                              |
-| ---- | ---------------------------------------------------- | --------------------------------- |
-| A    | Matriz, publicaÃ§Ã£o e vÃ­nculos Essencial              | Matriz aprovada e reproduzÃ­vel    |
+| Fase | Entrega                                                 | Gate                              |
+| ---- | ------------------------------------------------------- | --------------------------------- |
+| A    | Matriz, publicaÃ§Ã£o e vÃ­nculos Essencial              | Matriz aprovada e reproduzÃ­vel   |
 | B    | VÃ­nculo do telefone, seguranÃ§a pÃºblica e Stripe TEST | Compra teste e webhooks aprovados |
-| C    | Triagem e seleÃ§Ã£o automÃ¡tica                         | Casos elegÃ­veis sem operador      |
-| D    | MFIT, WhatsApp e workers                             | Entrega/retry/alertas aprovados   |
-| E    | Legal, observabilidade e E2E                         | Checklist de homologaÃ§Ã£o          |
-| F    | ProduÃ§Ã£o e lanÃ§amento                                | AutorizaÃ§Ã£o explÃ­cita             |
+| C    | Triagem e seleÃ§Ã£o automÃ¡tica                         | Casos elegÃ­veis sem operador     |
+| D    | MFIT, WhatsApp e workers                                | Entrega/retry/alertas aprovados   |
+| E    | Legal, observabilidade e E2E                            | Checklist de homologaÃ§Ã£o        |
+| F    | ProduÃ§Ã£o e lanÃ§amento                                | AutorizaÃ§Ã£o explÃ­cita          |
 
 ## 6. Adiar sem bloquear lanÃ§amento
 
@@ -412,7 +413,6 @@ A instrumentaÃ§Ã£o local nÃ£o substitui controles de borda nem autoriza ex
 - [x] Amostras limitadas, indicadores de truncamento e sa?da sem payload de webhook/PII; achados classificados como REVIEW.
 - [ ] Reconcilia??o remota com Stripe TEST, alertas autom?ticos e homologa??o dos eventos financeiros continuam pendentes.
 - [ ] Smoke test do endpoint ap?s rein?cio controlado da API loopback.
-
 
 #### Macrobloco 9 — prévia de publicação controlada (26/11/2026)
 

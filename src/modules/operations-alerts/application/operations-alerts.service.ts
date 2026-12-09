@@ -4,10 +4,14 @@
   Logger,
   OnModuleDestroy,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import { httpMetricsRegistry } from '../../../shared/infrastructure/observability/http-metrics.registry';
+import { AiProviderGateway } from '../../whatsapp-access/application/ai-provider.gateway';
+import { IntegrationConfigService } from '../../integrations/application/integration-config.service';
+import { securityAuthMetrics } from '../../admin/admin-rbac.guard';
 
 const CHECK_INTERVAL_MS = 60_000;
 const PAYMENT_WITHOUT_JOURNEY_MS = 15 * 60_000;
@@ -46,8 +50,23 @@ export class OperationsAlertsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(OperationsAlertsService.name);
   private interval?: NodeJS.Timeout;
   private evaluating = false;
+  private shuttingDown = false;
+  private activeEvaluation: Promise<void> | null = null;
+  private dbConnectionFailures = 0;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly aiGateway?: AiProviderGateway,
+    @Optional() private readonly integrationConfigs?: IntegrationConfigService,
+  ) {}
+
+  recordDatabaseFailure(): void {
+    this.dbConnectionFailures += 1;
+  }
+
+  clearDatabaseFailures(): void {
+    this.dbConnectionFailures = 0;
+  }
 
   onModuleInit(): void {
     if (process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID) return;
@@ -68,8 +87,11 @@ export class OperationsAlertsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  onModuleDestroy(): void {
+  async onModuleDestroy(): Promise<void> {
+    this.shuttingDown = true;
     if (this.interval) clearInterval(this.interval);
+    this.interval = undefined;
+    await this.activeEvaluation;
   }
 
   async getDashboard(): Promise<Record<string, unknown>> {
@@ -187,23 +209,33 @@ export class OperationsAlertsService implements OnModuleInit, OnModuleDestroy {
       this.listAlerts(),
     ]);
 
-    const [orphanStripeWebhooks, financialMismatches]: [number, number] =
-      await Promise.all([
-        this.countOrphanStripeWebhooks(now),
-        this.prisma.auditLog.count({
-          where: {
-            entityType: 'ORDER',
-            action: {
-              in: [
-                'CHECKOUT_SESSION_MISMATCH',
-                'CHECKOUT_FAILURE_SESSION_MISMATCH',
-                'CHECKOUT_EXPIRY_SESSION_MISMATCH',
-              ],
-            },
-            createdAt: { gte: new Date(now.getTime() - 7 * 24 * 60 * 60_000) },
+    const [
+      orphanStripeWebhooks,
+      financialMismatches,
+      ambiguousOutboxDeliveries,
+    ]: [number, number, number] = await Promise.all([
+      this.countOrphanStripeWebhooks(now),
+      this.prisma.auditLog.count({
+        where: {
+          entityType: 'ORDER',
+          action: {
+            in: [
+              'CHECKOUT_SESSION_MISMATCH',
+              'CHECKOUT_FAILURE_SESSION_MISMATCH',
+              'CHECKOUT_EXPIRY_SESSION_MISMATCH',
+            ],
           },
-        }),
-      ]);
+          createdAt: { gte: new Date(now.getTime() - 7 * 24 * 60 * 60_000) },
+        },
+      }),
+      this.prisma.whatsAppOutbox.count({
+        where: {
+          status: 'PROCESSING',
+          lockedAt: { lt: staleProcessingBefore },
+          providerMessageId: null,
+        },
+      }),
+    ]);
     const toCounts = (
       rows: Array<{ status: string; _count: { _all: number } }>,
     ) => Object.fromEntries(rows.map((row) => [row.status, row._count._all]));
@@ -242,6 +274,7 @@ export class OperationsAlertsService implements OnModuleInit, OnModuleDestroy {
           counts: outbox,
           stalePending: staleOutbox,
           staleProcessing: staleOutboxProcessing,
+          ambiguousDeliveries: ambiguousOutboxDeliveries,
         },
         whatsappInbound: {
           counts: inbound,
@@ -319,6 +352,7 @@ export class OperationsAlertsService implements OnModuleInit, OnModuleDestroy {
       'triage.stale',
       'whatsapp.outbox_dead',
       'whatsapp.outbox_stalled',
+      'whatsapp.outbox_ambiguous',
       'whatsapp.inbound_dead',
       'whatsapp.inbound_stalled',
       'http.server_error_rate',
@@ -328,6 +362,13 @@ export class OperationsAlertsService implements OnModuleInit, OnModuleDestroy {
       'stripe.financial_mismatch',
       'meta.events_failed',
       'meta.events_stalled',
+      'api.consecutive_failures',
+      'ai.financial_limit_reached',
+      'integration.invalid_token',
+      'worker.heartbeat_missing',
+      'dlq.growing',
+      'security.auth_failures',
+      'database.connection_failure',
     ]);
     if (!allowed.has(key))
       throw new BadRequestException('Identificador de alerta inválido.');
@@ -352,7 +393,18 @@ export class OperationsAlertsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async evaluate(): Promise<void> {
-    if (this.evaluating) return;
+    if (this.shuttingDown || this.activeEvaluation) return;
+    const evaluation = this.evaluateInternal();
+    this.activeEvaluation = evaluation;
+    try {
+      await evaluation;
+    } finally {
+      if (this.activeEvaluation === evaluation) this.activeEvaluation = null;
+    }
+  }
+
+  private async evaluateInternal(): Promise<void> {
+    if (this.evaluating || this.shuttingDown) return;
     this.evaluating = true;
     try {
       const now = new Date();
@@ -451,6 +503,21 @@ export class OperationsAlertsService implements OnModuleInit, OnModuleDestroy {
       const http = httpMetricsRegistry.snapshot();
       const httpErrorThresholdReached =
         http.requests >= 20 && http.errorRate >= 0.05;
+      const outboxAmbiguous = await this.prisma.whatsAppOutbox.count({
+        where: {
+          status: 'PROCESSING',
+          lockedAt: { lt: staleProcessingBefore },
+          providerMessageId: null,
+        },
+      });
+      const consecutiveApiFailures = this.countConsecutiveApiFailures();
+      const financialLimitReached = this.isAiFinancialLimitReached() ? 1 : 0;
+      const invalidTokensCount = await this.countInvalidIntegrationTokens();
+      const totalDeadLetters =
+        outboxDead + inboundDead + webhookDead + metaFailed;
+      const dlqGrowingCount = totalDeadLetters >= 3 ? totalDeadLetters : 0;
+      const authFailuresCount = securityAuthMetrics.countRecentFailures();
+
       const definitions: AlertDefinition[] = [
         {
           key: 'http.server_error_rate',
@@ -488,6 +555,14 @@ export class OperationsAlertsService implements OnModuleInit, OnModuleDestroy {
           description:
             'Mensagens pendentes há 15 minutos ou em processamento há 5 minutos.',
           count: outboxStalled,
+        },
+        {
+          key: 'whatsapp.outbox_ambiguous',
+          severity: 'critical',
+          title: 'Entrega ambígua no WhatsApp',
+          description:
+            'Mensagens em PROCESSING com lease expirado e sem ID de confirmação da Meta; requerem reconciliação antes de reenvio.',
+          count: outboxAmbiguous,
         },
         {
           key: 'whatsapp.inbound_dead',
@@ -546,6 +621,54 @@ export class OperationsAlertsService implements OnModuleInit, OnModuleDestroy {
           title: 'Eventos Meta atrasados',
           description: 'Eventos de conversão pendentes há 15 minutos.',
           count: metaStalled,
+        },
+        {
+          key: 'api.consecutive_failures',
+          severity: 'critical',
+          title: 'Falhas consecutivas de API / Circuit Breaker aberto',
+          description:
+            'Provedores externos apresentando falhas consecutivas ou circuito aberto.',
+          count: consecutiveApiFailures,
+        },
+        {
+          key: 'ai.financial_limit_reached',
+          severity: 'critical',
+          title: 'Limite financeiro de IA atingido (Kill Switch)',
+          description:
+            'O orçamento de IA foi atingido ou o Kill Switch Financeiro está ativo.',
+          count: financialLimitReached,
+        },
+        {
+          key: 'integration.invalid_token',
+          severity: 'critical',
+          title: 'Token inválido ou falha de credencial em integração',
+          description:
+            'Integrações apresentaram erro de validação ou autenticação no último teste.',
+          count: invalidTokensCount,
+        },
+        {
+          key: 'dlq.growing',
+          severity: 'critical',
+          title: 'Dead Letter Queue crescendo',
+          description:
+            'Volume acumulado de itens em estado DEAD/FAILED nas filas ultrapassou o limiar operacional.',
+          count: dlqGrowingCount,
+        },
+        {
+          key: 'security.auth_failures',
+          severity: 'warning',
+          title: 'Erros de autenticação / autorização RBAC',
+          description:
+            'Tentativas bloqueadas por falha de autenticação ou permissão insuficiente nos últimos 15 minutos.',
+          count: authFailuresCount,
+        },
+        {
+          key: 'database.connection_failure',
+          severity: 'critical',
+          title: 'Falha de conexão com banco de dados',
+          description:
+            'Instabilidades ou falhas detectadas na comunicação com o PostgreSQL.',
+          count: this.dbConnectionFailures,
         },
       ];
       const current = await this.prisma.auditLog.findMany({
@@ -669,5 +792,29 @@ export class OperationsAlertsService implements OnModuleInit, OnModuleDestroy {
       : [];
     const existingIds = new Set(existingOrders.map((order) => order.id));
     return orderIds.filter((id) => id === null || !existingIds.has(id)).length;
+  }
+
+  private countConsecutiveApiFailures(): number {
+    if (!this.aiGateway) return 0;
+    const readiness = this.aiGateway.getProviderReadiness();
+    const allCircuits = [
+      readiness.primary.circuit,
+      ...readiness.fallbacks.map((f) => f.circuit),
+    ];
+    return allCircuits.filter(
+      (circuit) => circuit.state === 'OPEN' || circuit.failures >= 3,
+    ).length;
+  }
+
+  private isAiFinancialLimitReached(): boolean {
+    if (!this.aiGateway) return false;
+    return this.aiGateway.getFinancialGovernanceSnapshot().killSwitch.active;
+  }
+
+  private async countInvalidIntegrationTokens(): Promise<number> {
+    if (!this.integrationConfigs) return 0;
+    const summary = await this.integrationConfigs.getInfrastructureSummary();
+    return summary.integrations.filter((i) => i.lastTestStatus === 'FAILED')
+      .length;
   }
 }

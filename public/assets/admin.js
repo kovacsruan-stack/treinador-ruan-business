@@ -1086,6 +1086,7 @@ document
   .addEventListener('click', () => loadOperationsObservability());
 document.querySelector('#refresh').addEventListener('click', () => {
   loadDashboard().catch(showError);
+  loadStudentRetention().catch(() => {});
 });
 
 statusFilter.addEventListener('change', () => {
@@ -1128,3 +1129,1393 @@ document.querySelector('#queue-refresh').addEventListener('click', () => {
 });
 
 void loadDashboard().catch(showError);
+
+// ============================================================================
+// EVOLUÇÃO ENTERPRISE: INFRAESTRUTURA, INTEGRAÇÕES, GOVERNANÇA IA, OUTBOX E LGPD
+// ============================================================================
+
+function getActiveTenantId() {
+  const input = document.querySelector('#tenant-selector');
+  const raw = input ? input.value.trim().toLowerCase() : 'default';
+  return /^[a-z0-9][a-z0-9_-]{1,62}$/.test(raw) ? raw : 'default';
+}
+
+const lifecycleLabels = {
+  NOT_CONFIGURED: 'Não Configurado',
+  PENDING_CREDENTIAL: 'Pendente de Credencial',
+  CONFIGURED: 'Configurado (Não Testado)',
+  TESTED: 'Testado',
+  CONNECTED: 'Conectado',
+  HOMOLOGATED: 'Homologado',
+  ACTIVE_IN_PRODUCTION: 'Ativo em Produção',
+};
+
+function renderGatePills(maturity) {
+  const container = document.createElement('div');
+  container.className = 'gate-pills';
+  const gates = [
+    ['Configurado', Boolean(maturity?.configured)],
+    ['Testado', Boolean(maturity?.tested)],
+    ['Conectado', Boolean(maturity?.connected)],
+    ['Homologado', Boolean(maturity?.homologated)],
+    ['Produção', Boolean(maturity?.activeInProduction)],
+  ];
+  for (const [label, isActive] of gates) {
+    const pill = document.createElement('span');
+    pill.className = 'gate-pill' + (isActive ? ' active' : '');
+    pill.textContent = (isActive ? '✓ ' : '○ ') + label;
+    container.append(pill);
+  }
+  return container;
+}
+
+function populateAiFormFromIntegration(item) {
+  const setVal = (id, val) => {
+    const el = document.querySelector(id);
+    if (el) el.value = val ?? '';
+  };
+  setVal('#ai-prov-key', item.providerKey);
+  setVal('#ai-prov-name', item.displayName);
+  setVal('#ai-prov-adapter', item.adapterType);
+  setVal('#ai-prov-apikey', '');
+  setVal('#ai-prov-baseurl', item.config?.baseUrl || '');
+  setVal('#ai-prov-model', item.config?.defaultModel || '');
+  setVal(
+    '#ai-prov-models',
+    Array.isArray(item.config?.availableModels)
+      ? item.config.availableModels.join(', ')
+      : '',
+  );
+  setVal('#ai-prov-priority', item.priority ?? 1);
+  setVal('#ai-prov-timeout', item.operationalParams?.timeoutMs ?? 8000);
+  setVal(
+    '#ai-prov-rpm',
+    item.operationalParams?.rateLimitRequestsPerMinute ?? 60,
+  );
+  setVal('#ai-prov-tpm', item.operationalParams?.tokenLimitPerMinute ?? 120000);
+  setVal(
+    '#ai-prov-cost-in',
+    item.operationalParams?.estimatedInputCostUsdPerMillion ?? 0,
+  );
+  setVal(
+    '#ai-prov-cost-out',
+    item.operationalParams?.estimatedOutputCostUsdPerMillion ?? 0,
+  );
+  const enabledEl = document.querySelector('#ai-prov-enabled');
+  if (enabledEl) enabledEl.checked = Boolean(item.isEnabled);
+  const fallbackEl = document.querySelector('#ai-prov-fallback');
+  if (fallbackEl)
+    fallbackEl.checked = Boolean(item.operationalParams?.fallbackEnabled);
+  const dsEl = document.querySelector('#ai-prov-datasharing');
+  if (dsEl) dsEl.checked = Boolean(item.operationalParams?.dataSharingApproved);
+}
+
+function renderAiProviderCards(integrations) {
+  const root = document.querySelector('#ai-providers-cards');
+  if (!root) return;
+  root.replaceChildren();
+  const aiItems = integrations.filter((i) => i.category === 'AI');
+
+  for (const item of aiItems) {
+    const card = document.createElement('article');
+    card.className = 'provider-card' + (item.isPrimary ? ' primary' : '');
+
+    const title = document.createElement('strong');
+    title.textContent =
+      item.displayName + (item.isPrimary ? ' ★ PRINCIPAL' : '');
+
+    const meta = document.createElement('small');
+    meta.className = 'muted';
+    meta.textContent = `ID: ${item.providerKey} · Protocolo: ${item.adapterType} · Prioridade: ${item.priority}`;
+
+    const modelLine = document.createElement('small');
+    modelLine.textContent = `Modelo: ${safeText(String(item.config?.defaultModel || ''))}`;
+
+    const maskVal = item.secretMasks?.apiKey;
+    const maskLine = document.createElement('small');
+    maskLine.textContent = maskVal
+      ? `API Key: ${maskVal}`
+      : 'API Key: Pendente de credencial';
+    maskLine.style.color = maskVal ? '#8fd6a2' : '#e4c178';
+
+    const statusLine = document.createElement('small');
+    statusLine.textContent = `Estágio: ${lifecycleLabels[item.lifecycleStatus] || item.lifecycleStatus}`;
+
+    const actions = document.createElement('div');
+    actions.className = 'provider-card-actions';
+
+    const testBtn = document.createElement('button');
+    testBtn.type = 'button';
+    testBtn.className = 'button button-quiet';
+    testBtn.textContent = 'Testar conexão';
+    testBtn.addEventListener('click', () =>
+      runIntegrationTest('AI', item.providerKey),
+    );
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'button button-quiet';
+    editBtn.textContent = 'Editar';
+    editBtn.addEventListener('click', () => {
+      populateAiFormFromIntegration(item);
+      document
+        .querySelector('#ai-provider-form')
+        ?.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    actions.append(testBtn, editBtn);
+
+    if (!item.isPrimary) {
+      const primaryBtn = document.createElement('button');
+      primaryBtn.type = 'button';
+      primaryBtn.className = 'button button-quiet';
+      primaryBtn.textContent = 'Definir principal';
+      primaryBtn.addEventListener('click', async () => {
+        try {
+          await api(
+            'integrations/ai/' +
+              encodeURIComponent(item.providerKey) +
+              '/set-primary',
+            {
+              method: 'POST',
+              body: JSON.stringify({ tenantId: getActiveTenantId() }),
+            },
+          );
+          await loadInfrastructureAndIntegrations();
+        } catch (error) {
+          showHubFeedback(
+            error instanceof Error
+              ? error.message
+              : 'Falha ao definir provedor principal.',
+            true,
+          );
+        }
+      });
+      actions.append(primaryBtn);
+    }
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'button button-quiet';
+    removeBtn.textContent = item.isBuiltIn ? 'Limpar Chave' : 'Remover';
+    removeBtn.addEventListener('click', async () => {
+      if (
+        !window.confirm(
+          `Confirmar remoção/limpeza do provedor ${item.displayName}?`,
+        )
+      )
+        return;
+      try {
+        await api(
+          `integrations/AI/${encodeURIComponent(item.providerKey)}?tenantId=${encodeURIComponent(getActiveTenantId())}`,
+          { method: 'DELETE' },
+        );
+        showHubFeedback(
+          `Provedor ${item.providerKey} removido/resetado com sucesso.`,
+          false,
+        );
+        await loadInfrastructureAndIntegrations();
+      } catch (error) {
+        showHubFeedback(
+          error instanceof Error ? error.message : 'Falha ao remover provedor.',
+          true,
+        );
+      }
+    });
+    actions.append(removeBtn);
+
+    card.append(
+      title,
+      meta,
+      modelLine,
+      maskLine,
+      statusLine,
+      renderGatePills(item.maturity),
+      actions,
+    );
+    root.append(card);
+  }
+}
+
+function showHubFeedback(message, isError = false) {
+  const el = document.querySelector('#credentials-hub-feedback');
+  if (!el) return;
+  el.style.color = isError ? 'var(--danger)' : 'var(--gold)';
+  el.textContent = message;
+}
+
+async function runIntegrationTest(category, providerKey, testScope = 'all') {
+  try {
+    showHubFeedback(
+      `Executando teste seguro em ${category}/${providerKey}...`,
+      false,
+    );
+    const response = await api(
+      `integrations/${encodeURIComponent(category)}/${encodeURIComponent(providerKey)}/test`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          tenantId: getActiveTenantId(),
+          testScope,
+          dryRunOnly: true,
+        }),
+      },
+    );
+    const res = response.result || {};
+    showHubFeedback(
+      `[${category}/${providerKey}] ${res.status}: ${res.message} (${res.latencyMs ?? 0} ms)`,
+      !res.passed,
+    );
+    await loadInfrastructureAndIntegrations();
+    return res;
+  } catch (error) {
+    showHubFeedback(
+      error instanceof Error ? error.message : 'Falha no teste de conexão.',
+      true,
+    );
+    return null;
+  }
+}
+
+function renderInfrastructureTable(summary) {
+  const badge = document.querySelector('#vault-status-badge');
+  if (badge) {
+    badge.className =
+      'status-badge ' + (summary.masterKeyConfigured ? 'ok' : 'warn');
+    badge.textContent = summary.masterKeyConfigured
+      ? `Cofre AES-256-GCM Ativo (${summary.activeKeyVersion})`
+      : 'Chave Mestra Ausente (CREDENTIALS_MASTER_KEY pendente)';
+  }
+
+  const metricsRoot = document.querySelector('#infra-maturity-metrics');
+  if (metricsRoot && summary.maturitySummary) {
+    const m = summary.maturitySummary;
+    metricsRoot.replaceChildren(
+      metric('Total de Integrações', m.total || 0),
+      metric('Configuradas', m.configured || 0),
+      metric('Testadas', m.tested || 0),
+      metric('Conectadas', m.connected || 0),
+      metric('Homologadas', m.homologated || 0),
+      metric('Ativas em Produção', m.activeInProduction || 0),
+      metric('Aguardando Credencial', m.pendingCredentials || 0),
+    );
+  }
+
+  const tbody = document.querySelector('#infra-integrations-body');
+  if (!tbody) return;
+  tbody.replaceChildren();
+
+  const items = Array.isArray(summary.integrations) ? summary.integrations : [];
+  if (!items.length) {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 8;
+    cell.textContent = 'Nenhuma integração registrada.';
+    row.append(cell);
+    tbody.append(row);
+    return;
+  }
+
+  for (const item of items) {
+    const row = document.createElement('tr');
+
+    const nameCell = document.createElement('td');
+    const strong = document.createElement('strong');
+    strong.textContent = item.displayName;
+    const sub = document.createElement('small');
+    sub.textContent = `${item.providerKey} (${item.adapterType})`;
+    nameCell.append(strong, sub);
+
+    const catCell = document.createElement('td');
+    catCell.textContent = item.category;
+
+    const stageCell = document.createElement('td');
+    const stageBadge = document.createElement('span');
+    const isOk =
+      item.lifecycleStatus === 'CONNECTED' ||
+      item.lifecycleStatus === 'TESTED' ||
+      item.lifecycleStatus === 'HOMOLOGATED' ||
+      item.lifecycleStatus === 'ACTIVE_IN_PRODUCTION';
+    const isWarn = item.lifecycleStatus === 'CONFIGURED';
+    stageBadge.className =
+      'status-badge ' + (isOk ? 'ok' : isWarn ? 'warn' : 'err');
+    stageBadge.textContent =
+      lifecycleLabels[item.lifecycleStatus] || item.lifecycleStatus;
+    stageCell.append(stageBadge);
+
+    const gatesCell = document.createElement('td');
+    gatesCell.append(renderGatePills(item.maturity));
+
+    const masksCell = document.createElement('td');
+    const maskEntries = Object.entries(item.secretMasks || {});
+    if (maskEntries.length > 0) {
+      for (const [field, mask] of maskEntries) {
+        const line = document.createElement('small');
+        line.textContent = `${field}: ${mask}`;
+        masksCell.append(line);
+      }
+    } else {
+      const pending = document.createElement('small');
+      pending.textContent =
+        item.missingSecretFields?.length > 0
+          ? `Falta: ${item.missingSecretFields.join(', ')}`
+          : 'Nenhuma credencial salva';
+      masksCell.append(pending);
+    }
+
+    const testCell = document.createElement('td');
+    if (item.lastTestedAt) {
+      const tStatus = document.createElement('strong');
+      tStatus.textContent = `${item.lastTestStatus} (${item.lastTestLatencyMs ?? 0} ms)`;
+      const tDate = document.createElement('small');
+      tDate.textContent = formatDate(item.lastTestedAt);
+      testCell.append(tStatus, tDate);
+    } else {
+      testCell.textContent = 'Não testado';
+    }
+
+    const verCell = document.createElement('td');
+    verCell.textContent = `v${item.version}`;
+
+    const actionsCell = document.createElement('td');
+    const testBtn = document.createElement('button');
+    testBtn.type = 'button';
+    testBtn.className = 'button button-quiet';
+    testBtn.textContent = 'Testar';
+    testBtn.addEventListener('click', () =>
+      runIntegrationTest(item.category, item.providerKey),
+    );
+    actionsCell.append(testBtn);
+
+    if (item.version > 1) {
+      const rollbackBtn = document.createElement('button');
+      rollbackBtn.type = 'button';
+      rollbackBtn.className = 'button button-quiet inbox-action';
+      rollbackBtn.textContent = `Rollback v${item.version - 1}`;
+      rollbackBtn.addEventListener('click', async () => {
+        if (
+          !window.confirm(
+            `Restaurar ${item.displayName} para a versão v${item.version - 1}?`,
+          )
+        )
+          return;
+        try {
+          await api(
+            `integrations/${encodeURIComponent(item.category)}/${encodeURIComponent(item.providerKey)}/rollback`,
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                tenantId: getActiveTenantId(),
+                targetVersion: item.version - 1,
+              }),
+            },
+          );
+          showHubFeedback(
+            `Rollback de ${item.displayName} para v${item.version - 1} concluído.`,
+            false,
+          );
+          await loadInfrastructureAndIntegrations();
+        } catch (error) {
+          showHubFeedback(
+            error instanceof Error ? error.message : 'Falha no rollback.',
+            true,
+          );
+        }
+      });
+      actionsCell.append(rollbackBtn);
+    }
+
+    row.append(
+      nameCell,
+      catCell,
+      stageCell,
+      gatesCell,
+      masksCell,
+      testCell,
+      verCell,
+      actionsCell,
+    );
+    tbody.append(row);
+  }
+}
+
+async function loadInfrastructureAndIntegrations() {
+  try {
+    const tenantId = getActiveTenantId();
+    const summary = await api(
+      'integrations/summary?tenantId=' + encodeURIComponent(tenantId),
+    );
+    renderInfrastructureTable(summary);
+    renderAiProviderCards(summary.integrations || []);
+  } catch (error) {
+    showHubFeedback(
+      error instanceof Error
+        ? error.message
+        : 'Falha ao carregar configurações de integrações.',
+      true,
+    );
+  }
+}
+
+async function loadAiGovernance() {
+  const root = document.querySelector('#ai-governance-metrics');
+  if (!root) return;
+  try {
+    const gov = await api('ai/governance');
+    const ks = gov.killSwitch || {};
+    const usage = gov.usage || {};
+    const budgets = gov.budgets || {};
+    root.replaceChildren(
+      metric(
+        'Kill Switch Financeiro',
+        ks.active ? 'ATIVO (PAUSADO)' : 'NORMAL',
+      ),
+      metric('Gasto Diário (USD)', Number(usage.dailySpendUsd || 0).toFixed(4)),
+      metric(
+        'Orçamento Diário Restante',
+        `$${Number(usage.dailyBudgetRemainingUsd ?? budgets.dailyBudgetUsd ?? 0).toFixed(2)}`,
+      ),
+      metric(
+        'Orçamento Mensal Restante',
+        `$${Number(usage.monthlyBudgetRemainingUsd ?? budgets.monthlyBudgetUsd ?? 0).toFixed(2)}`,
+      ),
+      metric('Tokens Hoje', usage.totalTokensToday || 0),
+    );
+  } catch {
+    // Non-fatal if endpoint unavailable
+  }
+}
+
+async function loadAmbiguousOutbox() {
+  const tbody = document.querySelector('#ambiguous-outbox-body');
+  if (!tbody) return;
+  try {
+    const items = await api('whatsapp/outbox/ambiguous');
+    tbody.replaceChildren();
+    if (!Array.isArray(items) || items.length === 0) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 5;
+      cell.textContent = 'Nenhuma entrega ambígua pendente de reconciliação.';
+      row.append(cell);
+      tbody.append(row);
+      return;
+    }
+    for (const item of items) {
+      const row = document.createElement('tr');
+      const idCell = document.createElement('td');
+      idCell.textContent = item.id;
+      const originCell = document.createElement('td');
+      originCell.textContent = item.origin;
+      const attemptsCell = document.createElement('td');
+      attemptsCell.textContent = String(item.attempts);
+      const lockedCell = document.createElement('td');
+      lockedCell.textContent = formatDate(item.lockedAt);
+      const actionCell = document.createElement('td');
+
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'button button-quiet';
+      retryBtn.textContent = 'Autorizar Reenvio';
+      retryBtn.addEventListener('click', async () => {
+        const reason = window.prompt(
+          'Confirme que a Meta NÃO recebeu esta mensagem e informe o motivo da reconciliação:',
+          'Verificado nos logs que a requisição falhou antes do envio.',
+        );
+        if (!reason) return;
+        await api(`whatsapp/outbox/${encodeURIComponent(item.id)}/reconcile`, {
+          method: 'POST',
+          body: JSON.stringify({ resolution: 'RETRY', reason }),
+        });
+        await loadAmbiguousOutbox();
+        await loadQueue();
+      });
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'button button-quiet inbox-action';
+      cancelBtn.textContent = 'Cancelar Entrega';
+      cancelBtn.addEventListener('click', async () => {
+        const reason = window.prompt(
+          'Informe o motivo do cancelamento definitivo da entrega ambígua:',
+          'Cancelado por segurança para evitar duplicidade.',
+        );
+        if (!reason) return;
+        await api(`whatsapp/outbox/${encodeURIComponent(item.id)}/reconcile`, {
+          method: 'POST',
+          body: JSON.stringify({ resolution: 'CANCEL', reason }),
+        });
+        await loadAmbiguousOutbox();
+        await loadQueue();
+      });
+
+      actionCell.append(retryBtn, cancelBtn);
+      row.append(idCell, originCell, attemptsCell, lockedCell, actionCell);
+      tbody.append(row);
+    }
+  } catch {
+    // Non-fatal
+  }
+}
+
+async function loadCustomersAndFinancial() {
+  const customersBody = document.querySelector('#customers-body');
+  if (customersBody) {
+    try {
+      const customers = await api('customers');
+      customersBody.replaceChildren();
+      if (!Array.isArray(customers) || customers.length === 0) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 6;
+        cell.textContent = 'Nenhum cliente cadastrado.';
+        row.append(cell);
+        customersBody.append(row);
+      } else {
+        for (const c of customers) {
+          const row = document.createElement('tr');
+          const nameCell = document.createElement('td');
+          const strong = document.createElement('strong');
+          strong.textContent = safeText(c.name);
+          const sub = document.createElement('small');
+          sub.textContent = c.email || c.id;
+          nameCell.append(strong, sub);
+
+          const phoneCell = document.createElement('td');
+          phoneCell.textContent = safeText(c.phoneE164);
+
+          const optInCell = document.createElement('td');
+          optInCell.textContent = c.whatsappOptInAt
+            ? formatDate(c.whatsappOptInAt)
+            : 'Não';
+
+          const mktCell = document.createElement('td');
+          mktCell.textContent = c.whatsappMarketingOptOutAt
+            ? 'Opt-out registrado'
+            : c.whatsappMarketingConsentAt
+              ? 'Opt-in ativo'
+              : 'Sem opt-in';
+
+          const metaCell = document.createElement('td');
+          metaCell.textContent = c.metaMarketingOptOutAt
+            ? 'Opt-out'
+            : c.metaMarketingConsentAt
+              ? 'Consentido'
+              : 'Ausente';
+
+          const countCell = document.createElement('td');
+          countCell.textContent = `${c._count?.orders ?? 0} pedido(s) · ${c._count?.protocolAccesses ?? 0} acesso(s)`;
+
+          row.append(
+            nameCell,
+            phoneCell,
+            optInCell,
+            mktCell,
+            metaCell,
+            countCell,
+          );
+          customersBody.append(row);
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
+  const finRoot = document.querySelector('#financial-metrics');
+  if (finRoot) {
+    try {
+      const fin = await api('financial/summary');
+      finRoot.replaceChildren(
+        metric('Pedidos Pagos', fin.paidOrdersCount || 0),
+        metric(
+          'Receita Confirmada (BRL)',
+          `R$ ${fin.paidRevenueTotal || '0.00'}`,
+        ),
+        metric('Pedidos Pendentes', fin.ordersByStatus?.PENDING || 0),
+        metric('Reembolsos', fin.ordersByStatus?.REFUNDED || 0),
+        metric('Chargebacks', fin.ordersByStatus?.CHARGEBACK || 0),
+      );
+    } catch {
+      // Ignore
+    }
+  }
+}
+
+async function loadLgpdPolicy() {
+  const root = document.querySelector('#lgpd-policy-summary');
+  if (!root) return;
+  try {
+    const policy = await api('lgpd/policy');
+    root.replaceChildren();
+    const line1 = document.createElement('p');
+    line1.textContent = `Versão da Política: ${policy.policyVersion} · Retenção de Webhooks: ${policy.retentionPolicy?.webhookEventsDays} dias · Retenção Fiscal: ${policy.retentionPolicy?.fiscalOrdersYears} anos`;
+    const line2 = document.createElement('p');
+    line2.textContent = `Proteção de Dados Sensíveis de Saúde (Art. 11 LGPD): Bloqueio externo ativo · Fallback IA Gratuito: ${policy.externalSharingControls?.freeAiFallbackEnabled && policy.externalSharingControls?.freeAiDataSharingApproved ? 'Autorizado' : 'Bloqueado'}`;
+    root.append(line1, line2);
+  } catch {
+    // Ignore
+  }
+}
+
+// Event Listeners for Enterprise Forms
+document
+  .querySelector('#infra-refresh')
+  ?.addEventListener('click', () => loadInfrastructureAndIntegrations());
+
+document
+  .querySelector('#customers-refresh')
+  ?.addEventListener('click', () => loadCustomersAndFinancial());
+
+document
+  .querySelector('#rotate-credentials-btn')
+  ?.addEventListener('click', async () => {
+    if (
+      !window.confirm(
+        'Rotacionar todas as credenciais criptografadas deste tenant para a versão ativa da chave mestra (CREDENTIALS_ACTIVE_KEY_VERSION)?',
+      )
+    )
+      return;
+    try {
+      const res = await api('integrations/credentials/rotate', {
+        method: 'POST',
+        body: JSON.stringify({ tenantId: getActiveTenantId() }),
+      });
+      showHubFeedback(
+        `Rotação AES-256-GCM concluída: ${res.integrationsRotated} integrações e ${res.fieldsRotated} segredos re-criptografados para ${res.activeKeyVersion}.`,
+        false,
+      );
+      await loadInfrastructureAndIntegrations();
+    } catch (error) {
+      showHubFeedback(
+        error instanceof Error
+          ? error.message
+          : 'Falha ao rotacionar chaves criptográficas.',
+        true,
+      );
+    }
+  });
+
+document
+  .querySelector('#ai-provider-form')
+  ?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const providerKey = document
+      .querySelector('#ai-prov-key')
+      .value.trim()
+      .toLowerCase();
+    const displayName = document.querySelector('#ai-prov-name').value.trim();
+    const adapterType = document.querySelector('#ai-prov-adapter').value;
+    const apiKey = document.querySelector('#ai-prov-apikey').value.trim();
+    const baseUrl = document.querySelector('#ai-prov-baseurl').value.trim();
+    const defaultModel = document.querySelector('#ai-prov-model').value.trim();
+    const modelsRaw = document.querySelector('#ai-prov-models').value.trim();
+    const availableModels = modelsRaw
+      ? modelsRaw
+          .split(',')
+          .map((m) => m.trim())
+          .filter(Boolean)
+      : [defaultModel];
+    const priority = Number(
+      document.querySelector('#ai-prov-priority').value || 1,
+    );
+    const timeoutMs = Number(
+      document.querySelector('#ai-prov-timeout').value || 8000,
+    );
+    const rateLimitRequestsPerMinute = Number(
+      document.querySelector('#ai-prov-rpm').value || 60,
+    );
+    const tokenLimitPerMinute = Number(
+      document.querySelector('#ai-prov-tpm').value || 120000,
+    );
+    const estimatedInputCostUsdPerMillion = Number(
+      document.querySelector('#ai-prov-cost-in').value || 0,
+    );
+    const estimatedOutputCostUsdPerMillion = Number(
+      document.querySelector('#ai-prov-cost-out').value || 0,
+    );
+    const isEnabled = document.querySelector('#ai-prov-enabled').checked;
+    const fallbackEnabled = document.querySelector('#ai-prov-fallback').checked;
+    const dataSharingApproved = document.querySelector(
+      '#ai-prov-datasharing',
+    ).checked;
+
+    try {
+      await api('integrations', {
+        method: 'POST',
+        body: JSON.stringify({
+          tenantId: getActiveTenantId(),
+          category: 'AI',
+          providerKey,
+          displayName,
+          adapterType,
+          config: { baseUrl, defaultModel, availableModels },
+          operationalParams: {
+            timeoutMs,
+            rateLimitRequestsPerMinute,
+            tokenLimitPerMinute,
+            estimatedInputCostUsdPerMillion,
+            estimatedOutputCostUsdPerMillion,
+            fallbackEnabled,
+            dataSharingApproved,
+          },
+          ...(apiKey ? { secrets: { apiKey } } : {}),
+          isEnabled,
+          priority,
+        }),
+      });
+      document.querySelector('#ai-prov-apikey').value = '';
+      showHubFeedback(
+        `Provedor de IA '${displayName}' salvo e versionado sem redeploy.`,
+        false,
+      );
+      await loadInfrastructureAndIntegrations();
+    } catch (error) {
+      showHubFeedback(
+        error instanceof Error
+          ? error.message
+          : 'Falha ao salvar provedor de IA.',
+        true,
+      );
+    }
+  });
+
+document.querySelector('#ai-prov-test-btn')?.addEventListener('click', () => {
+  const key =
+    document.querySelector('#ai-prov-key')?.value.trim().toLowerCase() ||
+    'openai';
+  void runIntegrationTest('AI', key);
+});
+
+document
+  .querySelector('#meta-config-form')
+  ?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const secrets = {};
+    const appSecret = document.querySelector('#meta-app-secret').value.trim();
+    const accessToken = document
+      .querySelector('#meta-access-token')
+      .value.trim();
+    const verifyToken = document
+      .querySelector('#meta-verify-token')
+      .value.trim();
+    const capiToken = document.querySelector('#meta-capi-token').value.trim();
+    if (appSecret) secrets.metaAppSecret = appSecret;
+    if (accessToken) secrets.accessToken = accessToken;
+    if (verifyToken) secrets.webhookVerifyToken = verifyToken;
+    if (capiToken) secrets.conversionsApiAccessToken = capiToken;
+
+    try {
+      await api('integrations', {
+        method: 'POST',
+        body: JSON.stringify({
+          tenantId: getActiveTenantId(),
+          category: 'META',
+          providerKey: 'meta_whatsapp',
+          config: {
+            metaAppId: document.querySelector('#meta-app-id').value.trim(),
+            whatsappBusinessAccountId: document
+              .querySelector('#meta-waba-id')
+              .value.trim(),
+            phoneNumberId: document
+              .querySelector('#meta-phone-id')
+              .value.trim(),
+            metaPixelId: document.querySelector('#meta-pixel-id').value.trim(),
+            metaDatasetId: document
+              .querySelector('#meta-dataset-id')
+              .value.trim(),
+            graphApiVersion: document
+              .querySelector('#meta-graph-version')
+              .value.trim(),
+            conversionsApiVersion: document
+              .querySelector('#meta-capi-version')
+              .value.trim(),
+            testEventCode: document
+              .querySelector('#meta-test-code')
+              .value.trim(),
+          },
+          ...(Object.keys(secrets).length > 0 ? { secrets } : {}),
+        }),
+      });
+      document.querySelector('#meta-app-secret').value = '';
+      document.querySelector('#meta-access-token').value = '';
+      document.querySelector('#meta-verify-token').value = '';
+      document.querySelector('#meta-capi-token').value = '';
+      showHubFeedback(
+        'Configuração Meta & WhatsApp salva e auditada com sucesso.',
+        false,
+      );
+      await loadInfrastructureAndIntegrations();
+    } catch (error) {
+      showHubFeedback(
+        error instanceof Error
+          ? error.message
+          : 'Falha ao salvar configuração Meta.',
+        true,
+      );
+    }
+  });
+
+for (const btn of document.querySelectorAll('.meta-test-btn')) {
+  btn.addEventListener('click', async () => {
+    const scope = btn.getAttribute('data-scope') || 'all';
+    const fb = document.querySelector('#meta-test-feedback');
+    const res = await runIntegrationTest('META', 'meta_whatsapp', scope);
+    if (fb && res) {
+      fb.textContent = `[Escopo: ${scope}] ${res.message}`;
+    }
+  });
+}
+
+document
+  .querySelector('#stripe-config-form')
+  ?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const secrets = {};
+    const sk = document.querySelector('#stripe-sk').value.trim();
+    const whsec = document.querySelector('#stripe-whsec').value.trim();
+    if (sk) secrets.secretKey = sk;
+    if (whsec) secrets.webhookSecret = whsec;
+
+    try {
+      await api('integrations', {
+        method: 'POST',
+        body: JSON.stringify({
+          tenantId: getActiveTenantId(),
+          category: 'STRIPE',
+          providerKey: 'stripe',
+          config: {
+            environment: document.querySelector('#stripe-environment').value,
+            publishableKey: document.querySelector('#stripe-pk').value.trim(),
+            currency: document.querySelector('#stripe-currency').value.trim(),
+            checkoutMode: document.querySelector('#stripe-checkout-mode').value,
+            returnUrlSuccess: document
+              .querySelector('#stripe-success-url')
+              .value.trim(),
+            returnUrlCancel: document
+              .querySelector('#stripe-cancel-url')
+              .value.trim(),
+          },
+          operationalParams: {
+            checkoutEnabled: false,
+          },
+          confirmEnvironmentSwitch: document.querySelector(
+            '#stripe-confirm-env-switch',
+          ).checked,
+          ...(Object.keys(secrets).length > 0 ? { secrets } : {}),
+        }),
+      });
+      document.querySelector('#stripe-sk').value = '';
+      document.querySelector('#stripe-whsec').value = '';
+      showHubFeedback(
+        'Configuração Stripe salva (Checkout mantido desativado até homologação).',
+        false,
+      );
+      await loadInfrastructureAndIntegrations();
+    } catch (error) {
+      showHubFeedback(
+        error instanceof Error
+          ? error.message
+          : 'Falha ao salvar configuração Stripe.',
+        true,
+      );
+    }
+  });
+
+document
+  .querySelector('#stripe-test-btn')
+  ?.addEventListener('click', async () => {
+    const fb = document.querySelector('#stripe-test-feedback');
+    const res = await runIntegrationTest('STRIPE', 'stripe');
+    if (fb && res) fb.textContent = res.message;
+  });
+
+document
+  .querySelector('#n8n-config-form')
+  ?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const [category, providerKey] = document
+      .querySelector('#ext-integration-select')
+      .value.split(':');
+    const baseUrl = document.querySelector('#ext-base-url').value.trim();
+    const apiKey = document.querySelector('#ext-api-key').value.trim();
+    const secondary = document
+      .querySelector('#ext-secondary-field')
+      .value.trim();
+
+    const config = {};
+    if (baseUrl) {
+      config.baseUrl = baseUrl;
+      config.endpoint = baseUrl;
+      config.host = baseUrl;
+    }
+    if (secondary) {
+      if (category === 'N8N') {
+        config.webhookUrls = { leadQualification: secondary };
+      } else {
+        config.measurementId = secondary;
+        config.fromEmail = secondary;
+        config.bucket = secondary;
+        config.projectId = secondary;
+      }
+    }
+
+    const secrets = {};
+    if (apiKey) {
+      secrets.apiKey = apiKey;
+      secrets.password = apiKey;
+      secrets.secretAccessKey = apiKey;
+      secrets.privateKey = apiKey;
+      secrets.apiSecret = apiKey;
+      secrets.authToken = apiKey;
+    }
+
+    try {
+      await api('integrations', {
+        method: 'POST',
+        body: JSON.stringify({
+          tenantId: getActiveTenantId(),
+          category,
+          providerKey,
+          config,
+          ...(Object.keys(secrets).length > 0 ? { secrets } : {}),
+        }),
+      });
+      document.querySelector('#ext-api-key').value = '';
+      showHubFeedback(
+        `Integração ${category}/${providerKey} salva com segurança.`,
+        false,
+      );
+      await loadInfrastructureAndIntegrations();
+    } catch (error) {
+      showHubFeedback(
+        error instanceof Error ? error.message : 'Falha ao salvar integração.',
+        true,
+      );
+    }
+  });
+
+document.querySelector('#ext-test-btn')?.addEventListener('click', async () => {
+  const [category, providerKey] = document
+    .querySelector('#ext-integration-select')
+    .value.split(':');
+  const fb = document.querySelector('#ext-test-feedback');
+  const res = await runIntegrationTest(category, providerKey);
+  if (fb && res) fb.textContent = res.message;
+});
+
+document
+  .querySelector('#ai-killswitch-toggle')
+  ?.addEventListener('click', async () => {
+    try {
+      const gov = await api('ai/governance');
+      const currentlyActive = Boolean(gov?.killSwitch?.active);
+      const nextState = !currentlyActive;
+      if (
+        nextState &&
+        !window.confirm(
+          'Ativar o Kill Switch Financeiro? Todas as chamadas de IA serão pausadas imediatamente.',
+        )
+      )
+        return;
+      await api('ai/governance/kill-switch', {
+        method: 'POST',
+        body: JSON.stringify({
+          active: nextState,
+          reason: nextState
+            ? 'Acionado manualmente pelo painel administrativo'
+            : 'Desativado pelo administrador',
+        }),
+      });
+      await loadAiGovernance();
+      const providers = await api('ai/providers');
+      renderProviders(providers);
+    } catch (error) {
+      const fb = document.querySelector('#ai-feedback');
+      if (fb)
+        fb.textContent =
+          error instanceof Error
+            ? error.message
+            : 'Falha ao alternar Kill Switch.';
+    }
+  });
+
+document
+  .querySelector('#lgpd-retention-dryrun-btn')
+  ?.addEventListener('click', async () => {
+    const fb = document.querySelector('#lgpd-feedback');
+    try {
+      const res = await api('lgpd/retention/run', {
+        method: 'POST',
+        body: JSON.stringify({ dryRun: true }),
+      });
+      if (fb) {
+        fb.textContent = `Simulação de retenção (Dry-Run): ${res.expiredRateLimitBuckets} buckets de rate-limit e ${res.expiredProcessedWebhooks} webhooks expirados elegíveis para expurgo.`;
+      }
+    } catch (error) {
+      if (fb)
+        fb.textContent =
+          error instanceof Error ? error.message : 'Falha na simulação LGPD.';
+    }
+  });
+
+document
+  .querySelector('#lgpd-export-btn')
+  ?.addEventListener('click', async () => {
+    const fb = document.querySelector('#lgpd-feedback');
+    const customerId = document.querySelector('#lgpd-customer-id').value.trim();
+    const leadId = document.querySelector('#lgpd-lead-id').value.trim();
+    const phoneE164 = document.querySelector('#lgpd-phone').value.trim();
+    try {
+      const res = await api('lgpd/export', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...(customerId ? { customerId } : {}),
+          ...(leadId ? { leadId } : {}),
+          ...(phoneE164 ? { phoneE164 } : {}),
+        }),
+      });
+      if (fb) {
+        fb.textContent = `Pacote de portabilidade LGPD exportado e auditado (Hash: ${res.subjectReferenceHash}).`;
+      }
+    } catch (error) {
+      if (fb)
+        fb.textContent =
+          error instanceof Error ? error.message : 'Falha ao exportar dados.';
+    }
+  });
+
+document
+  .querySelector('#lgpd-anonymize-btn')
+  ?.addEventListener('click', async () => {
+    const fb = document.querySelector('#lgpd-feedback');
+    const customerId = document.querySelector('#lgpd-customer-id').value.trim();
+    const leadId = document.querySelector('#lgpd-lead-id').value.trim();
+    const reason = document.querySelector('#lgpd-reason').value.trim();
+    if (
+      !window.confirm(
+        'Confirmar anonimização irreversível dos dados pessoais deste titular conforme Art. 18 da LGPD?',
+      )
+    )
+      return;
+    try {
+      const res = await api('lgpd/anonymize', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...(customerId ? { customerId } : {}),
+          ...(leadId ? { leadId } : {}),
+          reason,
+        }),
+      });
+      if (fb) {
+        fb.textContent = `Titular ${res.actionExecuted} com sucesso (Hash: ${res.subjectReferenceHash}, Pedidos fiscais preservados: ${res.preservedFiscalOrders}).`;
+      }
+      await loadDashboard();
+      await loadCustomersAndFinancial();
+    } catch (error) {
+      if (fb)
+        fb.textContent =
+          error instanceof Error
+            ? error.message
+            : 'Falha na anonimização LGPD.';
+    }
+  });
+
+void loadInfrastructureAndIntegrations();
+void loadAiGovernance();
+void loadAmbiguousOutbox();
+void loadCustomersAndFinancial();
+void loadLgpdPolicy();
+
+async function loadStudentRetention() {
+  const metricsRoot = document.querySelector('#retention-metrics-cards');
+  const badge = document.querySelector('#retention-status-badge');
+  const tbody = document.querySelector('#retention-checkins-body');
+  const fb = document.querySelector('#retention-feedback');
+  if (!tbody) return;
+
+  try {
+    if (badge) badge.textContent = 'Carregando métricas...';
+
+    // 1. Load metrics
+    const metrics = await api('retention/metrics');
+    if (badge) {
+      badge.className =
+        'status-badge ' + (metrics.attentionRequiredCount > 0 ? 'warn' : 'ok');
+      badge.textContent = `${metrics.overallResponseRatePercent}% Resposta Global · ${metrics.attentionRequiredCount} Alertas`;
+    }
+
+    if (metricsRoot) {
+      metricsRoot.replaceChildren(
+        metric('Total Check-ins', metrics.totalCheckIns || 0),
+        metric(
+          'Taxa Resposta Global',
+          `${metrics.overallResponseRatePercent || 0}%`,
+        ),
+        metric('Atenção Prioritária', metrics.attentionRequiredCount || 0),
+        metric(
+          'Oportunidades Retenção',
+          metrics.retentionOpportunitiesCount || 0,
+        ),
+        metric(
+          'Dia 7 Onboarding',
+          `${metrics.byType?.DAY_7_ONBOARDING?.responded || 0}/${metrics.byType?.DAY_7_ONBOARDING?.sent || 0}`,
+        ),
+        metric(
+          'Dia 15 Satisfação',
+          `${metrics.byType?.DAY_15_SATISFACTION?.responded || 0}/${metrics.byType?.DAY_15_SATISFACTION?.sent || 0}`,
+        ),
+        metric(
+          'Dia 30 Retenção',
+          `${metrics.byType?.DAY_30_RETENTION?.responded || 0}/${metrics.byType?.DAY_30_RETENTION?.sent || 0}`,
+        ),
+      );
+    }
+
+    // 2. Load check-ins with filters
+    const statusVal = document.querySelector('#retention-filter-status')?.value;
+    const typeVal = document.querySelector('#retention-filter-type')?.value;
+    const categoryVal = document.querySelector(
+      '#retention-filter-category',
+    )?.value;
+
+    const query = new URLSearchParams();
+    if (statusVal) query.set('status', statusVal);
+    if (typeVal) query.set('type', typeVal);
+    if (categoryVal) query.set('feedbackCategory', categoryVal);
+
+    const listRes = await api(
+      'retention/check-ins' + (query.toString() ? '?' + query.toString() : ''),
+    );
+    const items = listRes.items || [];
+
+    tbody.replaceChildren();
+    if (!items.length) {
+      const emptyRow = document.createElement('tr');
+      const emptyCell = document.createElement('td');
+      emptyCell.colSpan = 8;
+      emptyCell.textContent =
+        'Nenhum check-in de retenção encontrado para os filtros selecionados.';
+      emptyRow.append(emptyCell);
+      tbody.append(emptyRow);
+      return;
+    }
+
+    const typeLabels = {
+      DAY_7_ONBOARDING: 'Dia 7 · Onboarding',
+      DAY_15_SATISFACTION: 'Dia 15 · Satisfação',
+      DAY_30_RETENTION: 'Dia 30 · Retenção',
+      DAY_45_PROGRESS: 'Dia 45 · Evolução',
+      DAY_60_PROGRESS: 'Dia 60 · Ajustes',
+      DAY_90_RENEWAL: 'Dia 90 · Renovação',
+    };
+
+    const categoryLabels = {
+      SATISFIED: { label: 'Satisfeito', cls: 'ok' },
+      NEEDS_SUPPORT: { label: 'Precisa Suporte', cls: 'warn' },
+      ACCESS_ISSUE: { label: 'Problema Acesso', cls: 'warn' },
+      TRAINING_QUESTION: { label: 'Dúvida Treino', cls: '' },
+      LOW_ENGAGEMENT: { label: 'Baixo Engajamento', cls: 'warn' },
+      DISSATISFIED: { label: 'Insatisfeito', cls: 'err' },
+      REFUND_REQUEST: { label: 'Reembolso', cls: 'err' },
+      CANCEL_REQUEST: { label: 'Cancelamento', cls: 'err' },
+      HUMAN_REQUEST: { label: 'Pedido Humano', cls: 'warn' },
+      UNKNOWN: { label: 'Outro', cls: '' },
+    };
+
+    for (const item of items) {
+      const row = document.createElement('tr');
+
+      // 1. Aluno / Contato
+      const studentCell = document.createElement('td');
+      const studentName = document.createElement('strong');
+      studentName.textContent = item.customer?.name || 'Aluno';
+      const studentContact = document.createElement('small');
+      studentContact.textContent =
+        [item.customer?.phoneE164, item.customer?.email]
+          .filter(Boolean)
+          .join(' · ') || 'Sem contato';
+      studentCell.append(
+        studentName,
+        document.createElement('br'),
+        studentContact,
+      );
+
+      // 2. Tipo
+      const typeCell = document.createElement('td');
+      typeCell.textContent = typeLabels[item.type] || item.type;
+
+      // 3. Status
+      const statusCell = document.createElement('td');
+      const statusBadge = document.createElement('span');
+      const isOkStatus =
+        item.status === 'SENT' ||
+        item.status === 'RESPONDED' ||
+        item.status === 'COMPLETED';
+      const isWarnStatus = item.status === 'READY';
+      const isErrStatus =
+        item.status === 'CANCELED' || item.status === 'FAILED';
+      statusBadge.className =
+        'status-badge ' +
+        (isOkStatus ? 'ok' : isWarnStatus ? 'warn' : isErrStatus ? 'err' : '');
+      statusBadge.textContent = item.status;
+      statusCell.append(statusBadge);
+
+      // 4. Agendado Para
+      const scheduledCell = document.createElement('td');
+      scheduledCell.textContent = item.scheduledFor
+        ? new Date(item.scheduledFor).toLocaleString('pt-BR')
+        : '—';
+
+      // 5. Respondido Em
+      const respondedCell = document.createElement('td');
+      respondedCell.textContent = item.respondedAt
+        ? new Date(item.respondedAt).toLocaleString('pt-BR')
+        : '—';
+
+      // 6. Feedback & Resumo
+      const feedbackCell = document.createElement('td');
+      if (item.feedbackCategory) {
+        const catConfig = categoryLabels[item.feedbackCategory] || {
+          label: item.feedbackCategory,
+          cls: '',
+        };
+        const catBadge = document.createElement('span');
+        catBadge.className = 'status-badge ' + catConfig.cls;
+        catBadge.textContent = catConfig.label;
+        feedbackCell.append(catBadge);
+        if (item.feedbackSummary) {
+          const summaryText = document.createElement('small');
+          summaryText.textContent = item.feedbackSummary;
+          feedbackCell.append(document.createElement('br'), summaryText);
+        }
+      } else {
+        feedbackCell.textContent = '—';
+      }
+
+      // 7. Notas internas
+      const notesCell = document.createElement('td');
+      notesCell.textContent = item.internalNotes || '—';
+
+      // 8. Ações
+      const actionsCell = document.createElement('td');
+      actionsCell.style.display = 'flex';
+      actionsCell.style.gap = '6px';
+      actionsCell.style.flexWrap = 'wrap';
+
+      // Assumir Atendimento (Human Takeover)
+      const takeoverBtn = document.createElement('button');
+      takeoverBtn.className = 'button button-quiet';
+      takeoverBtn.type = 'button';
+      takeoverBtn.textContent = 'Assumir';
+      takeoverBtn.title =
+        'Pausar IA e transferir conversa deste aluno para atendimento humano';
+      takeoverBtn.addEventListener('click', async () => {
+        if (
+          !window.confirm(
+            'Assumir conversa deste aluno e pausar automação do bot?',
+          )
+        )
+          return;
+        try {
+          await api(`retention/check-ins/${item.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              takeover: true,
+              internalNotes:
+                'Atendimento assumido manualmente pela equipe no painel.',
+            }),
+          });
+          if (fb) fb.textContent = 'Atendimento assumido com sucesso!';
+          await loadStudentRetention();
+        } catch (e) {
+          if (fb)
+            fb.textContent =
+              'Erro ao assumir atendimento: ' +
+              (e instanceof Error ? e.message : String(e));
+        }
+      });
+      actionsCell.append(takeoverBtn);
+
+      // Status advance actions
+      if (item.status === 'SCHEDULED') {
+        const readyBtn = document.createElement('button');
+        readyBtn.className = 'button button-quiet';
+        readyBtn.type = 'button';
+        readyBtn.textContent = 'Pronto';
+        readyBtn.title = 'Marcar como pronto para envio';
+        readyBtn.addEventListener('click', async () => {
+          try {
+            await api(`retention/check-ins/${item.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: 'READY' }),
+            });
+            await loadStudentRetention();
+          } catch (e) {
+            if (fb)
+              fb.textContent =
+                'Erro: ' + (e instanceof Error ? e.message : String(e));
+          }
+        });
+        actionsCell.append(readyBtn);
+      }
+
+      if (item.status === 'RESPONDED') {
+        const completeBtn = document.createElement('button');
+        completeBtn.className = 'button button-quiet';
+        completeBtn.type = 'button';
+        completeBtn.textContent = 'Concluir';
+        completeBtn.title = 'Marcar check-in como concluído';
+        completeBtn.addEventListener('click', async () => {
+          try {
+            await api(`retention/check-ins/${item.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: 'COMPLETED' }),
+            });
+            await loadStudentRetention();
+          } catch (e) {
+            if (fb)
+              fb.textContent =
+                'Erro: ' + (e instanceof Error ? e.message : String(e));
+          }
+        });
+        actionsCell.append(completeBtn);
+      }
+
+      row.append(
+        studentCell,
+        typeCell,
+        statusCell,
+        scheduledCell,
+        respondedCell,
+        feedbackCell,
+        notesCell,
+        actionsCell,
+      );
+      tbody.append(row);
+    }
+  } catch (err) {
+    if (fb)
+      fb.textContent =
+        'Falha ao carregar retenção: ' +
+        (err instanceof Error ? err.message : String(err));
+  }
+}
+
+document
+  .querySelector('#retention-refresh')
+  ?.addEventListener('click', () => loadStudentRetention());
+document
+  .querySelector('#retention-filter-apply')
+  ?.addEventListener('click', () => loadStudentRetention());
+document
+  .querySelector('#retention-filter-status')
+  ?.addEventListener('change', () => loadStudentRetention());
+document
+  .querySelector('#retention-filter-type')
+  ?.addEventListener('change', () => loadStudentRetention());
+document
+  .querySelector('#retention-filter-category')
+  ?.addEventListener('change', () => loadStudentRetention());
+
+void loadStudentRetention();

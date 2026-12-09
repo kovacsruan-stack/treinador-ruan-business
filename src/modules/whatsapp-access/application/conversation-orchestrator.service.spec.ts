@@ -1,5 +1,6 @@
 import { ConversationStatus } from '@prisma/client';
 import { ConversationOrchestratorService } from './conversation-orchestrator.service';
+import type { StudentRetentionService } from '../../student-retention/application/student-retention.service';
 import {
   ConversationIntent,
   ConversationMode,
@@ -293,5 +294,96 @@ describe('ConversationOrchestratorService', () => {
 
     expect(repository.takeOver.mock.calls).toHaveLength(0);
     expect(repository.resumeAutomation.mock.calls).toHaveLength(0);
+  });
+  it.each([
+    'Tenho tendinite no ombro.',
+    'Estou no pós-operatório de uma cirurgia.',
+    'Tenho hérnia de disco.',
+    'Sinto dormência na mão.',
+    'Meu médico impôs restrição médica para treinar.',
+  ])('classifies health signals as human-only: %s', (message) => {
+    const result = service.evaluateInboundMessage({
+      message,
+      context: activeContext,
+    });
+    expect(result.mode).toBe(ConversationMode.HUMAN_HANDOFF);
+    expect(result.intent).toBe(ConversationIntent.HEALTH_OR_INJURY);
+    expect(result.responseStyle).toBe('HUMAN_ONLY');
+  });
+  it('does not hand off an explicitly denied health condition', () => {
+    const result = service.evaluateInboundMessage({
+      message: 'Não tenho nenhuma dor ou lesão.',
+      context: activeContext,
+    });
+    expect(result.mode).toBe(ConversationMode.AUTOMATED);
+    expect(result.intent).toBe(ConversationIntent.GENERAL);
+  });
+
+  it('does not let a denial hide a separate positive health signal', () => {
+    const result = service.evaluateInboundMessage({
+      message: 'Não tenho tendinite, mas sinto dor no joelho.',
+      context: activeContext,
+    });
+    expect(result.mode).toBe(ConversationMode.HUMAN_HANDOFF);
+    expect(result.intent).toBe(ConversationIntent.HEALTH_OR_INJURY);
+  });
+
+  it.each([
+    'Quero conversar diretamente com o Ruan',
+    'Quero falar com o Ruan',
+    'Quero falar diretamente com uma pessoa',
+  ])('hands off human requests phrased as "%s"', (message) => {
+    const result = service.evaluateInboundMessage({
+      message,
+      context: activeContext,
+    });
+    expect(result.mode).toBe(ConversationMode.HUMAN_HANDOFF);
+    expect(result.intent).toBe(ConversationIntent.HUMAN_REQUEST);
+    expect(result.responseStyle).toBe('HUMAN_ONLY');
+  });
+
+  it('notifies studentRetention service when inbound message is processed', async () => {
+    const mockRetention = {
+      processStudentInboundFeedback: jest.fn().mockResolvedValue({
+        processed: true,
+        checkInId: 'ck-1',
+        classification: { category: 'SATISFIED', urgency: 'LOW' },
+      }),
+    };
+    const orchestratorWithRetention = new ConversationOrchestratorService(
+      repository,
+      mockRetention as unknown as StudentRetentionService,
+    );
+
+    repository.findOrCreateCustomerIdByPhone.mockResolvedValue(
+      'cust-retention',
+    );
+    repository.persistInboundMessage.mockResolvedValue({
+      duplicate: false,
+      conversationId: 'conv-retention',
+      customerId: 'cust-retention',
+      status: ConversationStatus.BOT_ACTIVE,
+      automationEnabled: true,
+      optedOutAt: null,
+    });
+
+    const result = await orchestratorWithRetention.receiveInboundMessage({
+      phoneE164: '+5511999990000',
+      providerMessageId: 'msg-retention-1',
+      body: 'Treino excelente!',
+    });
+
+    expect(result.outcome).toBe('PROCESSED');
+    const calls = mockRetention.processStudentInboundFeedback.mock
+      .calls as unknown[][];
+    expect(calls).toHaveLength(1);
+    const callArg = calls[0][0] as {
+      customerId: string;
+      messageBody: string;
+      occurredAt: Date;
+    };
+    expect(callArg.customerId).toBe('cust-retention');
+    expect(callArg.messageBody).toBe('Treino excelente!');
+    expect(callArg.occurredAt).toBeInstanceOf(Date);
   });
 });

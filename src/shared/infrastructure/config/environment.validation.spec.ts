@@ -36,9 +36,21 @@ describe('validateEnvironment', () => {
     ).toThrow(/CATALOG_ADMIN_API_KEY/);
   });
 
-  it('rejects partial Stripe credentials', () => {
+  it('allows an unused Stripe API key without a webhook secret while checkout is disabled', () => {
+    const config = {
+      STRIPE_SECRET_KEY: 'sk_test_1234567890123456',
+      CHECKOUT_ENABLED: 'false',
+      STRIPE_WEBHOOK_WORKER_ENABLED: 'false',
+    };
+    expect(validateEnvironment(config)).toBe(config);
+  });
+
+  it('requires paired Stripe credentials when checkout or webhook processing is enabled', () => {
     expect(() =>
-      validateEnvironment({ STRIPE_SECRET_KEY: 'sk_test_123456' }),
+      validateEnvironment({
+        STRIPE_SECRET_KEY: 'sk_test_1234567890123456',
+        STRIPE_WEBHOOK_WORKER_ENABLED: 'true',
+      }),
     ).toThrow(/configured together/);
     expect(() =>
       validateEnvironment({ STRIPE_WEBHOOK_SECRET: 'whsec_123456' }),
@@ -63,6 +75,63 @@ describe('validateEnvironment', () => {
     ).toThrow(/CHECKOUT_SUCCESS_URL/);
   });
 
+  it('requires HTTPS return URLs for direct Checkout Sessions even when legacy Payment Link mode is selected', () => {
+    expect(() =>
+      validateEnvironment({
+        CHECKOUT_ENABLED: 'true',
+        STRIPE_CHECKOUT_MODE: 'payment_link',
+        STRIPE_SECRET_KEY: 'sk_test_123456',
+        STRIPE_WEBHOOK_SECRET: 'whsec_123456',
+        CHECKOUT_ACCESS_TOKEN_SECRET: 's'.repeat(40),
+        WHATSAPP_PUBLIC_NUMBER: '5511999999999',
+      }),
+    ).toThrow(/CHECKOUT_SUCCESS_URL/);
+
+    const config = {
+      CHECKOUT_ENABLED: 'true',
+      STRIPE_CHECKOUT_MODE: 'payment_link',
+      STRIPE_SECRET_KEY: 'sk_test_123456',
+      STRIPE_WEBHOOK_SECRET: 'whsec_123456',
+      CHECKOUT_SUCCESS_URL: 'https://example.com/success',
+      CHECKOUT_CANCEL_URL: 'https://example.com/cancel',
+      CHECKOUT_ACCESS_TOKEN_SECRET: 's'.repeat(40),
+      WHATSAPP_PUBLIC_NUMBER: '5511999999999',
+    };
+
+    expect(validateEnvironment(config)).toBe(config);
+  });
+
+  it('accepts a generated HTTPS hosting URL for the Payment Link triage page', () => {
+    const config = {
+      CHECKOUT_ENABLED: 'true',
+      STRIPE_CHECKOUT_MODE: 'payment_link',
+      STRIPE_SECRET_KEY: 'sk_test_123456',
+      STRIPE_WEBHOOK_SECRET: 'whsec_123456',
+      CHECKOUT_SUCCESS_URL: 'https://example.com/success',
+      CHECKOUT_CANCEL_URL: 'https://example.com/cancel',
+      CHECKOUT_ACCESS_TOKEN_SECRET: 's'.repeat(40),
+      WHATSAPP_PUBLIC_NUMBER: '5511999999999',
+      CHECKOUT_PUBLIC_URL: 'https://treinador-ruan.vercel.app',
+    };
+
+    expect(validateEnvironment(config)).toBe(config);
+  });
+
+  it('rejects a non-HTTPS Payment Link triage URL', () => {
+    expect(() =>
+      validateEnvironment({
+        STRIPE_CHECKOUT_MODE: 'payment_link',
+        CHECKOUT_PUBLIC_URL: 'http://localhost:3000',
+      }),
+    ).toThrow(/CHECKOUT_PUBLIC_URL/);
+  });
+
+  it('rejects an unsupported Stripe checkout mode', () => {
+    expect(() =>
+      validateEnvironment({ STRIPE_CHECKOUT_MODE: 'hosted' }),
+    ).toThrow(/STRIPE_CHECKOUT_MODE/);
+  });
+
   it('accepts complete test-mode Stripe configuration with HTTPS return URLs', () => {
     const config = {
       CHECKOUT_ENABLED: 'true',
@@ -72,6 +141,42 @@ describe('validateEnvironment', () => {
       CHECKOUT_CANCEL_URL: 'https://example.com/cancel',
       CHECKOUT_ACCESS_TOKEN_SECRET: 's'.repeat(40),
       WHATSAPP_PUBLIC_NUMBER: '5511999999999',
+    };
+
+    expect(validateEnvironment(config)).toBe(config);
+  });
+
+  it('rejects test-mode Stripe credentials in production', () => {
+    expect(() =>
+      validateEnvironment({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgresql://app:secret@db:5432/app',
+        INTERNAL_API_KEY: 'i'.repeat(48),
+        STRIPE_SECRET_KEY: 'sk_test_123456',
+        STRIPE_WEBHOOK_SECRET: 'whsec_123456',
+      }),
+    ).toThrow(/production must use a live-mode Stripe secret key/);
+  });
+
+  it('rejects live-mode Stripe credentials outside production', () => {
+    expect(() =>
+      validateEnvironment({
+        NODE_ENV: 'development',
+        STRIPE_SECRET_KEY: 'sk_live_123456',
+        STRIPE_WEBHOOK_SECRET: 'whsec_123456',
+      }),
+    ).toThrow(
+      /non-production environments must use a test-mode Stripe secret key/,
+    );
+  });
+
+  it('accepts live-mode Stripe credentials in production', () => {
+    const config = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://app:secret@db:5432/app',
+      INTERNAL_API_KEY: 'i'.repeat(48),
+      STRIPE_SECRET_KEY: 'rk_live_123456',
+      STRIPE_WEBHOOK_SECRET: 'whsec_123456',
     };
 
     expect(validateEnvironment(config)).toBe(config);
@@ -96,6 +201,26 @@ describe('validateEnvironment', () => {
     expect(() => validateEnvironment({ CHECKOUT_ENABLED: 'yes' })).toThrow(
       /CHECKOUT_ENABLED/,
     );
+    expect(() =>
+      validateEnvironment({ WHATSAPP_INBOUND_WORKER_ENABLED: 'sometimes' }),
+    ).toThrow(/WHATSAPP_INBOUND_WORKER_ENABLED/);
+    expect(() =>
+      validateEnvironment({ WHATSAPP_OUTBOX_WORKER_ENABLED: 'sometimes' }),
+    ).toThrow(/WHATSAPP_OUTBOX_WORKER_ENABLED/);
+    expect(() =>
+      validateEnvironment({ META_LEAD_EVENTS_WORKER_ENABLED: 'sometimes' }),
+    ).toThrow(/META_LEAD_EVENTS_WORKER_ENABLED/);
+    expect(() =>
+      validateEnvironment({
+        WHATSAPP_DELIVERY_STATUS_WORKER_ENABLED: 'sometimes',
+      }),
+    ).toThrow(/WHATSAPP_DELIVERY_STATUS_WORKER_ENABLED/);
+    expect(() =>
+      validateEnvironment({ STRIPE_WEBHOOK_WORKER_ENABLED: '1' }),
+    ).toThrow(/STRIPE_WEBHOOK_WORKER_ENABLED/);
+    expect(() =>
+      validateEnvironment({ WHATSAPP_OUTBOX_WORKER_INTERVAL_MS: '1000' }),
+    ).toThrow(/WHATSAPP_OUTBOX_WORKER_INTERVAL_MS/);
     expect(() =>
       validateEnvironment({
         STRIPE_SECRET_KEY: 'not-a-stripe-key',
@@ -255,5 +380,59 @@ describe('AI provider privacy configuration', () => {
       OPENROUTER_MODEL: 'openrouter/free',
     };
     expect(validateEnvironment(config)).toBe(config);
+  });
+});
+
+describe('Evolution API configuration', () => {
+  const validEvolutionConfig = {
+    NODE_ENV: 'development',
+    WHATSAPP_PROVIDER: 'evolution',
+    EVOLUTION_API_URL: 'http://127.0.0.1:8080',
+    EVOLUTION_API_KEY: 'e'.repeat(48),
+    EVOLUTION_INSTANCE_NAME: 'Atendente',
+    EVOLUTION_WEBHOOK_SECRET: 'w'.repeat(48),
+  };
+
+  it('accepts the local Evolution API configuration', () => {
+    expect(validateEnvironment(validEvolutionConfig)).toBe(
+      validEvolutionConfig,
+    );
+  });
+
+  it('rejects incomplete Evolution credentials', () => {
+    const incomplete: Record<string, string> = {
+      ...validEvolutionConfig,
+    };
+    delete incomplete.EVOLUTION_API_KEY;
+    expect(() => validateEnvironment(incomplete)).toThrow(
+      /Evolution API requires/,
+    );
+  });
+
+  it('rejects insecure HTTP Evolution URLs in production', () => {
+    expect(() =>
+      validateEnvironment({
+        ...validEvolutionConfig,
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgresql://app:secret@db.internal:5432/treinador_ruan',
+        INTERNAL_API_KEY: 'i'.repeat(48),
+        EVOLUTION_API_URL: 'http://127.0.0.1:8080',
+      }),
+    ).toThrow(/must use HTTPS in production/);
+  });
+
+  it('rejects malformed Evolution instance names', () => {
+    expect(() =>
+      validateEnvironment({
+        ...validEvolutionConfig,
+        EVOLUTION_INSTANCE_NAME: 'Atendente / Principal',
+      }),
+    ).toThrow(/EVOLUTION_INSTANCE_NAME/);
+  });
+
+  it('rejects unknown WhatsApp providers', () => {
+    expect(() => validateEnvironment({ WHATSAPP_PROVIDER: 'unknown' })).toThrow(
+      /WHATSAPP_PROVIDER/,
+    );
   });
 });

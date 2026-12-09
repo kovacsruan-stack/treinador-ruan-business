@@ -22,7 +22,8 @@ interface ClaimedWebhook {
 export class StripeWebhookQueueWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(StripeWebhookQueueWorker.name);
   private timer: NodeJS.Timeout | null = null;
-  private running = false;
+  private activeBatch: Promise<void> | null = null;
+  private shuttingDown = false;
   private readonly enabled: boolean;
 
   constructor(
@@ -41,29 +42,39 @@ export class StripeWebhookQueueWorker implements OnModuleInit, OnModuleDestroy {
       );
       return;
     }
-    this.timer = setInterval(() => void this.processBatch(), 5000);
-    this.timer.unref();
+    this.timer = setInterval(() => void this.processBatch(), 5_000);
+    this.timer.unref?.();
     void this.processBatch();
   }
 
-  onModuleDestroy(): void {
+  async onModuleDestroy(): Promise<void> {
+    this.shuttingDown = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    await this.activeBatch;
   }
 
   async processBatch(): Promise<void> {
-    if (this.running || !this.enabled) return;
-    this.running = true;
+    if (!this.enabled || this.shuttingDown || this.activeBatch) return;
+
+    const batch = this.processBatchInternal();
+    this.activeBatch = batch;
     try {
-      for (let index = 0; index < 10; index += 1) {
+      await batch;
+    } finally {
+      if (this.activeBatch === batch) this.activeBatch = null;
+    }
+  }
+
+  private async processBatchInternal(): Promise<void> {
+    try {
+      for (let index = 0; index < 10 && !this.shuttingDown; index += 1) {
         const claimed = await this.claimNext();
         if (!claimed) break;
         await this.processClaim(claimed);
       }
     } catch (error) {
       this.logger.error('Stripe queue batch failed.', this.safeError(error));
-    } finally {
-      this.running = false;
     }
   }
 
@@ -115,7 +126,42 @@ export class StripeWebhookQueueWorker implements OnModuleInit, OnModuleDestroy {
       ) {
         throw new Error('Persisted Stripe event is incomplete.');
       }
-      await this.webhookService.processQueuedEvent(event);
+      let heartbeatInFlight: Promise<void> | undefined;
+      const heartbeatTimer = setInterval(() => {
+        if (heartbeatInFlight) return;
+        heartbeatInFlight = this.prisma.webhookEvent
+          .updateMany({
+            where: {
+              id: claim.id,
+              leaseToken: claim.lease_token,
+              status: 'PROCESSING',
+            },
+            data: { lockedAt: new Date() },
+          })
+          .then((result) => {
+            if (result.count !== 1) {
+              this.logger.warn(
+                'Stripe webhook lease heartbeat lost; eventId=' + claim.id,
+              );
+            }
+          })
+          .catch((heartbeatError: unknown) => {
+            this.logger.warn(
+              'Stripe webhook lease heartbeat failed; eventId=' + claim.id,
+              this.safeError(heartbeatError),
+            );
+          })
+          .finally(() => {
+            heartbeatInFlight = undefined;
+          });
+      }, 30_000);
+      heartbeatTimer.unref?.();
+      try {
+        await this.webhookService.processQueuedEvent(event);
+      } finally {
+        clearInterval(heartbeatTimer);
+        await heartbeatInFlight;
+      }
       await this.prisma.webhookEvent.updateMany({
         where: {
           id: claim.id,
@@ -131,7 +177,8 @@ export class StripeWebhookQueueWorker implements OnModuleInit, OnModuleDestroy {
         },
       });
     } catch (error) {
-      const terminal = claim.attempts >= 6;
+      const retryable = this.isRetryable(error);
+      const terminal = !retryable || claim.attempts >= 6;
       const delayMs = Math.min(
         15 * 60_000,
         5_000 * 2 ** Math.max(0, claim.attempts - 1),
@@ -147,7 +194,9 @@ export class StripeWebhookQueueWorker implements OnModuleInit, OnModuleDestroy {
         },
         data: {
           status: terminal ? 'DEAD' : 'RETRY',
-          nextAttemptAt: new Date(Date.now() + delayMs + jitter),
+          nextAttemptAt: terminal
+            ? new Date()
+            : new Date(Date.now() + delayMs + jitter),
           lockedAt: null,
           leaseToken: null,
           lastError: this.safeError(error),
@@ -166,11 +215,53 @@ export class StripeWebhookQueueWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private isRetryable(error: unknown): boolean {
+    if (!error || typeof error !== 'object') return false;
+
+    const candidate = error as {
+      code?: unknown;
+      errorCode?: unknown;
+      type?: unknown;
+      statusCode?: unknown;
+    };
+    const code =
+      typeof candidate.code === 'string'
+        ? candidate.code
+        : typeof candidate.errorCode === 'string'
+          ? candidate.errorCode
+          : null;
+
+    if (
+      code &&
+      ['P1001', 'P1002', 'P1008', 'P1017', 'P2024', 'P2034'].includes(code)
+    ) {
+      return true;
+    }
+
+    if (
+      candidate.type === 'StripeConnectionError' ||
+      candidate.type === 'StripeRateLimitError'
+    ) {
+      return true;
+    }
+
+    return (
+      candidate.type === 'StripeAPIError' &&
+      typeof candidate.statusCode === 'number' &&
+      candidate.statusCode >= 500
+    );
+  }
+
   private safeError(error: unknown): string {
     const message =
       error instanceof Error ? error.message : 'Unknown processing error';
     return message
       .replace(/(sk|rk|whsec)_[A-Za-z0-9_]+/g, '[REDACTED]')
+      .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [REDACTED]')
+      .replace(
+        /\b(access_token|refresh_token|client_secret|authorization)\s*[:=]\s*[^&\s]+/gi,
+        '$1=[REDACTED]',
+      )
       .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[EMAIL]')
       .replace(/\+?\d[\d ()-]{7,}\d/g, '[PHONE]')
       .slice(0, 500);

@@ -92,6 +92,7 @@ describe('WhatsAppAiService', () => {
                 createdAt: new Date('2026-11-25T12:00:00.000Z'),
                 occurredAt: new Date('2026-11-25T12:00:00.000Z'),
                 intent: 'GENERAL',
+                body: 'Como melhorar meu treino?',
               }
             : null,
         ),
@@ -168,15 +169,54 @@ describe('WhatsAppAiService', () => {
     expect(outbox.enqueue).not.toHaveBeenCalled();
   });
 
-  it('does not access the database when the API key is not configured', async () => {
+  it('persists commercial qualification when no AI provider is configured', async () => {
     config.get.mockReturnValue(undefined);
+    const fetchMock = jest.spyOn(global, 'fetch');
+    prisma.whatsAppConversation.findUnique.mockResolvedValueOnce({
+      id: 'conversation-1',
+      status: 'BOT_ACTIVE',
+      automationEnabled: true,
+      lastQuestionKey: null,
+      qualificationData: null,
+      customer: {
+        id: 'customer-1',
+        name: 'Marina',
+        phoneE164: '+5511999999999',
+        whatsappMarketingOptOutAt: null,
+      },
+      messages: [
+        {
+          direction: 'INBOUND',
+          body: 'Quero emagrecer, funcional, iniciante, 3 vezes por semana, à noite, tenho pouco tempo.',
+          occurredAt: new Date(),
+          intent: 'GENERAL',
+        },
+      ],
+    });
+
     await expect(
       service.answerInbound({
         conversationId: 'conversation-1',
-        inboundMessageId: 'wamid.1',
+        inboundMessageId: 'wamid.no-provider',
       }),
     ).resolves.toEqual({ queued: false });
-    expect(prisma.whatsAppConversation.findUnique).not.toHaveBeenCalled();
+
+    expect(prisma.whatsAppConversation.update).toHaveBeenCalledWith({
+      where: { id: 'conversation-1' },
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      data: expect.objectContaining({
+        qualificationStage: 'READY',
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        qualificationData: expect.objectContaining({
+          goal: 'WEIGHT_LOSS',
+          modality: 'FUNCTIONAL',
+          frequency: '3x_WEEK',
+        }),
+      }),
+    });
+    expect(prisma.lead.create).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(outbox.enqueue).not.toHaveBeenCalled();
   });
 
   it('does not answer conversations paused for human takeover or opt-out', async () => {
@@ -441,6 +481,7 @@ describe('WhatsAppAiService', () => {
       'knowledge_read_published',
       'customer_read_order_summary',
       'customer_read_access_status',
+      'student_read_checkin_history',
     ]);
     const followUpRequest = fetchMock.mock.calls[1][1] as RequestInit;
     if (typeof followUpRequest.body !== 'string')
@@ -484,6 +525,45 @@ describe('WhatsAppAiService', () => {
     expect(prisma.lead.findFirst).not.toHaveBeenCalled();
     expect(prisma.lead.create).not.toHaveBeenCalled();
   });
+  it('sends only allowlisted commercial fields after a human health handoff', async () => {
+    persistedQualificationData = {
+      goal: 'WEIGHT_LOSS',
+      modality: 'FUNCTIONAL',
+      obstacle: 'HEALTH_REVIEW_REQUIRED',
+      clinicalNotes: 'Relatou tendinite no ombro durante atendimento humano.',
+    };
+    prisma.whatsAppConversationMessage.findFirst.mockResolvedValueOnce({
+      createdAt: new Date(),
+      occurredAt: new Date(),
+      intent: 'BILLING_OR_ACCESS',
+      body: 'Preciso de ajuda com meu acesso.',
+    });
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          output: [
+            { content: [{ type: 'output_text', text: 'Vou verificar.' }] },
+          ],
+        }),
+    } as Response);
+
+    await service.answerInbound({
+      conversationId: 'conversation-1',
+      inboundMessageId: 'wamid.sanitized-after-handoff',
+    });
+
+    const request = fetchMock.mock.calls[0][1] as RequestInit;
+    if (typeof request.body !== 'string')
+      throw new Error('Expected a JSON request body.');
+    const body = JSON.parse(request.body) as { instructions: string };
+    expect(body.instructions).toContain('WEIGHT_LOSS');
+    expect(body.instructions).toContain('FUNCTIONAL');
+    expect(body.instructions).not.toContain('HEALTH_REVIEW_REQUIRED');
+    expect(body.instructions).not.toContain('clinicalNotes');
+    expect(body.instructions).not.toContain('tendinite');
+  });
+
   it('does not expose customer order or access tools to the commercial agent', async () => {
     jest.spyOn(global, 'fetch').mockResolvedValue({
       ok: true,
@@ -521,7 +601,28 @@ describe('WhatsAppAiService', () => {
     expect(outbox.enqueue).not.toHaveBeenCalled();
   });
 
-  it('forces human handoff when commercial qualification detects an unclassified health signal', async () => {
+  it('blocks AI when a human-request message also contains a health signal', async () => {
+    prisma.whatsAppConversationMessage.findFirst.mockResolvedValueOnce({
+      createdAt: new Date('2026-11-25T12:00:00.000Z'),
+      occurredAt: new Date('2026-11-25T12:00:00.000Z'),
+      intent: 'HUMAN_REQUEST',
+      body: 'Quero falar com o Ruan, também estou com dor no joelho.',
+    });
+    const fetchMock = jest.spyOn(global, 'fetch');
+
+    await expect(
+      service.answerInbound({
+        conversationId: 'conversation-1',
+        inboundMessageId: 'wamid.human-and-health',
+      }),
+    ).resolves.toEqual({ queued: false });
+
+    expect(prisma.whatsAppConversation.findUnique).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('filters health content from historical messages even when their intent was classified differently', async () => {
     prisma.whatsAppConversation.findUnique.mockResolvedValueOnce({
       id: 'conversation-1',
       status: 'BOT_ACTIVE',
@@ -537,7 +638,66 @@ describe('WhatsAppAiService', () => {
       messages: [
         {
           direction: 'INBOUND',
-          body: 'Quero emagrecer, mas estou com dor no joelho.',
+          body: 'Quero falar com o Ruan porque sinto dor no joelho.',
+          occurredAt: new Date('2026-11-25T11:00:00.000Z'),
+          intent: 'HUMAN_REQUEST',
+        },
+        {
+          direction: 'INBOUND',
+          body: 'Quero saber os horários disponíveis.',
+          occurredAt: new Date('2026-11-25T12:00:00.000Z'),
+          intent: 'GENERAL',
+        },
+      ],
+    });
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          output: [
+            { content: [{ type: 'output_text', text: 'Posso ajudar.' }] },
+          ],
+        }),
+    } as Response);
+
+    await service.answerInbound({
+      conversationId: 'conversation-1',
+      inboundMessageId: 'wamid.current-commercial',
+    });
+
+    const request = fetchMock.mock.calls[0][1] as RequestInit;
+    if (typeof request.body !== 'string')
+      throw new Error('Expected a JSON request body.');
+    const body = JSON.parse(request.body) as {
+      input: Array<{ content: string }>;
+    };
+    expect(JSON.stringify(body.input)).not.toContain('dor no joelho');
+    expect(JSON.stringify(body.input)).toContain('horários disponíveis');
+  });
+
+  it('forces human handoff when commercial qualification detects an unclassified health signal', async () => {
+    prisma.whatsAppConversationMessage.findFirst.mockResolvedValueOnce({
+      createdAt: new Date('2026-11-25T12:00:00.000Z'),
+      occurredAt: new Date('2026-11-25T12:00:00.000Z'),
+      intent: 'GENERAL',
+      body: 'Quero emagrecer, mas estou com tendinite no ombro.',
+    });
+    prisma.whatsAppConversation.findUnique.mockResolvedValueOnce({
+      id: 'conversation-1',
+      status: 'BOT_ACTIVE',
+      automationEnabled: true,
+      lastQuestionKey: null,
+      qualificationData: null,
+      customer: {
+        id: 'customer-1',
+        name: 'Marina',
+        phoneE164: '+5511999999999',
+        whatsappMarketingOptOutAt: null,
+      },
+      messages: [
+        {
+          direction: 'INBOUND',
+          body: 'Quero emagrecer, mas estou com tendinite no ombro.',
           occurredAt: new Date(),
           intent: 'GENERAL',
         },

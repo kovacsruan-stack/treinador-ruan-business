@@ -109,8 +109,33 @@ export class LeadService {
   private validate(
     input: CaptureLeadInput,
   ): Omit<CaptureLeadInput, 'marketingConsent'> {
-    if (!input || typeof input !== 'object')
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
       throw new BadRequestException('Dados do contato inválidos.');
+    }
+    const allowedFields = new Set<keyof CaptureLeadInput>([
+      'submissionKey',
+      'name',
+      'email',
+      'phoneE164',
+      'utmSource',
+      'campaign',
+      'medium',
+      'content',
+      'term',
+      'landingPath',
+      'fbclid',
+      'marketingConsent',
+      'contactChannel',
+    ]);
+    if (
+      Object.keys(input).some(
+        (key) => !allowedFields.has(key as keyof CaptureLeadInput),
+      )
+    ) {
+      throw new BadRequestException(
+        'A solicitação contém campos não permitidos.',
+      );
+    }
     const submissionKey = this.clean(input.submissionKey, 36);
     const name = this.clean(input.name, 160);
     const email = this.clean(input.email, 254).toLowerCase() || undefined;

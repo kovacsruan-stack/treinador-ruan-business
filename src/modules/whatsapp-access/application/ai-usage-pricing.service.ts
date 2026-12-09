@@ -16,7 +16,14 @@ export class AiUsagePricingService {
       | 'outputTokens'
     >,
   ): string | null {
-    if (result.inputTokens <= 0 && result.outputTokens <= 0) return null;
+    const inputTokens = this.normalizeTokenCount(result.inputTokens);
+    const outputTokens = this.normalizeTokenCount(result.outputTokens);
+    const cachedInputTokens = Math.min(
+      this.normalizeTokenCount(result.cachedInputTokens),
+      inputTokens,
+    );
+
+    if (inputTokens === 0 && outputTokens === 0) return null;
 
     const provider = result.provider.toUpperCase();
     const model = result.model
@@ -37,19 +44,20 @@ export class AiUsagePricingService {
 
     if (inputRate === null || outputRate === null) return null;
 
-    const cachedTokens = Math.min(
-      Math.max(0, result.cachedInputTokens),
-      Math.max(0, result.inputTokens),
-    );
-    const uncachedTokens = Math.max(0, result.inputTokens - cachedTokens);
+    const uncachedTokens = inputTokens - cachedInputTokens;
     const cachedRate = cachedInputRate ?? inputRate;
     const amount =
       (uncachedTokens * inputRate +
-        cachedTokens * cachedRate +
-        result.outputTokens * outputRate) /
+        cachedInputTokens * cachedRate +
+        outputTokens * outputRate) /
       1_000_000;
 
-    return Number.isFinite(amount) ? amount.toFixed(8) : null;
+    return Number.isFinite(amount) && amount >= 0 ? amount.toFixed(8) : null;
+  }
+
+  private normalizeTokenCount(value: number): number {
+    if (!Number.isFinite(value) || value <= 0) return 0;
+    return Math.min(Number.MAX_SAFE_INTEGER, Math.floor(value));
   }
 
   private readRate(key: string): number | null {

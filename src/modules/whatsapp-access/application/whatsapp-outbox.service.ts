@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
@@ -10,6 +11,8 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma, WhatsAppOutboxStatus } from '@prisma/client';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import { MetaWhatsAppDeliveryStatusService } from './meta-whatsapp-delivery-status.service';
+import { isWithinWhatsAppCustomerServiceWindow } from '../domain/whatsapp-customer-service-window.policy';
+import { calculateWhatsAppRetryDelayMs } from '../domain/retry-backoff.policy';
 
 class PermanentDeliveryError extends Error {
   constructor(message: string) {
@@ -23,6 +26,9 @@ interface ClaimedOutboxMessage {
   conversationId: string;
   recipientE164: string;
   body: string;
+  messageType: string;
+  mediaUrl: string | null;
+  mediaFilename: string | null;
   attempts: number;
   origin: string;
   providerMessageId: string | null;
@@ -32,6 +38,16 @@ interface ClaimedOutboxMessage {
 interface MetaSendResponse {
   messages?: Array<{ id?: string }>;
   error?: { message?: string };
+}
+
+interface EvolutionSendResponse {
+  key?: { id?: string };
+  message?: { key?: { id?: string } };
+  messageRaw?: { key?: { id?: string } };
+  data?: { key?: { id?: string } };
+  messages?: Array<{ id?: string }>;
+  error?: { message?: string | string[] };
+  response?: { message?: string | string[] };
 }
 
 @Injectable()
@@ -50,6 +66,7 @@ export class WhatsAppOutboxService {
     conversationId: string;
     idempotencyKey: string;
     body: string;
+    document?: { url: string; filename: string };
     origin?: 'AI' | 'HUMAN';
   }): Promise<{ id: string; status: WhatsAppOutboxStatus }> {
     const body = input.body.trim();
@@ -60,9 +77,30 @@ export class WhatsAppOutboxService {
       input.idempotencyKey.trim().length === 0 ||
       input.idempotencyKey.length > 180
     )
-      throw new TypeError('Dados de envio invÃ¡lidos.');
-    if (!body || body.length > 4096)
-      throw new TypeError('A mensagem deve conter entre 1 e 4096 caracteres.');
+      throw new TypeError('Dados de envio invÃƒÂ¡lidos.');
+    if ((!body && !input.document) || body.length > 4096)
+      throw new TypeError('Mensagem deve conter texto ou documento vÃ¡lido.');
+    if (input.document) {
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(input.document.url);
+      } catch {
+        throw new TypeError('URL do documento invÃ¡lida.');
+      }
+      if (
+        parsedUrl.protocol !== 'https:' ||
+        parsedUrl.username ||
+        parsedUrl.password ||
+        !input.document.filename.trim() ||
+        input.document.filename.length > 255 ||
+        input.document.filename.includes('/') ||
+        input.document.filename.includes('\\') ||
+        /[\r\n]/.test(input.document.filename)
+      )
+        throw new TypeError(
+          'Documento deve usar URL HTTPS e nome de arquivo seguro.',
+        );
+    }
 
     const conversation = await this.prisma.whatsAppConversation.findUnique({
       where: { id: input.conversationId },
@@ -71,25 +109,30 @@ export class WhatsAppOutboxService {
         status: true,
         lastInboundAt: true,
         customer: {
-          select: { phoneE164: true, whatsappMarketingOptOutAt: true },
+          select: {
+            phoneE164: true,
+            whatsappOptInAt: true,
+            whatsappMarketingOptOutAt: true,
+          },
         },
       },
     });
-    if (!conversation) throw new TypeError('Conversa nÃ£o encontrada.');
+    if (!conversation) throw new TypeError('Conversa nÃƒÂ£o encontrada.');
     const origin = input.origin ?? 'AI';
     const expectedStatus = origin === 'HUMAN' ? 'HUMAN_ACTIVE' : 'BOT_ACTIVE';
     if (
       conversation.status !== expectedStatus ||
+      !conversation.customer.whatsappOptInAt ||
       conversation.customer.whatsappMarketingOptOutAt
     )
       throw new TypeError(
         origin === 'HUMAN'
-          ? 'A conversa nÃ£o estÃ¡ sob atendimento humano ou possui opt-out.'
-          : 'A conversa nÃ£o permite envio automÃ¡tico.',
+          ? 'A conversa nÃƒÂ£o estÃƒÂ¡ sob atendimento humano ou possui opt-out.'
+          : 'A conversa nÃƒÂ£o permite envio automÃƒÂ¡tico.',
       );
-    const withinWindow =
-      conversation.lastInboundAt !== null &&
-      Date.now() - conversation.lastInboundAt.getTime() <= 24 * 60 * 60 * 1000;
+    const withinWindow = isWithinWhatsAppCustomerServiceWindow(
+      conversation.lastInboundAt,
+    );
     if (!withinWindow)
       throw new TypeError(
         'Fora da janela de atendimento de 24 horas: use um template aprovado pela Meta.',
@@ -100,13 +143,19 @@ export class WhatsAppOutboxService {
       idempotencyKey: string;
       recipientE164: string;
       body: string;
+      messageType: string;
+      mediaUrl: string | null;
+      mediaFilename: string | null;
       origin: string;
       status: WhatsAppOutboxStatus;
     } = {
       conversationId: conversation.id,
       idempotencyKey: input.idempotencyKey,
       recipientE164: conversation.customer.phoneE164,
-      body,
+      body: body || input.document?.filename || 'Documento',
+      messageType: input.document ? 'document' : 'text',
+      mediaUrl: input.document?.url ?? null,
+      mediaFilename: input.document?.filename ?? null,
       origin,
       status: WhatsAppOutboxStatus.PENDING,
     };
@@ -123,6 +172,9 @@ export class WhatsAppOutboxService {
                 conversationId: true,
                 recipientE164: true,
                 body: true,
+                messageType: true,
+                mediaUrl: true,
+                mediaFilename: true,
                 origin: true,
               },
             });
@@ -140,6 +192,9 @@ export class WhatsAppOutboxService {
                 conversationId: true,
                 recipientE164: true,
                 body: true,
+                messageType: true,
+                mediaUrl: true,
+                mediaFilename: true,
                 origin: true,
               },
             });
@@ -175,6 +230,9 @@ export class WhatsAppOutboxService {
               conversationId: true,
               recipientE164: true,
               body: true,
+              messageType: true,
+              mediaUrl: true,
+              mediaFilename: true,
               origin: true,
             },
           });
@@ -197,6 +255,9 @@ export class WhatsAppOutboxService {
         conversationId: true,
         recipientE164: true,
         body: true,
+        messageType: true,
+        mediaUrl: true,
+        mediaFilename: true,
         origin: true,
       },
     });
@@ -209,12 +270,18 @@ export class WhatsAppOutboxService {
       conversationId: string;
       recipientE164: string;
       body: string;
+      messageType: string;
+      mediaUrl: string | null;
+      mediaFilename: string | null;
       origin: string;
     },
     expected: {
       conversationId: string;
       recipientE164: string;
       body: string;
+      messageType: string;
+      mediaUrl: string | null;
+      mediaFilename: string | null;
       origin: string;
     },
   ): void {
@@ -222,6 +289,9 @@ export class WhatsAppOutboxService {
       existing.conversationId !== expected.conversationId ||
       existing.recipientE164 !== expected.recipientE164 ||
       existing.body !== expected.body ||
+      existing.messageType !== expected.messageType ||
+      existing.mediaUrl !== expected.mediaUrl ||
+      existing.mediaFilename !== expected.mediaFilename ||
       existing.origin !== expected.origin
     ) {
       throw new ConflictException(
@@ -245,11 +315,13 @@ export class WhatsAppOutboxService {
       ? Math.trunc(batchSize)
       : 20;
     const limit = Math.min(Math.max(requestedBatchSize, 1), 50);
-    // Recupera leases abandonadas apÃ³s queda do worker.
+    // Recupera leases abandonadas apÃƒÂ³s queda do worker.
     await this.prisma.whatsAppOutbox.updateMany({
       where: {
         status: WhatsAppOutboxStatus.PROCESSING,
         lockedAt: { lt: new Date(Date.now() - 5 * 60 * 1000) },
+        // Never blindly retry a request whose Meta acceptance is unknown.
+        providerMessageId: { not: null },
       },
       data: {
         status: WhatsAppOutboxStatus.PENDING,
@@ -288,6 +360,9 @@ export class WhatsAppOutboxService {
           conversationId: true,
           recipientE164: true,
           body: true,
+          messageType: true,
+          mediaUrl: true,
+          mediaFilename: true,
           attempts: true,
           origin: true,
           providerMessageId: true,
@@ -316,29 +391,34 @@ export class WhatsAppOutboxService {
           select: {
             status: true,
             lastInboundAt: true,
-            customer: { select: { whatsappMarketingOptOutAt: true } },
+            customer: {
+              select: {
+                whatsappOptInAt: true,
+                whatsappMarketingOptOutAt: true,
+              },
+            },
           },
         });
-        const windowStillOpen =
-          conversation?.lastInboundAt !== null &&
-          conversation?.lastInboundAt !== undefined &&
-          Date.now() - conversation.lastInboundAt.getTime() <=
-            24 * 60 * 60 * 1000;
+        const windowStillOpen = isWithinWhatsAppCustomerServiceWindow(
+          conversation?.lastInboundAt,
+        );
         if (
           !conversation ||
           conversation.status !==
             (message.origin === 'HUMAN' ? 'HUMAN_ACTIVE' : 'BOT_ACTIVE') ||
+          !conversation.customer.whatsappOptInAt ||
           conversation.customer.whatsappMarketingOptOutAt ||
           !windowStillOpen
         ) {
           throw new PermanentDeliveryError(
-            'Envio cancelado: conversa pausada, opt-out ou janela de atendimento encerrada.',
+            'Envio cancelado: consentimento ausente, conversa pausada, opt-out ou janela de atendimento encerrada.',
           );
         }
         // Persist the provider ID before local conversation finalization. If the
         // following transaction fails, a retry can reconcile without resending.
         const providerMessageId =
-          message.providerMessageId ?? (await this.sendToMeta(message));
+          message.providerMessageId ??
+          (await this.sendThroughConfiguredProvider(message));
         if (!message.providerMessageId) {
           const persisted = await this.prisma.whatsAppOutbox.updateMany({
             where: {
@@ -426,7 +506,7 @@ export class WhatsAppOutboxService {
                 : WhatsAppOutboxStatus.PENDING,
             nextAttemptAt: new Date(
               Date.now() +
-                Math.min(60_000 * 2 ** (message.attempts - 1), 3_600_000),
+                calculateWhatsAppRetryDelayMs(message.attempts, message.id),
             ),
             lockedAt: null,
             leaseToken: null,
@@ -453,6 +533,300 @@ export class WhatsAppOutboxService {
     return { claimed: claimed.length, sent, retrying, failed, dead };
   }
 
+  async listAmbiguousDeliveries(staleAfterMs = 5 * 60 * 1000): Promise<
+    Array<{
+      id: string;
+      conversationId: string;
+      idempotencyKey: string;
+      origin: string;
+      attempts: number;
+      lockedAt: Date | null;
+      lastError: string | null;
+      createdAt: Date;
+      updatedAt: Date;
+    }>
+  > {
+    const safeWindow =
+      Number.isFinite(staleAfterMs) && staleAfterMs >= 1_000
+        ? Math.trunc(staleAfterMs)
+        : 5 * 60 * 1000;
+    const cutoff = new Date(Date.now() - safeWindow);
+    return this.prisma.whatsAppOutbox.findMany({
+      where: {
+        status: WhatsAppOutboxStatus.PROCESSING,
+        lockedAt: { lt: cutoff },
+        providerMessageId: null,
+      },
+      orderBy: { lockedAt: 'asc' },
+      take: 100,
+      select: {
+        id: true,
+        conversationId: true,
+        idempotencyKey: true,
+        origin: true,
+        attempts: true,
+        lockedAt: true,
+        lastError: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  async reconcileAmbiguousDelivery(input: {
+    outboxId: string;
+    resolution: 'CONFIRMED_SENT' | 'RETRY' | 'CANCEL';
+    providerMessageId?: string;
+    reason?: string;
+    actorId?: string;
+    staleAfterMs?: number;
+  }): Promise<{
+    id: string;
+    status: WhatsAppOutboxStatus;
+    resolution: 'CONFIRMED_SENT' | 'RETRY' | 'CANCEL';
+    providerMessageId: string | null;
+  }> {
+    if (!input?.outboxId || typeof input.outboxId !== 'string') {
+      throw new BadRequestException('Identificador da outbox invÃ¡lido.');
+    }
+    if (!['CONFIRMED_SENT', 'RETRY', 'CANCEL'].includes(input.resolution)) {
+      throw new BadRequestException(
+        'ResoluÃ§Ã£o de reconciliaÃ§Ã£o invÃ¡lida. Use CONFIRMED_SENT, RETRY ou CANCEL.',
+      );
+    }
+
+    const providerMessageId = input.providerMessageId?.trim() ?? null;
+    if (input.resolution === 'CONFIRMED_SENT') {
+      if (
+        !providerMessageId ||
+        providerMessageId.length > 180 ||
+        !/^wamid\.[A-Za-z0-9._=-]+$/.test(providerMessageId)
+      ) {
+        throw new BadRequestException(
+          'providerMessageId vÃ¡lido (formato wamid.*) Ã© obrigatÃ³rio para confirmar entrega.',
+        );
+      }
+    }
+
+    const reason = input.reason?.trim() ?? '';
+    if (
+      (input.resolution === 'RETRY' || input.resolution === 'CANCEL') &&
+      (reason.length < 5 || reason.length > 300)
+    ) {
+      throw new BadRequestException(
+        'Motivo de reconciliaÃ§Ã£o obrigatÃ³rio (5 a 300 caracteres) antes de reenviar ou cancelar entrega ambÃ­gua.',
+      );
+    }
+
+    const staleWindow =
+      Number.isFinite(input.staleAfterMs) && (input.staleAfterMs ?? 0) >= 1_000
+        ? Math.trunc(input.staleAfterMs!)
+        : 5 * 60 * 1000;
+    const staleCutoff = new Date(Date.now() - staleWindow);
+    const actorId = input.actorId?.trim() || 'local-admin';
+
+    const result = await this.prisma.$transaction(
+      async (tx) => {
+        const current = await tx.whatsAppOutbox.findUnique({
+          where: { id: input.outboxId },
+          select: {
+            id: true,
+            conversationId: true,
+            body: true,
+            messageType: true,
+            mediaUrl: true,
+            mediaFilename: true,
+            status: true,
+            lockedAt: true,
+            providerMessageId: true,
+            attempts: true,
+          },
+        });
+        if (!current) {
+          throw new BadRequestException(
+            'Mensagem da outbox nÃ£o encontrada para reconciliaÃ§Ã£o.',
+          );
+        }
+        if (
+          current.status !== WhatsAppOutboxStatus.PROCESSING ||
+          current.providerMessageId !== null ||
+          (current.lockedAt !== null && current.lockedAt >= staleCutoff)
+        ) {
+          throw new ConflictException(
+            'Apenas entregas em estado ambÃ­guo (PROCESSING com lease expirado e sem providerMessageId) podem ser reconciliadas.',
+          );
+        }
+
+        if (input.resolution === 'CONFIRMED_SENT') {
+          const updated = await tx.whatsAppOutbox.updateMany({
+            where: {
+              id: current.id,
+              status: WhatsAppOutboxStatus.PROCESSING,
+              providerMessageId: null,
+            },
+            data: {
+              status: WhatsAppOutboxStatus.SENT,
+              providerMessageId,
+              sentAt: new Date(),
+              lockedAt: null,
+              leaseToken: null,
+              lastError: null,
+            },
+          });
+          if (updated.count !== 1) {
+            throw new ConflictException(
+              'O estado da mensagem mudou durante a reconciliaÃ§Ã£o.',
+            );
+          }
+
+          const existingMsg = await tx.whatsAppConversationMessage.findUnique({
+            where: { providerMessageId: providerMessageId! },
+            select: { id: true },
+          });
+          if (!existingMsg) {
+            await tx.whatsAppConversationMessage.create({
+              data: {
+                conversationId: current.conversationId,
+                providerMessageId: providerMessageId!,
+                direction: 'OUTBOUND',
+                status: 'SENT',
+                body: current.body,
+                occurredAt: new Date(),
+                metadata: { outboxId: current.id, reconciledAmbiguous: true },
+              },
+            });
+          }
+
+          await tx.whatsAppConversation.update({
+            where: { id: current.conversationId },
+            data: { lastOutboundAt: new Date(), lastMessageAt: new Date() },
+          });
+
+          await tx.auditLog.create({
+            data: {
+              actorType: 'STAFF',
+              actorId,
+              action: 'WHATSAPP_OUTBOX_AMBIGUOUS_RECONCILED_SENT',
+              entityType: 'WhatsAppOutbox',
+              entityId: current.id,
+              metadata: {
+                conversationId: current.conversationId,
+                providerMessageId,
+                previousAttempts: current.attempts,
+                reason: reason || 'provider_delivery_confirmed',
+              },
+            },
+          });
+
+          return {
+            id: current.id,
+            status: WhatsAppOutboxStatus.SENT,
+            resolution: input.resolution,
+            providerMessageId,
+          };
+        }
+
+        if (input.resolution === 'RETRY') {
+          const updated = await tx.whatsAppOutbox.updateMany({
+            where: {
+              id: current.id,
+              status: WhatsAppOutboxStatus.PROCESSING,
+              providerMessageId: null,
+            },
+            data: {
+              status: WhatsAppOutboxStatus.PENDING,
+              lockedAt: null,
+              leaseToken: null,
+              nextAttemptAt: new Date(),
+              lastError: ('Reconciliado para reenvio: ' + reason).slice(0, 500),
+            },
+          });
+          if (updated.count !== 1) {
+            throw new ConflictException(
+              'O estado da mensagem mudou durante a reconciliaÃ§Ã£o.',
+            );
+          }
+
+          await tx.auditLog.create({
+            data: {
+              actorType: 'STAFF',
+              actorId,
+              action: 'WHATSAPP_OUTBOX_AMBIGUOUS_RECONCILED_RETRY',
+              entityType: 'WhatsAppOutbox',
+              entityId: current.id,
+              metadata: {
+                conversationId: current.conversationId,
+                previousAttempts: current.attempts,
+                reason,
+              },
+            },
+          });
+
+          return {
+            id: current.id,
+            status: WhatsAppOutboxStatus.PENDING,
+            resolution: input.resolution,
+            providerMessageId: null,
+          };
+        }
+
+        const updated = await tx.whatsAppOutbox.updateMany({
+          where: {
+            id: current.id,
+            status: WhatsAppOutboxStatus.PROCESSING,
+            providerMessageId: null,
+          },
+          data: {
+            status: WhatsAppOutboxStatus.FAILED,
+            lockedAt: null,
+            leaseToken: null,
+            lastError: (
+              'Cancelado na reconciliaÃ§Ã£o de entrega ambÃ­gua: ' + reason
+            ).slice(0, 500),
+          },
+        });
+        if (updated.count !== 1) {
+          throw new ConflictException(
+            'O estado da mensagem mudou durante a reconciliaÃ§Ã£o.',
+          );
+        }
+
+        await tx.auditLog.create({
+          data: {
+            actorType: 'STAFF',
+            actorId,
+            action: 'WHATSAPP_OUTBOX_AMBIGUOUS_RECONCILED_CANCELED',
+            entityType: 'WhatsAppOutbox',
+            entityId: current.id,
+            metadata: {
+              conversationId: current.conversationId,
+              previousAttempts: current.attempts,
+              reason,
+            },
+          },
+        });
+
+        return {
+          id: current.id,
+          status: WhatsAppOutboxStatus.FAILED,
+          resolution: input.resolution,
+          providerMessageId: null,
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+
+    if (input.resolution === 'CONFIRMED_SENT') {
+      await this.deliveryStatuses?.processPending().catch(() => {
+        this.logger.warn(
+          'Falha ao reconciliar callbacks Meta pendentes apÃ³s confirmaÃ§Ã£o.',
+        );
+      });
+    }
+
+    return result;
+  }
+
   private async assertLease(message: ClaimedOutboxMessage): Promise<void> {
     const renewed = await this.prisma.whatsAppOutbox.updateMany({
       where: {
@@ -464,6 +838,136 @@ export class WhatsAppOutboxService {
     });
     if (renewed.count !== 1)
       throw new Error('Lease do Outbox nao pertence mais a este worker.');
+  }
+
+  private async sendThroughConfiguredProvider(
+    message: ClaimedOutboxMessage,
+  ): Promise<string> {
+    const provider = (
+      this.config.get<string>('WHATSAPP_PROVIDER') ?? 'meta'
+    ).toLowerCase();
+
+    if (provider === 'evolution') return this.sendToEvolution(message);
+    if (provider === 'meta') return this.sendToMeta(message);
+
+    throw new ServiceUnavailableException(
+      'Provedor de WhatsApp não suportado.',
+    );
+  }
+
+  private async sendToEvolution(
+    message: ClaimedOutboxMessage,
+  ): Promise<string> {
+    const baseUrl = this.config.get<string>('EVOLUTION_API_URL')?.trim();
+    const apiKey = this.config.get<string>('EVOLUTION_API_KEY');
+    const instance = this.config.get<string>('EVOLUTION_INSTANCE_NAME')?.trim();
+
+    if (!baseUrl || !apiKey || apiKey.length < 32 || !instance) {
+      throw new ServiceUnavailableException(
+        'Configuração da Evolution API incompleta.',
+      );
+    }
+
+    let parsedBaseUrl: URL;
+    try {
+      parsedBaseUrl = new URL(baseUrl);
+    } catch {
+      throw new ServiceUnavailableException('URL da Evolution API inválida.');
+    }
+    if (
+      !['http:', 'https:'].includes(parsedBaseUrl.protocol) ||
+      parsedBaseUrl.username ||
+      parsedBaseUrl.password ||
+      parsedBaseUrl.search ||
+      parsedBaseUrl.hash
+    ) {
+      throw new ServiceUnavailableException(
+        'URL da Evolution API deve ser HTTP(S), sem credenciais ou parâmetros.',
+      );
+    }
+
+    const isProduction = this.config.get<string>('NODE_ENV') === 'production';
+    if (isProduction && parsedBaseUrl.protocol !== 'https:') {
+      throw new ServiceUnavailableException(
+        'Evolution API deve usar HTTPS em produção.',
+      );
+    }
+
+    const isDocument = message.messageType === 'document';
+    const endpoint = isDocument ? 'sendMedia' : 'sendText';
+    const url = new URL(
+      '/message/' + endpoint + '/' + encodeURIComponent(instance),
+      parsedBaseUrl,
+    );
+    const number = message.recipientE164.replace(/\D/g, '');
+    if (!/^\d{8,15}$/.test(number)) {
+      throw new PermanentDeliveryError(
+        'Número de destino inválido para Evolution API.',
+      );
+    }
+
+    const body = isDocument
+      ? {
+          number,
+          mediatype: 'document',
+          mimetype: message.mediaFilename?.toLowerCase().endsWith('.pdf')
+            ? 'application/pdf'
+            : 'application/octet-stream',
+          media: message.mediaUrl,
+          fileName: message.mediaFilename,
+          caption: message.body,
+        }
+      : {
+          number,
+          text: message.body,
+          delay: 0,
+          linkPreview: false,
+        };
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        apikey: apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
+    });
+
+    const payload = (await response
+      .json()
+      .catch(() => null)) as EvolutionSendResponse | null;
+    const providerMessageId =
+      payload?.key?.id ??
+      payload?.message?.key?.id ??
+      payload?.data?.key?.id ??
+      payload?.messageRaw?.key?.id ??
+      payload?.messages?.[0]?.id;
+
+    if (!response.ok || !providerMessageId) {
+      const rawMessage =
+        payload?.response?.message ??
+        payload?.error?.message ??
+        payload?.message;
+      const providerError = Array.isArray(rawMessage)
+        ? rawMessage.filter((item) => typeof item === 'string').join('; ')
+        : typeof rawMessage === 'string'
+          ? rawMessage
+          : 'resposta inválida';
+      const errorMessage =
+        'Evolution API HTTP ' + response.status + ': ' + providerError;
+
+      if (
+        response.status >= 400 &&
+        response.status < 500 &&
+        ![408, 425, 429].includes(response.status)
+      ) {
+        throw new PermanentDeliveryError(errorMessage);
+      }
+      throw new Error(errorMessage);
+    }
+
+    return providerMessageId;
   }
 
   private async sendToMeta(message: ClaimedOutboxMessage): Promise<string> {
@@ -480,7 +984,7 @@ export class WhatsAppOutboxService {
       !/^\d{5,30}$/.test(phoneNumberId)
     ) {
       throw new ServiceUnavailableException(
-        'Credenciais de envio da Meta nÃ£o configuradas corretamente.',
+        'Credenciais de envio da Meta nÃƒÂ£o configuradas corretamente.',
       );
     }
     const response = await fetch(
@@ -499,8 +1003,16 @@ export class WhatsAppOutboxService {
           messaging_product: 'whatsapp',
           recipient_type: 'individual',
           to: message.recipientE164.replace('+', ''),
-          type: 'text',
-          text: { preview_url: false, body: message.body },
+          type: message.messageType === 'document' ? 'document' : 'text',
+          ...(message.messageType === 'document'
+            ? {
+                document: {
+                  link: message.mediaUrl,
+                  filename: message.mediaFilename,
+                  caption: message.body,
+                },
+              }
+            : { text: { preview_url: false, body: message.body } }),
         }),
         signal: AbortSignal.timeout(15_000),
       },
@@ -514,7 +1026,7 @@ export class WhatsAppOutboxService {
         'Meta API HTTP ' +
         response.status +
         ': ' +
-        (payload?.error?.message ?? 'resposta invÃ¡lida');
+        (payload?.error?.message ?? 'resposta invÃƒÂ¡lida');
       if (
         response.status >= 400 &&
         response.status < 500 &&
@@ -533,13 +1045,23 @@ export class WhatsAppOutboxService {
     const configuredToken = this.config.get<string>(
       'META_WHATSAPP_ACCESS_TOKEN',
     );
-    const redacted = configuredToken
+    const evolutionKey = this.config.get<string>('EVOLUTION_API_KEY');
+    const metaRedacted = configuredToken
       ? message.split(configuredToken).join('[REDACTED]')
       : message;
+    const redacted = evolutionKey
+      ? metaRedacted.split(evolutionKey).join('[REDACTED]')
+      : metaRedacted;
 
     return redacted
       .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
-      .replace(/access_token(?:=|:)\s*[^&\s]+/gi, 'access_token=[REDACTED]')
+      .replace(/(?:sk|rk|whsec)_[A-Za-z0-9_]+/g, '[REDACTED]')
+      .replace(
+        /\b(access_token|refresh_token|client_secret|authorization)\b\s*(?:=|:)\s*["']?[^&\s,;"'}]+(?:\s+[^&\s,;"'}]+)?["']?/gi,
+        '$1=[REDACTED]',
+      )
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[EMAIL]')
+      .replace(/\+?\d[\d ()-]{7,}\d/g, '[PHONE]')
       .replace(/[\r\n\t]/g, ' ')
       .slice(0, 500);
   }

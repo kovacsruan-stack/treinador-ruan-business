@@ -47,9 +47,47 @@ const TOOL_DEFINITIONS: Record<
     strict: true,
     parameters: { type: 'object', properties: {}, additionalProperties: false },
   },
+  'student.read_checkin_history': {
+    type: 'function',
+    name: 'student_read_checkin_history',
+    toolName: 'student.read_checkin_history',
+    description:
+      'Consulta o histórico de acompanhamento e check-ins de pós-venda (7, 15, 30 dias) do aluno autenticado desta conversa. Não recebe parâmetros.',
+    strict: true,
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+  },
 };
 
 const MAX_TOOL_OUTPUT_CHARACTERS = 6_000;
+
+interface StudentCheckInSummaryRecord {
+  type: string;
+  status: string;
+  scheduledFor: Date | string | null;
+  respondedAt: Date | string | null;
+  feedbackCategory: string | null;
+  feedbackSummary: string | null;
+}
+
+interface StudentCheckInReaderDelegate {
+  findMany(args: {
+    where: { customerId: string };
+    orderBy: Array<{ scheduledFor: 'desc' }>;
+    take: number;
+    select: {
+      type: true;
+      status: true;
+      scheduledFor: true;
+      respondedAt: true;
+      feedbackCategory: true;
+      feedbackSummary: true;
+    };
+  }): Promise<StudentCheckInSummaryRecord[]>;
+}
+
+interface PrismaWithStudentReader {
+  studentCheckIn?: StudentCheckInReaderDelegate;
+}
 
 @Injectable()
 export class WhatsAppAgentToolExecutor {
@@ -58,7 +96,18 @@ export class WhatsAppAgentToolExecutor {
   getDefinitions(
     allowedTools: readonly WhatsAppAgentToolName[],
   ): WhatsAppAgentToolDefinition[] {
-    return allowedTools.map((name) => TOOL_DEFINITIONS[name]);
+    const definitions: WhatsAppAgentToolDefinition[] = [];
+    const seen = new Set<WhatsAppAgentToolName>();
+
+    for (const name of allowedTools) {
+      if (!Object.hasOwn(TOOL_DEFINITIONS, name) || seen.has(name)) {
+        continue;
+      }
+      seen.add(name);
+      definitions.push(TOOL_DEFINITIONS[name]);
+    }
+
+    return definitions;
   }
 
   async execute(input: {
@@ -69,7 +118,7 @@ export class WhatsAppAgentToolExecutor {
   }): Promise<{ ok: boolean; data?: unknown; error?: string }> {
     if (
       !input.allowedTools.includes(input.name as WhatsAppAgentToolName) ||
-      !(input.name in TOOL_DEFINITIONS)
+      !Object.hasOwn(TOOL_DEFINITIONS, input.name)
     ) {
       return { ok: false, error: 'tool_not_allowed' };
     }
@@ -87,6 +136,9 @@ export class WhatsAppAgentToolExecutor {
         break;
       case 'customer.read_access_status':
         data = await this.readAccessStatus(input.context.customerId);
+        break;
+      case 'student.read_checkin_history':
+        data = await this.readCheckInHistory(input.context.customerId);
         break;
       default:
         return { ok: false, error: 'tool_not_implemented' };
@@ -175,5 +227,45 @@ export class WhatsAppAgentToolExecutor {
       status: access.status,
       supportExpiresAt: access.supportExpiresAt?.toISOString() ?? null,
     };
+  }
+
+  private async readCheckInHistory(customerId: string): Promise<unknown> {
+    const delegate = (this.prisma as unknown as PrismaWithStudentReader)
+      ?.studentCheckIn;
+    if (delegate && typeof delegate.findMany === 'function') {
+      try {
+        const checkIns = await delegate.findMany({
+          where: { customerId },
+          orderBy: [{ scheduledFor: 'desc' }],
+          take: 5,
+          select: {
+            type: true,
+            status: true,
+            scheduledFor: true,
+            respondedAt: true,
+            feedbackCategory: true,
+            feedbackSummary: true,
+          },
+        });
+        return {
+          found: true,
+          checkIns: checkIns.map((c) => ({
+            type: c.type,
+            status: c.status,
+            scheduledFor: c.scheduledFor
+              ? new Date(c.scheduledFor).toISOString()
+              : null,
+            respondedAt: c.respondedAt
+              ? new Date(c.respondedAt).toISOString()
+              : null,
+            feedbackCategory: c.feedbackCategory,
+            feedbackSummary: c.feedbackSummary,
+          })),
+        };
+      } catch {
+        // Fallback
+      }
+    }
+    return { found: false, checkIns: [] };
   }
 }

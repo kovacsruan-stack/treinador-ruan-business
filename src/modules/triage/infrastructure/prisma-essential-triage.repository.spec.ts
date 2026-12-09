@@ -29,6 +29,7 @@ describe('PrismaEssentialTriageRepository', () => {
     existing?: Record<string, unknown> | null;
     protocol?: Record<string, unknown> | null;
     created?: Record<string, unknown>;
+    activeEntitlement?: boolean;
   }) {
     const order =
       options?.order === undefined
@@ -80,7 +81,17 @@ describe('PrismaEssentialTriageRepository', () => {
       },
       protocol: { findFirst: jest.fn().mockResolvedValue(protocol) },
       productProtocolAccess: { findMany: jest.fn().mockResolvedValue([]) },
-      customerProtocolAccess: { upsert: jest.fn().mockResolvedValue({}) },
+      customerProtocolAccess: {
+        upsert: jest.fn().mockResolvedValue({}),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(
+            options?.activeEntitlement === false
+              ? null
+              : { id: 'active-access-1' },
+          ),
+      },
+      journey: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       auditLog: { create: jest.fn().mockResolvedValue({}) },
     };
     const transaction = jest
@@ -268,7 +279,48 @@ describe('PrismaEssentialTriageRepository', () => {
 
     expect(tx.protocol.findFirst).not.toHaveBeenCalled();
     expect(tx.essentialTriageSubmission.create).not.toHaveBeenCalled();
-    expect(tx.auditLog.create).not.toHaveBeenCalled();
+    // Jest's asymmetric matcher values are typed as any; scope suppression to assertions only.
+    /* eslint-disable @typescript-eslint/no-unsafe-assignment */
+    expect(tx.journey.updateMany).toHaveBeenCalledWith({
+      where: { orderId: 'order-1', status: 'PENDING' },
+      data: expect.objectContaining({
+        status: 'ACTIVE',
+        startedAt: expect.any(Date),
+      }),
+    });
+    expect(tx.auditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'ESSENTIAL_JOURNEY_ACTIVATED' }),
+    });
+    /* eslint-enable @typescript-eslint/no-unsafe-assignment */
+  });
+
+  it('does not reactivate a journey when the matched entitlement is no longer active', async () => {
+    const existing = {
+      id: 'submission-existing',
+      orderId: 'order-1',
+      customerId: 'customer-1',
+      answers,
+      status: 'MATCHED',
+      createdAt: new Date(),
+      selectedProtocol: { code: 'HPA-001' },
+    };
+    const { repository, tx } = createRepository({
+      existing,
+      activeEntitlement: false,
+    });
+
+    await repository.submitForPaidOrder('order-1', answers);
+
+    expect(tx.customerProtocolAccess.findFirst).toHaveBeenCalledWith({
+      where: {
+        customerId: 'customer-1',
+        productId: 'product-essential',
+        status: 'ACTIVE',
+        source: 'ESSENTIAL_PURCHASE',
+      },
+      select: { id: true },
+    });
+    expect(tx.journey.updateMany).not.toHaveBeenCalled();
   });
 
   it('retries automatic matching for a pending replay without duplicating pending audit events', async () => {

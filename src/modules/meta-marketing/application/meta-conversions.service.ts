@@ -4,7 +4,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 
 interface MetaPurchaseOrder {
@@ -19,6 +19,7 @@ interface MetaPurchaseOrder {
   metaClientUserAgent: string | null;
   metaPurchaseEventId: string | null;
   metaPurchaseSentAt: Date | null;
+  metaPurchaseLastError?: string | null;
   customer: {
     email: string | null;
     phoneE164: string;
@@ -35,6 +36,8 @@ interface MetaPurchaseOrder {
 
 @Injectable()
 export class MetaConversionsService {
+  private static readonly LEASE_PREFIX = '[META_PURCHASE_LEASE:';
+  private static readonly LEASE_TTL_MS = 5 * 60 * 1000;
   private readonly logger = new Logger(MetaConversionsService.name);
 
   constructor(
@@ -136,13 +139,65 @@ export class MetaConversionsService {
       ?.trim();
     if (testEventCode) payload.test_event_code = testEventCode;
 
-    await this.prisma.order.update({
-      where: { id: order.id },
-      data: {
-        metaPurchaseAttempts: { increment: 1 },
-        metaPurchaseLastError: null,
-      },
-    });
+    if (this.hasActiveLease(order.metaPurchaseLastError ?? null)) {
+      this.logger.log(
+        'Meta Purchase skipped: active delivery reservation already in flight for order ' +
+          order.id,
+      );
+      return;
+    }
+
+    const leaseToken = randomUUID();
+    const leaseMarker = `${MetaConversionsService.LEASE_PREFIX}${leaseToken}:${Date.now()}]`;
+    const hasUpdateMany =
+      typeof (this.prisma.order as { updateMany?: unknown }).updateMany ===
+      'function';
+
+    if (hasUpdateMany) {
+      const existingError = order.metaPurchaseLastError ?? null;
+      const isExpiredLease = existingError?.startsWith(
+        MetaConversionsService.LEASE_PREFIX,
+      );
+      const reserved = await this.prisma.order.updateMany({
+        where: {
+          id: order.id,
+          status: 'PAID',
+          metaPurchaseSentAt: null,
+          ...(isExpiredLease
+            ? { metaPurchaseLastError: existingError }
+            : {
+                OR: [
+                  { metaPurchaseLastError: null },
+                  {
+                    NOT: {
+                      metaPurchaseLastError: {
+                        startsWith: MetaConversionsService.LEASE_PREFIX,
+                      },
+                    },
+                  },
+                ],
+              }),
+        },
+        data: {
+          metaPurchaseAttempts: { increment: 1 },
+          metaPurchaseLastError: leaseMarker,
+        },
+      });
+      if (reserved.count !== 1) {
+        this.logger.log(
+          'Meta Purchase skipped: concurrent worker reserved order ' + order.id,
+        );
+        return;
+      }
+    } else {
+      await this.prisma.order.update({
+        where: { id: order.id },
+        data: {
+          metaPurchaseAttempts: { increment: 1 },
+          metaPurchaseLastError: null,
+        },
+      });
+    }
 
     try {
       const version =
@@ -163,46 +218,67 @@ export class MetaConversionsService {
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(8000),
       });
-      const responseBody = await response.text();
       if (!response.ok) {
+        // Never log upstream response bodies: providers can echo identifiers or
+        // request metadata, so retain only the HTTP status for diagnostics.
         throw new Error(
-          'Meta Graph API returned HTTP ' +
-            response.status +
-            ': ' +
-            responseBody.slice(0, 300),
+          'Meta Graph API returned HTTP ' + response.status + '.',
         );
       }
       let result: unknown;
       try {
-        result = JSON.parse(responseBody) as unknown;
+        result = (await response.json()) as unknown;
       } catch {
         throw new Error('Meta Graph API returned an invalid JSON response.');
       }
       if (
-        result &&
-        typeof result === 'object' &&
-        'events_received' in result &&
-        typeof result.events_received === 'number' &&
+        !result ||
+        typeof result !== 'object' ||
+        !('events_received' in result) ||
+        typeof result.events_received !== 'number' ||
+        !Number.isInteger(result.events_received) ||
         result.events_received < 1
       ) {
         throw new Error(
-          'Meta Graph API accepted the request but received zero events.',
+          'Meta Graph API response did not confirm receipt of the Purchase event.',
         );
       }
 
-      await this.prisma.order.update({
-        where: { id: order.id },
-        data: { metaPurchaseSentAt: new Date(), metaPurchaseLastError: null },
-      });
+      if (hasUpdateMany) {
+        await this.prisma.order.updateMany({
+          where: {
+            id: order.id,
+            metaPurchaseSentAt: null,
+            metaPurchaseLastError: leaseMarker,
+          },
+          data: { metaPurchaseSentAt: new Date(), metaPurchaseLastError: null },
+        });
+      } else {
+        await this.prisma.order.update({
+          where: { id: order.id },
+          data: { metaPurchaseSentAt: new Date(), metaPurchaseLastError: null },
+        });
+      }
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message.slice(0, 500)
           : 'Unknown Meta CAPI error';
-      await this.prisma.order.update({
-        where: { id: order.id },
-        data: { metaPurchaseLastError: message },
-      });
+      if (hasUpdateMany) {
+        await this.prisma.order.updateMany({
+          where: {
+            id: order.id,
+            metaPurchaseSentAt: null,
+            metaPurchaseLastError: leaseMarker,
+          },
+          data: { metaPurchaseLastError: message },
+        });
+      } else {
+        await this.prisma.order.update({
+          where: { id: order.id },
+          data: { metaPurchaseLastError: message },
+        });
+      }
       this.logger.error(
         'Meta Purchase delivery failed for order ' + order.id + ': ' + message,
       );
@@ -210,6 +286,25 @@ export class MetaConversionsService {
         'Não foi possível enviar a conversão de compra à Meta.',
       );
     }
+  }
+
+  private hasActiveLease(lastError: string | null): boolean {
+    if (
+      !lastError ||
+      !lastError.startsWith(MetaConversionsService.LEASE_PREFIX) ||
+      !lastError.endsWith(']')
+    ) {
+      return false;
+    }
+    const content = lastError.slice(
+      MetaConversionsService.LEASE_PREFIX.length,
+      -1,
+    );
+    const separatorIndex = content.lastIndexOf(':');
+    if (separatorIndex <= 0) return false;
+    const timestampMs = Number(content.slice(separatorIndex + 1));
+    if (!Number.isFinite(timestampMs)) return false;
+    return Date.now() - timestampMs < MetaConversionsService.LEASE_TTL_MS;
   }
 
   private sha256(value: string): string {

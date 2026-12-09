@@ -19,14 +19,14 @@ Registrar de forma estruturada as respostas comerciais do interessado durante o 
 
 ## Vocabulário canônico
 
-| Campo | Valores |
-|---|---|
-| goal | WEIGHT_LOSS, HYPERTROPHY, CONDITIONING, HEALTH, STRENGTH |
-| modality | PERSONAL, FUNCTIONAL, GYM, ONLINE |
-| experience | BEGINNER, INTERMEDIATE, ADVANCED |
-| frequency | 1x_WEEK a 7x_WEEK |
-| availability | MORNING, AFTERNOON, EVENING, FLEXIBLE |
-| obstacle | TIME, MOTIVATION, GUIDANCE, HEALTH_REVIEW_REQUIRED |
+| Campo        | Valores                                                  |
+| ------------ | -------------------------------------------------------- |
+| goal         | WEIGHT_LOSS, HYPERTROPHY, CONDITIONING, HEALTH, STRENGTH |
+| modality     | PERSONAL, FUNCTIONAL, GYM, ONLINE                        |
+| experience   | BEGINNER, INTERMEDIATE, ADVANCED                         |
+| frequency    | 1x_WEEK a 7x_WEEK                                        |
+| availability | MORNING, AFTERNOON, EVENING, FLEXIBLE                    |
+| obstacle     | TIME, MOTIVATION, GUIDANCE, HEALTH_REVIEW_REQUIRED       |
 
 ## Regras de segurança e produto
 
@@ -74,7 +74,6 @@ A suíte unitária cobre extração explícita, preservação de respostas anter
 - Ambiente local: API em `127.0.0.1:3000`; não iniciar outra instância sem verificar listener/PID.
 - Não houve chamada real de WhatsApp, ativação de credenciais, commit, push ou deploy.
 
-
 ## Hardening de concorrência — 25/11/2026
 
 - A persistência de respostas de qualificação agora ocorre em transação PostgreSQL com advisory transaction lock por conversa. Cada execução relê qualificationData dentro do lock e faz merge sobre o estado mais recente, evitando lost updates entre mensagens simultâneas.
@@ -87,7 +86,6 @@ A suíte unitária cobre extração explícita, preservação de respostas anter
 
 - O advisory lock impede lost updates no JSONB, mas a ordem de aquisição do lock não garante ordem cronológica das mensagens. Respostas simultâneas conflitantes para o mesmo campo podem privilegiar a primeira transação a obter o lock; uma fila ordenada por occurredAt ou controle de versão por mensagem ainda é recomendável.
 
-
 ## Additional concurrency and parser safeguards — 25/11/2026
 
 - Older inbound messages are ignored when a newer inbound message is already stored. A second check after AI generation discards a response if a newer inbound arrived while the provider was working.
@@ -98,7 +96,7 @@ A suíte unitária cobre extração explícita, preservação de respostas anter
 - Negated guidance phrases are excluded from obstacle capture.
 - Regression tests cover stale messages before and during AI generation, CRM converted status preservation, CRM failure isolation and parser edge cases.
 
-## Durable inbound processing � 25/11/2026
+## Durable inbound processing � 25/11/2026
 
 - Inbound messages are persisted to `whatsapp_inbound_jobs` with a unique message relation. The webhook enqueues idempotently after persistence; duplicate webhook delivery also reconciles the job.
 - `WhatsAppInboundQueueService` claims one eligible head-of-line job at a time using PostgreSQL row locks with `SKIP LOCKED`. The ordering key is provider `occurredAt`, then database `createdAt`, then job ID.

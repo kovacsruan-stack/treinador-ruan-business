@@ -158,6 +158,39 @@ enum JourneyStatus {
   CANCELED
 }
 
+enum CheckInStatus {
+  SCHEDULED
+  READY
+  SENT
+  RESPONDED
+  COMPLETED
+  CANCELED
+  SKIPPED
+  FAILED
+}
+
+enum CheckInType {
+  DAY_7_ONBOARDING
+  DAY_15_SATISFACTION
+  DAY_30_RETENTION
+  DAY_45_PROGRESS
+  DAY_60_PROGRESS
+  DAY_90_RENEWAL
+}
+
+enum CheckInFeedbackCategory {
+  SATISFIED
+  NEEDS_SUPPORT
+  ACCESS_ISSUE
+  TRAINING_QUESTION
+  LOW_ENGAGEMENT
+  DISSATISFIED
+  REFUND_REQUEST
+  CANCEL_REQUEST
+  HUMAN_REQUEST
+  UNKNOWN
+}
+
 model Product {
   id                     String                   @id @default(uuid()) @db.Uuid
   code                   String                   @unique @db.VarChar(60)
@@ -343,6 +376,7 @@ model Customer {
   protocolAccesses           CustomerProtocolAccess[]
   whatsappConversation       WhatsAppConversation?
   consentEvents              CustomerConsentEvent[]
+  checkIns                   StudentCheckIn[]
 
   @@index([email])
   @@map("customers")
@@ -393,6 +427,7 @@ model Order {
   items                      OrderItem[]
   journey                    Journey?
   essentialTriage            EssentialTriageSubmission?
+  checkIns                   StudentCheckIn[]
 
   @@unique([provider, providerOrderId])
   @@index([customerId, status])
@@ -443,9 +478,42 @@ model Journey {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   customer    Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
   order       Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  checkIns    StudentCheckIn[]
 
   @@index([customerId, status])
   @@map("journeys")
+}
+
+model StudentCheckIn {
+  id               String                   @id @default(uuid()) @db.Uuid
+  customerId       String                   @map("customer_id") @db.Uuid
+  orderId          String                   @map("order_id") @db.Uuid
+  journeyId        String                   @map("journey_id") @db.Uuid
+  type             CheckInType
+  status           CheckInStatus            @default(SCHEDULED)
+  channel          LeadContactChannel       @default(WHATSAPP)
+  scheduledFor     DateTime                 @map("scheduled_for") @db.Timestamptz(3)
+  attempts         Int                      @default(0)
+  lastAttemptAt    DateTime?                @map("last_attempt_at") @db.Timestamptz(3)
+  sentAt           DateTime?                @map("sent_at") @db.Timestamptz(3)
+  respondedAt      DateTime?                @map("responded_at") @db.Timestamptz(3)
+  completedAt      DateTime?                @map("completed_at") @db.Timestamptz(3)
+  feedbackCategory CheckInFeedbackCategory? @map("feedback_category")
+  feedbackSummary  String?                  @map("feedback_summary") @db.Text
+  internalNotes    String?                  @map("internal_notes") @db.Text
+  idempotencyKey   String                   @unique @map("idempotency_key") @db.VarChar(180)
+  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  customer         Customer                 @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  order            Order                    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  journey          Journey                  @relation(fields: [journeyId], references: [id], onDelete: Restrict)
+
+  @@unique([journeyId, type])
+  @@index([status, scheduledFor])
+  @@index([customerId, status])
+  @@index([orderId])
+  @@index([feedbackCategory])
+  @@map("student_check_ins")
 }
 
 model WebhookEvent {
@@ -640,6 +708,9 @@ model WhatsAppOutbox {
   idempotencyKey    String               @unique @map("idempotency_key") @db.VarChar(180)
   recipientE164     String               @map("recipient_e164") @db.VarChar(20)
   body              String               @db.Text
+  messageType       String               @default("text") @map("message_type") @db.VarChar(20)
+  mediaUrl          String?              @map("media_url") @db.VarChar(2048)
+  mediaFilename     String?              @map("media_filename") @db.VarChar(255)
   origin            String               @default("AI") @db.VarChar(20)
   status            WhatsAppOutboxStatus @default(PENDING)
   attempts          Int                  @default(0)
@@ -674,6 +745,7 @@ model MetaLeadEvent {
   attempts      Int       @default(0)
   nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
   lockedAt      DateTime? @map("locked_at") @db.Timestamptz(3)
+  leaseToken    String?   @map("lease_token") @db.Uuid
   sentAt        DateTime? @map("sent_at") @db.Timestamptz(3)
   lastError     String?   @map("last_error") @db.VarChar(500)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -805,4 +877,61 @@ model AiUsageRecord {
   @@index([provider, createdAt])
   @@index([conversationId, createdAt])
   @@map("ai_usage_records")
+}
+
+model IntegrationConfiguration {
+  id                String                             @id @default(uuid()) @db.Uuid
+  tenantId          String                             @default("default") @map("tenant_id") @db.VarChar(64)
+  category          String                             @db.VarChar(40)
+  providerKey       String                             @map("provider_key") @db.VarChar(80)
+  displayName       String                             @map("display_name") @db.VarChar(160)
+  adapterType       String                             @map("adapter_type") @db.VarChar(60)
+  config            Json                               @default("{}") @db.JsonB
+  operationalParams Json                               @default("{}") @map("operational_params") @db.JsonB
+  encryptedSecrets  Json                               @default("{}") @map("encrypted_secrets") @db.JsonB
+  secretMasks       Json                               @default("{}") @map("secret_masks") @db.JsonB
+  keyVersion        String?                            @map("key_version") @db.VarChar(20)
+  isEnabled         Boolean                            @default(false) @map("is_enabled")
+  isPrimary         Boolean                            @default(false) @map("is_primary")
+  priority          Int                                @default(100)
+  lifecycleStatus   String                             @default("NOT_CONFIGURED") @map("lifecycle_status") @db.VarChar(40)
+  lastTestedAt      DateTime?                          @map("last_tested_at") @db.Timestamptz(3)
+  lastTestStatus    String?                            @map("last_test_status") @db.VarChar(30)
+  lastTestLatencyMs Int?                               @map("last_test_latency_ms")
+  lastTestMessage   String?                            @map("last_test_message") @db.VarChar(500)
+  lastSyncedAt      DateTime?                          @map("last_synced_at") @db.Timestamptz(3)
+  version           Int                                @default(1)
+  updatedBy         String                             @default("system") @map("updated_by") @db.VarChar(120)
+  createdAt         DateTime                           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  revisions         IntegrationConfigurationRevision[]
+
+  @@unique([tenantId, category, providerKey])
+  @@index([tenantId, category, priority])
+  @@index([tenantId, lifecycleStatus])
+  @@map("integration_configurations")
+}
+
+model IntegrationConfigurationRevision {
+  id                String                   @id @default(uuid()) @db.Uuid
+  configurationId   String                   @map("configuration_id") @db.Uuid
+  tenantId          String                   @map("tenant_id") @db.VarChar(64)
+  version           Int
+  config            Json                     @default("{}") @db.JsonB
+  operationalParams Json                     @default("{}") @map("operational_params") @db.JsonB
+  encryptedSecrets  Json                     @default("{}") @map("encrypted_secrets") @db.JsonB
+  secretMasks       Json                     @default("{}") @map("secret_masks") @db.JsonB
+  keyVersion        String?                  @map("key_version") @db.VarChar(20)
+  isEnabled         Boolean                  @map("is_enabled")
+  isPrimary         Boolean                  @map("is_primary")
+  priority          Int
+  lifecycleStatus   String                   @map("lifecycle_status") @db.VarChar(40)
+  changeReason      String?                  @map("change_reason") @db.VarChar(300)
+  changedBy         String                   @map("changed_by") @db.VarChar(120)
+  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  configuration     IntegrationConfiguration @relation(fields: [configurationId], references: [id], onDelete: Cascade)
+
+  @@unique([configurationId, version])
+  @@index([tenantId, configurationId, version])
+  @@map("integration_configuration_revisions")
 }

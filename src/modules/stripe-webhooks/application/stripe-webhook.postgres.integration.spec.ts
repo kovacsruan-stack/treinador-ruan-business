@@ -179,7 +179,7 @@ integrationDescribe('StripeWebhookService PostgreSQL integration', () => {
           row.status === 'PROCESSING' && row.attempts === 1 && row.leaseToken,
       ),
     ).toBe(true);
-    worker.onModuleDestroy();
+    await worker.onModuleDestroy();
   });
 
   it('recovers an expired processing lease without losing the event', async () => {
@@ -223,7 +223,7 @@ integrationDescribe('StripeWebhookService PostgreSQL integration', () => {
     expect(recovered.status).toBe('PROCESSING');
     expect(recovered.attempts).toBe(3);
     expect(recovered.leaseToken).toBe(claim?.lease_token);
-    worker.onModuleDestroy();
+    await worker.onModuleDestroy();
   });
 
   it('enforces unique checkout request keys and persists the payload fingerprint', async () => {

@@ -1,4 +1,9 @@
-﻿import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+﻿import {
+  Controller,
+  Get,
+  Header,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 
 @Controller('health')
@@ -6,6 +11,8 @@ export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get('live')
+  @Header('Cache-Control', 'no-store, no-cache, must-revalidate')
+  @Header('Pragma', 'no-cache')
   getLiveness(): { status: 'ok'; service: string; timestamp: string } {
     return {
       status: 'ok',
@@ -15,6 +22,8 @@ export class HealthController {
   }
 
   @Get()
+  @Header('Cache-Control', 'no-store, no-cache, must-revalidate')
+  @Header('Pragma', 'no-cache')
   getHealth(): { status: 'ok'; service: string; timestamp: string } {
     return {
       status: 'ok',
@@ -24,6 +33,8 @@ export class HealthController {
   }
 
   @Get('ready')
+  @Header('Cache-Control', 'no-store, no-cache, must-revalidate')
+  @Header('Pragma', 'no-cache')
   async getReadiness(): Promise<{
     status: 'ok';
     service: string;

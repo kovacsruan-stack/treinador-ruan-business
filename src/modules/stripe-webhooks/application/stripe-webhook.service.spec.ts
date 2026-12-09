@@ -3,9 +3,11 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Prisma } from '@prisma/client';
+import { Prisma, ProductBillingType } from '@prisma/client';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import { StripeWebhookService } from './stripe-webhook.service';
+import { IntegrationConfigService } from '../../integrations/application/integration-config.service';
+import { StudentRetentionService } from '../../student-retention/application/student-retention.service';
 
 describe('StripeWebhookService', () => {
   const prisma = {} as PrismaService;
@@ -22,6 +24,102 @@ describe('StripeWebhookService', () => {
     await expect(
       service.handle(Buffer.from('{"id":"evt_fake"}'), 'invalid'),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('rejects empty raw body before processing', async () => {
+    const config = {
+      get: (key: string) =>
+        ({
+          STRIPE_SECRET_KEY: 'sk_test_unit_test_key',
+          STRIPE_WEBHOOK_SECRET: 'whsec_unit_test_secret',
+        })[key],
+    } as ConfigService;
+    const service = new StripeWebhookService(prisma, config);
+    await expect(service.handle(Buffer.alloc(0), 'sig')).rejects.toThrow(
+      'Payload bruto ou assinatura do webhook Stripe ausente.',
+    );
+  });
+
+  it('rejects empty signature header before processing', async () => {
+    const config = {
+      get: (key: string) =>
+        ({
+          STRIPE_SECRET_KEY: 'sk_test_unit_test_key',
+          STRIPE_WEBHOOK_SECRET: 'whsec_unit_test_secret',
+        })[key],
+    } as ConfigService;
+    const service = new StripeWebhookService(prisma, config);
+    await expect(service.handle(Buffer.from('{}'), '   ')).rejects.toThrow(
+      'Payload bruto ou assinatura do webhook Stripe ausente.',
+    );
+  });
+
+  it('rejects expired webhook signatures to prevent replay attacks', async () => {
+    const config = {
+      get: (key: string) =>
+        ({
+          STRIPE_SECRET_KEY: 'sk_test_unit_test_key',
+          STRIPE_WEBHOOK_SECRET: 'whsec_unit_test_secret',
+        })[key],
+    } as ConfigService;
+    const service = new StripeWebhookService(prisma, config);
+    const mockStripe = service['stripe'] as unknown as {
+      webhooks: {
+        constructEvent: (
+          payload: Buffer,
+          header: string,
+          secret: string,
+          tolerance?: number,
+        ) => unknown;
+      };
+    };
+    jest
+      .spyOn(mockStripe.webhooks, 'constructEvent')
+      .mockImplementationOnce(() => {
+        throw new Error('Timestamp outside the tolerance zone (123456789)');
+      });
+
+    await expect(
+      service.handle(Buffer.from('{"id":"evt_replay"}'), 't=1000,v1=abc'),
+    ).rejects.toThrow(
+      'Assinatura do webhook Stripe expirada (proteção anti-replay).',
+    );
+  });
+
+  it('resolves Stripe credentials dynamically via IntegrationConfigService when available', async () => {
+    const emptyConfig = { get: () => undefined } as unknown as ConfigService;
+    const resolveRuntimeIntegrationMock = jest.fn().mockResolvedValue({
+      integration: { config: { environment: 'sandbox' } },
+      decryptedSecrets: {
+        secretKey: 'sk_test_dynamic_from_hub',
+        webhookSecret: 'whsec_dynamic_from_hub',
+      },
+    });
+    const mockIntegrationConfigs = {
+      resolveRuntimeIntegration: resolveRuntimeIntegrationMock,
+    } as unknown as IntegrationConfigService;
+    const service = new StripeWebhookService(
+      prisma,
+      emptyConfig,
+      undefined,
+      mockIntegrationConfigs,
+    );
+
+    // Call resolveStripeRuntime to verify dynamic loading
+    const runtimeInvoker = service as unknown as {
+      resolveStripeRuntime: () => Promise<{
+        stripe: unknown;
+        webhookSecret: string;
+      }>;
+    };
+    const runtime = await runtimeInvoker.resolveStripeRuntime();
+    expect(runtime.stripe).toBeDefined();
+    expect(runtime.webhookSecret).toBe('whsec_dynamic_from_hub');
+    expect(resolveRuntimeIntegrationMock).toHaveBeenCalledWith(
+      'default',
+      'STRIPE',
+      'stripe',
+    );
   });
 
   it('does not crash application startup when Stripe credentials are not configured', async () => {
@@ -152,6 +250,150 @@ describe('StripeWebhookService', () => {
     );
     expect(tx.webhookEvent.update).toHaveBeenCalledTimes(1);
   });
+  it('marks a paid order from its unique Payment Link as PAID and starts its Journey', async () => {
+    const tx = {
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'order-1',
+          provider: 'stripe',
+          providerOrderId: 'plink_test_1',
+          status: 'PENDING',
+          customerId: 'customer-1',
+          leadId: null,
+          total: 27.9,
+          currency: 'BRL',
+          items: [{ id: 'item-1' }],
+        }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      customer: { findUnique: jest.fn().mockResolvedValue(null) },
+      journey: { upsert: jest.fn().mockResolvedValue({}) },
+      auditLog: { create: jest.fn().mockResolvedValue({}) },
+      metaLeadEvent: { upsert: jest.fn() },
+    };
+    const config = { get: () => undefined } as unknown as ConfigService;
+    const service = new StripeWebhookService(prisma, config);
+
+    await service['completeCheckout'](
+      tx as never,
+      {
+        id: 'cs_test_payment_link_session',
+        payment_status: 'paid',
+        amount_total: 2790,
+        currency: 'brl',
+        payment_link: 'plink_test_1',
+        metadata: { orderId: 'order-1', localCustomerId: 'customer-1' },
+      } as never,
+    );
+
+    const orderUpdateCalls = tx.order.update.mock.calls as unknown as Array<
+      [unknown]
+    >;
+    const updateArgs = orderUpdateCalls[0][0] as {
+      where: { id: string };
+      data: { status: string; providerOrderId: string; paidAt: Date };
+    };
+    expect(updateArgs.where.id).toBe('order-1');
+    expect(updateArgs.data.status).toBe('PAID');
+    expect(updateArgs.data.providerOrderId).toBe(
+      'cs_test_payment_link_session',
+    );
+    expect(updateArgs.data.paidAt).toBeInstanceOf(Date);
+    expect(tx.journey.upsert).toHaveBeenCalledWith({
+      where: { orderId: 'order-1' },
+      create: {
+        orderId: 'order-1',
+        customerId: 'customer-1',
+        status: 'PENDING',
+      },
+      update: {},
+    });
+  });
+
+  it('does not mark a Payment Link order PAID when amount or currency differs', async () => {
+    const tx = {
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'order-1',
+          provider: 'stripe',
+          providerOrderId: 'plink_test_1',
+          status: 'PENDING',
+          customerId: 'customer-1',
+          leadId: null,
+          total: 27.9,
+          currency: 'BRL',
+          items: [{ id: 'item-1' }],
+        }),
+        update: jest.fn(),
+      },
+      auditLog: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const service = new StripeWebhookService(prisma, {
+      get: () => undefined,
+    } as unknown as ConfigService);
+
+    await service['completeCheckout'](
+      tx as never,
+      {
+        id: 'cs_test_wrong_amount',
+        payment_status: 'paid',
+        amount_total: 100,
+        currency: 'usd',
+        payment_link: 'plink_test_1',
+        metadata: { orderId: 'order-1' },
+      } as never,
+    );
+
+    expect(tx.order.update).not.toHaveBeenCalled();
+    const auditCalls = tx.auditLog.create.mock.calls as unknown as Array<
+      [unknown]
+    >;
+    const auditArgs = auditCalls[0][0] as {
+      data: { action: string; entityId: string };
+    };
+    expect(auditArgs.data.action).toBe('CHECKOUT_AMOUNT_CURRENCY_MISMATCH');
+    expect(auditArgs.data.entityId).toBe('order-1');
+  });
+
+  it('keeps a Payment Link order pending after an expired or failed session so the link can be retried', async () => {
+    const tx = {
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'order-1',
+          provider: 'stripe',
+          providerOrderId: 'plink_test_1',
+          status: 'PENDING',
+        }),
+        updateMany: jest.fn(),
+      },
+      auditLog: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const service = new StripeWebhookService(prisma, {
+      get: () => undefined,
+    } as unknown as ConfigService);
+
+    await service['failAsyncCheckout'](
+      tx as never,
+      {
+        id: 'cs_test_abandoned',
+        payment_link: 'plink_test_1',
+        metadata: { orderId: 'order-1' },
+      } as never,
+      'CHECKOUT_SESSION_EXPIRED',
+    );
+
+    expect(tx.order.updateMany).not.toHaveBeenCalled();
+    const auditCalls = tx.auditLog.create.mock.calls as unknown as Array<
+      [unknown]
+    >;
+    const auditArgs = auditCalls[0][0] as {
+      data: { action: string };
+    };
+    expect(auditArgs.data.action).toBe(
+      'PAYMENT_LINK_SESSION_RETRYABLE_FAILURE',
+    );
+  });
+
   it('does not cancel an order when the failed Stripe session does not match', async () => {
     const config = { get: () => undefined } as unknown as ConfigService;
     const service = new StripeWebhookService(prisma, config);
@@ -363,6 +605,63 @@ describe('StripeWebhookService', () => {
         where: { orderId: 'order-1', status: { in: ['PENDING', 'ACTIVE'] } },
         data: { status: 'CANCELED' },
       }),
+    );
+  });
+
+  it('cancels student retention check-ins when order is refunded or charged back', async () => {
+    const config = { get: () => undefined } as unknown as ConfigService;
+    const mockRetention = {
+      cancelCheckInsForOrder: jest.fn().mockResolvedValue(3),
+    };
+    const service = new StripeWebhookService(
+      prisma,
+      config,
+      undefined,
+      undefined,
+      undefined,
+      mockRetention as unknown as StudentRetentionService,
+    );
+    const tx = {
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'order-retention-cancel',
+          customerId: 'customer-1',
+          status: 'PAID',
+          items: [{ productId: 'product-1' }],
+        }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      journey: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      customerProtocolAccess: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      auditLog: { create: jest.fn().mockResolvedValue({}) },
+    };
+
+    await service['revokeOrderEntitlements'](
+      tx as unknown as Prisma.TransactionClient,
+      'order-retention-cancel',
+      'REFUNDED',
+      'charge.refunded',
+    );
+
+    expect(mockRetention.cancelCheckInsForOrder).toHaveBeenCalledWith(
+      tx,
+      'order-retention-cancel',
+      'Estorno Stripe',
+    );
+
+    await service['revokeOrderEntitlements'](
+      tx as unknown as Prisma.TransactionClient,
+      'order-retention-cancel',
+      'CHARGEBACK',
+      'charge.dispute.created',
+    );
+
+    expect(mockRetention.cancelCheckInsForOrder).toHaveBeenCalledWith(
+      tx,
+      'order-retention-cancel',
+      'Disputa/Chargeback Stripe',
     );
   });
 
@@ -696,6 +995,69 @@ describe('StripeWebhookService event transaction orchestration', () => {
     });
   });
 
+  it('audits a partial refund without revoking order entitlements or blocking WhatsApp', async () => {
+    const auditCreate = jest.fn().mockResolvedValue({});
+    const tx = {
+      webhookEvent: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'event-partial' }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      auditLog: { create: auditCreate },
+      customer: { findFirst: jest.fn() },
+      whatsAppAccess: { upsert: jest.fn() },
+    };
+    const database = {
+      $transaction: jest
+        .fn()
+        .mockImplementation(
+          async (callback: (transaction: typeof tx) => Promise<unknown>) =>
+            callback(tx),
+        ),
+    } as unknown as PrismaService;
+    const eventService = new StripeWebhookService(database, config);
+
+    await eventService['processEvent'](
+      {
+        id: 'evt_partial_audit',
+        type: 'charge.refunded',
+        data: {
+          object: {
+            id: 'ch_partial_audit',
+            amount: 1000,
+            amount_refunded: 300,
+            currency: 'brl',
+          },
+        },
+      } as never,
+      {
+        customerId: 'cus_1',
+        subscriptionId: null,
+        orderId: 'order-partial',
+        orderMatchesCharge: true,
+        shouldBlock: false,
+      },
+    );
+
+    expect(auditCreate).toHaveBeenCalledWith({
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      data: expect.objectContaining({
+        action: 'ORDER_PARTIALLY_REFUNDED_NO_ACCESS_REVOCATION',
+        entityType: 'ORDER',
+        entityId: 'order-partial',
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        metadata: expect.objectContaining({
+          stripeEventId: 'evt_partial_audit',
+          originalAmountMinor: 1000,
+          refundedAmountMinor: 300,
+          currency: 'BRL',
+        }),
+      }),
+    });
+    expect(tx.customer.findFirst).not.toHaveBeenCalled();
+    expect(tx.whatsAppAccess.upsert).not.toHaveBeenCalled();
+  });
+
   it('does not block WhatsApp access for a partial refund', async () => {
     const tx = {
       webhookEvent: {
@@ -890,15 +1252,66 @@ describe('StripeWebhookService risk context and Stripe payload parsing', () => {
       customerId: 'cus_1',
       subscriptionId: null,
       orderId: null,
+      orderMatchesCharge: true,
       shouldBlock: true,
     });
     expect(partialRefund).toEqual({
       customerId: 'cus_1',
       subscriptionId: null,
       orderId: null,
+      orderMatchesCharge: true,
       shouldBlock: false,
     });
   });
+
+  it.each([
+    { total: '20.00', currency: 'BRL', amount: 1000, currencyOnCharge: 'brl' },
+    { total: '10.00', currency: 'USD', amount: 1000, currencyOnCharge: 'brl' },
+  ])(
+    'does not revoke an order when the full refund amount or currency does not match',
+    async (input) => {
+      const database = {
+        order: {
+          findUnique: jest.fn().mockResolvedValue({
+            total: input.total,
+            currency: input.currency,
+          }),
+        },
+      } as unknown as PrismaService;
+      const eventService = new StripeWebhookService(database, config);
+      const stripe = {
+        paymentIntents: {
+          retrieve: jest
+            .fn()
+            .mockResolvedValue({ metadata: { orderId: 'order-1' } }),
+        },
+        invoices: { retrieve: jest.fn() },
+      };
+      eventService['getStripeClient'] = jest
+        .fn()
+        .mockResolvedValue(stripe) as never;
+
+      const result = await eventService['resolveRiskContext']({
+        id: 'evt_refund_mismatch',
+        type: 'charge.refunded',
+        data: {
+          object: {
+            id: 'ch_mismatch',
+            amount: input.amount,
+            amount_refunded: input.amount,
+            refunded: true,
+            currency: input.currencyOnCharge,
+            customer: 'cus_1',
+            payment_intent: 'pi_1',
+            invoice: null,
+          },
+        },
+      } as never);
+
+      expect(result?.orderMatchesCharge).toBe(false);
+      expect(result?.shouldBlock).toBe(false);
+    },
+  );
 
   it('ignores risk event payloads without a resolvable charge reference', async () => {
     await expect(
@@ -1288,16 +1701,23 @@ describe('StripeWebhookService subscription and checkout lifecycle', () => {
       {
         id: 'cs_paid_1',
         payment_status: 'paid',
+        amount_total: 14990,
+        currency: 'brl',
         metadata: { orderId: 'order-1' },
       } as never,
     );
 
-    expect(tx.order.update).toHaveBeenCalledWith({
-      where: { id: 'order-1' },
-      // Jest matcher typings expose asymmetric matchers as any; suppress only this assertion line.
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      data: { status: 'PAID', paidAt: expect.any(Date) },
-    });
+    const orderUpdateCalls = tx.order.update.mock.calls as unknown as Array<
+      [unknown]
+    >;
+    const updateArgs = orderUpdateCalls[0][0] as {
+      where: { id: string };
+      data: { status: string; paidAt: Date; providerOrderId: string };
+    };
+    expect(updateArgs.where.id).toBe('order-1');
+    expect(updateArgs.data.status).toBe('PAID');
+    expect(updateArgs.data.providerOrderId).toBe('cs_paid_1');
+    expect(updateArgs.data.paidAt).toBeInstanceOf(Date);
     expect(tx.lead.update).toHaveBeenCalledWith({
       where: { id: 'lead-1' },
       data: { status: 'CONVERTED' },
@@ -1338,6 +1758,105 @@ describe('StripeWebhookService subscription and checkout lifecycle', () => {
     });
   });
 
+  it('schedules manual lead recovery when a Stripe checkout session expires', async () => {
+    const leadFollowUps = {
+      scheduleCheckoutRecovery: jest.fn().mockResolvedValue({
+        id: 'follow-up-1',
+        scheduled: true,
+      }),
+      cancelPendingForLead: jest.fn(),
+    };
+    const service = new StripeWebhookService(
+      {} as PrismaService,
+      { get: () => undefined } as unknown as ConfigService,
+      undefined,
+      undefined,
+      leadFollowUps as never,
+    );
+    const tx = {
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'order-1',
+          leadId: 'lead-1',
+          provider: 'stripe',
+          providerOrderId: 'cs_expired_1',
+          status: 'PENDING',
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      auditLog: { create: jest.fn().mockResolvedValue({}) },
+    };
+
+    await service['failAsyncCheckout'](
+      tx as never,
+      {
+        id: 'cs_expired_1',
+        metadata: { orderId: 'order-1' },
+      } as never,
+      'CHECKOUT_SESSION_EXPIRED',
+    );
+
+    expect(leadFollowUps.scheduleCheckoutRecovery).toHaveBeenCalledWith(
+      tx,
+      'lead-1',
+      'order-1',
+    );
+    expect(tx.order.updateMany).toHaveBeenCalledWith({
+      where: { id: 'order-1', status: 'PENDING' },
+      data: { status: 'CANCELED' },
+    });
+  });
+
+  it('cancels pending follow-ups after Stripe confirms a linked order as paid', async () => {
+    const leadFollowUps = {
+      scheduleCheckoutRecovery: jest.fn(),
+      cancelPendingForLead: jest.fn().mockResolvedValue(1),
+    };
+    const service = new StripeWebhookService(
+      {} as PrismaService,
+      { get: () => undefined } as unknown as ConfigService,
+      undefined,
+      undefined,
+      leadFollowUps as never,
+    );
+    const tx = {
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'order-1',
+          provider: 'stripe',
+          providerOrderId: 'cs_paid_1',
+          status: 'PENDING',
+          customerId: 'customer-1',
+          leadId: 'lead-1',
+          total: 27.9,
+          currency: 'BRL',
+          items: [],
+        }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      lead: { update: jest.fn().mockResolvedValue({}) },
+      customer: { findUnique: jest.fn().mockResolvedValue(null) },
+      journey: { upsert: jest.fn().mockResolvedValue({}) },
+      auditLog: { create: jest.fn().mockResolvedValue({}) },
+    };
+
+    await service['completeCheckout'](
+      tx as never,
+      {
+        id: 'cs_paid_1',
+        payment_status: 'paid',
+        amount_total: 2790,
+        currency: 'brl',
+        metadata: { orderId: 'order-1' },
+      } as never,
+    );
+
+    expect(leadFollowUps.cancelPendingForLead).toHaveBeenCalledWith(
+      tx,
+      'lead-1',
+    );
+  });
+
   it('does not complete an unpaid checkout session', async () => {
     const tx = {
       order: { findUnique: jest.fn(), update: jest.fn() },
@@ -1356,5 +1875,120 @@ describe('StripeWebhookService subscription and checkout lifecycle', () => {
 
     expect(tx.order.findUnique).not.toHaveBeenCalled();
     expect(tx.order.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('StripeWebhookService direct Checkout lifecycle', () => {
+  const config = { get: () => undefined } as unknown as ConfigService;
+  const service = new StripeWebhookService({} as PrismaService, config);
+
+  it('creates the customer and order from Stripe details only after a paid direct session', async () => {
+    const order = {
+      id: '1b1a1111-1111-4111-8111-111111111111',
+      customerId: 'customer-direct-1',
+      provider: 'stripe',
+      providerOrderId: 'cs_test_direct_1',
+      status: 'PENDING',
+      currency: 'BRL',
+      total: 27.9,
+      leadId: null,
+      items: [{ id: 'item-1' }],
+    };
+    const tx = {
+      product: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'product-1',
+          code: 'TREINO-ESSENCIAL',
+          name: 'Treino Essencial',
+          price: 27.9,
+          currency: 'BRL',
+          billingType: ProductBillingType.ONE_TIME,
+        }),
+      },
+      order: {
+        findUnique: jest
+          .fn()
+          .mockImplementation((args: { where: Record<string, unknown> }) =>
+            'provider_providerOrderId' in args.where ? null : order,
+          ),
+        create: jest
+          .fn<
+            Promise<{ id: string }>,
+            [{ data: Record<string, unknown>; select: { id: true } }]
+          >()
+          .mockResolvedValue({
+            id: '1b1a1111-1111-4111-8111-111111111111',
+          }),
+        update: jest
+          .fn<
+            Promise<unknown>,
+            [{ where: { id: string }; data: Record<string, unknown> }]
+          >()
+          .mockResolvedValue({}),
+      },
+      customer: {
+        findUnique: jest
+          .fn()
+          .mockImplementation((args: { where: Record<string, unknown> }) =>
+            'phoneE164' in args.where
+              ? null
+              : {
+                  metaMarketingConsentAt: null,
+                  metaMarketingOptOutAt: null,
+                  metaCtwaClid: null,
+                },
+          ),
+        create: jest.fn().mockResolvedValue({ id: 'customer-direct-1' }),
+      },
+      journey: { upsert: jest.fn().mockResolvedValue({}) },
+      auditLog: { create: jest.fn().mockResolvedValue({}) },
+    };
+
+    await service['completeDirectCheckout'](
+      tx as never,
+      {
+        id: 'cs_test_direct_1',
+        mode: 'payment',
+        payment_status: 'paid',
+        amount_total: 2790,
+        currency: 'brl',
+        customer: 'cus_direct_1',
+        customer_details: {
+          name: 'Cliente Direto',
+          email: 'cliente@example.com',
+          phone: '+5531999999999',
+        },
+        metadata: {
+          flow: 'direct_v1',
+          orderId: '1b1a1111-1111-4111-8111-111111111111',
+          productCode: 'TREINO-ESSENCIAL',
+          marketingTrackingConsent: 'false',
+        },
+      } as never,
+    );
+
+    expect(tx.customer.create).toHaveBeenCalledWith({
+      data: {
+        name: 'Cliente Direto',
+        email: 'cliente@example.com',
+        phoneE164: '+5531999999999',
+        stripeCustomerId: 'cus_direct_1',
+      },
+      select: { id: true },
+    });
+    expect(tx.order.create).toHaveBeenCalledTimes(1);
+    const createdOrderArgs = tx.order.create.mock.calls[0]?.[0];
+    expect(createdOrderArgs?.data.id).toBe(
+      '1b1a1111-1111-4111-8111-111111111111',
+    );
+    expect(createdOrderArgs?.data.customerId).toBe('customer-direct-1');
+    expect(createdOrderArgs?.data.metaMarketingConsent).toBe(false);
+    expect(tx.order.update).toHaveBeenCalledTimes(1);
+    const updatedOrderArgs = tx.order.update.mock.calls[0]?.[0];
+    expect(updatedOrderArgs?.where.id).toBe(
+      '1b1a1111-1111-4111-8111-111111111111',
+    );
+    expect(updatedOrderArgs?.data.status).toBe('PAID');
+    expect(tx.journey.upsert).toHaveBeenCalled();
   });
 });

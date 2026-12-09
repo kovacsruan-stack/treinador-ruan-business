@@ -13,74 +13,74 @@
 
 ## Inventário de protocolos
 
-| Ordem | Código | PDF | Divisão | Sessões |
-|---:|---|---:|---|---:|
-| 01 | EMG-001 | 01 | ABC | 3 |
-| 02 | EMG-002 | 02 | Anterior/Posterior | 2 |
-| 03 | EMG-003 | 03 | Fullbody | 1 |
-| 04 | HPA-001 | 04 | ABC | 3 |
-| 05 | HPA-002 | 05 | ABCD | 4 |
-| 06 | HPA-003 | 06 | ABCDE | 5 |
-| 07 | HPA-004 | 07 | Anterior/Posterior | 2 |
-| 08 | HPA-005 | 08 | Fullbody | 1 |
-| 09 | HPA-006 | 09 | Superior/Inferior | 2 |
-| 10 | HPA-007 | 10 | ABC | 3 |
-| 11 | HPA-008 | 11 | ABCD | 4 |
-| 12 | HPA-009 | 12 | ABCDE | 5 |
-| 13 | HPA-010 | 13 | Anterior/Posterior | 2 |
-| 14 | HPA-011 | 14 | Fullbody | 1 |
-| 15 | HPA-012 | 15 | Superior/Inferior | 2 |
-| 16 | CAS-001 | 16 | ABCDE | 5 |
+| Ordem | Código  | PDF | Divisão            | Sessões |
+| ----: | ------- | --: | ------------------ | ------: |
+|    01 | EMG-001 |  01 | ABC                |       3 |
+|    02 | EMG-002 |  02 | Anterior/Posterior |       2 |
+|    03 | EMG-003 |  03 | Fullbody           |       1 |
+|    04 | HPA-001 |  04 | ABC                |       3 |
+|    05 | HPA-002 |  05 | ABCD               |       4 |
+|    06 | HPA-003 |  06 | ABCDE              |       5 |
+|    07 | HPA-004 |  07 | Anterior/Posterior |       2 |
+|    08 | HPA-005 |  08 | Fullbody           |       1 |
+|    09 | HPA-006 |  09 | Superior/Inferior  |       2 |
+|    10 | HPA-007 |  10 | ABC                |       3 |
+|    11 | HPA-008 |  11 | ABCD               |       4 |
+|    12 | HPA-009 |  12 | ABCDE              |       5 |
+|    13 | HPA-010 |  13 | Anterior/Posterior |       2 |
+|    14 | HPA-011 |  14 | Fullbody           |       1 |
+|    15 | HPA-012 |  15 | Superior/Inferior  |       2 |
+|    16 | CAS-001 |  16 | ABCDE              |       5 |
 
 ## Sessões registradas
 
-| Código | Sessão | Grupos primários | Observação |
-|---|---|---|---|
-| EMG-001 | A — Peito + Tríceps + Ombro | Peito, tríceps, ombros | Título explícito |
-| EMG-001 | B — Costas + Bíceps + Trapézio | Costas, bíceps, trapézio | Título explícito |
-| EMG-001 | C — Inferiores | Quadríceps, posteriores, glúteos, panturrilhas | Rótulo genérico; subdivisão derivada dos exercícios |
-| EMG-002 | Anteriores | Quadríceps | Exercícios também incluem supino e elevação frontal |
-| EMG-002 | Posteriores | Posteriores, glúteos | Exercícios também incluem puxadas, remada, tríceps, trapézio e abdômen |
-| EMG-003 | Fullbody | Corpo inteiro | Sessão única; frequência não homologada |
-| HPA-001 | A — Peito + Tríceps + Ombro | Peito, tríceps, ombros | Título explícito |
-| HPA-001 | B — Inferiores | Quadríceps, posteriores, glúteos, panturrilhas | Rótulo genérico; subdivisão derivada dos exercícios |
-| HPA-001 | C — Costas + Bíceps + Trapézio | Costas, bíceps, trapézio | Título explícito |
-| HPA-002 | A — Peito + Tríceps | Peito, tríceps | Título explícito |
-| HPA-002 | B — Costas + Bíceps | Costas, bíceps | Título explícito |
-| HPA-002 | C — Ombro + Trapézio | Ombros, trapézio | Título explícito |
-| HPA-002 | D — Inferiores | Quadríceps, posteriores, glúteos, panturrilhas | Rótulo genérico; subdivisão derivada dos exercícios |
-| HPA-003 | A — Peito | Peito | Título explícito |
-| HPA-003 | B — Inferiores | Quadríceps, posteriores, glúteos, panturrilhas | Rótulo genérico; subdivisão derivada dos exercícios |
-| HPA-003 | C — Costas | Costas | Título explícito |
-| HPA-003 | D — Ombro + Trapézio | Ombros, trapézio | Título explícito |
-| HPA-003 | E — Bíceps + Tríceps | Bíceps, tríceps | Abdômen aparece também nos exercícios |
-| HPA-004 | Anteriores | Quadríceps, peito, ombros, panturrilhas | CORE secundário por prancha |
-| HPA-004 | Posteriores | Posteriores, glúteos, costas, trapézio | CORE secundário por abdominal |
-| HPA-005 | Fullbody | Corpo inteiro | Sessão única; frequência não homologada |
-| HPA-006 | Superiores | Peito, costas, bíceps, tríceps | CORE secundário por prancha; sem exercício direto de ombro |
-| HPA-006 | Inferiores | Quadríceps, posteriores, panturrilhas | Glúteos e CORE secundários conforme exercícios compostos/abdominais |
-| HPA-007 | A — Peito + Tríceps + Ombro | Peito, tríceps, ombros | Título explícito; revisar mobilidade e exercícios combinados |
-| HPA-007 | B — Costas + Bíceps + Trapézio | Costas, bíceps, trapézio | Título explícito |
-| HPA-007 | C — Inferiores | Quadríceps, posteriores, glúteos, panturrilhas | Rótulo genérico; subdivisão derivada dos exercícios |
-| HPA-008 | A — Peito + Tríceps | Peito, tríceps | Título explícito |
-| HPA-008 | B — Costas + Bíceps | Costas, bíceps | Título explícito |
-| HPA-008 | C — Inferiores Anteriores + Ombro | Quadríceps, ombros | Panturrilha e abdômen aparecem nos exercícios |
-| HPA-008 | D — Inferiores Posterior + Ombro | Posteriores, glúteos, ombros | Título e exercícios exigem revisão de sobreposição |
-| HPA-009 | A — Inferiores: Glúteos e Quadríceps + Core | Glúteos, quadríceps, core | Posteriores também recebem estímulo pelo stiff |
-| HPA-009 | B — Superiores: Peito e Tríceps + HIIT Curto | Peito, tríceps | Ombro participa dos movimentos de empurrar |
-| HPA-009 | C — Superiores: Costas e Bíceps + Core | Costas, bíceps, core | Trapézio participa das remadas |
-| HPA-009 | D — Superiores: Ombros + Core + HIIT | Ombros, core | Trapézio aparece em remada alta/encolhimento |
-| HPA-009 | E — Full Body Funcional: Potência & Metabólico | Corpo inteiro | Terra, agachamento com desenvolvimento, swing e burpee |
-| HPA-010 | Anteriores | Quadríceps, panturrilhas, bíceps, peito, ombros | CORE secundário por prancha e abdominal infra |
-| HPA-010 | Posteriores | Posteriores, glúteos, costas, trapézio, tríceps | CORE secundário por exercícios abdominais |
-| HPA-011 | Fullbody | Corpo inteiro | Sessão única; frequência não homologada |
-| HPA-012 | Superiores | Peito, costas, ombros, bíceps, tríceps | Core e trapézio também aparecem nos exercícios |
-| HPA-012 | Inferiores | Quadríceps, posteriores, glúteos, panturrilhas | Core também aparece nos exercícios |
-| CAS-001 | A — Pernas e Glúteos | Quadríceps, posteriores, glúteos, panturrilhas | Core aparece nos exercícios |
-| CAS-001 | B — Peito e Tríceps | Peito, tríceps | Ombros participam das flexões |
-| CAS-001 | C — Costas e Bíceps | Costas, bíceps | Trapézio e core aparecem nos exercícios |
-| CAS-001 | D — Pernas e Glúteos (ênfase em posterior) | Posteriores, glúteos | Quadríceps, panturrilha e core também recebem estímulo |
-| CAS-001 | E — Ombro e Cardio | Ombros, core | Sessão inclui cardio e exercícios abdominais |
+| Código  | Sessão                                         | Grupos primários                                | Observação                                                             |
+| ------- | ---------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------- |
+| EMG-001 | A — Peito + Tríceps + Ombro                    | Peito, tríceps, ombros                          | Título explícito                                                       |
+| EMG-001 | B — Costas + Bíceps + Trapézio                 | Costas, bíceps, trapézio                        | Título explícito                                                       |
+| EMG-001 | C — Inferiores                                 | Quadríceps, posteriores, glúteos, panturrilhas  | Rótulo genérico; subdivisão derivada dos exercícios                    |
+| EMG-002 | Anteriores                                     | Quadríceps                                      | Exercícios também incluem supino e elevação frontal                    |
+| EMG-002 | Posteriores                                    | Posteriores, glúteos                            | Exercícios também incluem puxadas, remada, tríceps, trapézio e abdômen |
+| EMG-003 | Fullbody                                       | Corpo inteiro                                   | Sessão única; frequência não homologada                                |
+| HPA-001 | A — Peito + Tríceps + Ombro                    | Peito, tríceps, ombros                          | Título explícito                                                       |
+| HPA-001 | B — Inferiores                                 | Quadríceps, posteriores, glúteos, panturrilhas  | Rótulo genérico; subdivisão derivada dos exercícios                    |
+| HPA-001 | C — Costas + Bíceps + Trapézio                 | Costas, bíceps, trapézio                        | Título explícito                                                       |
+| HPA-002 | A — Peito + Tríceps                            | Peito, tríceps                                  | Título explícito                                                       |
+| HPA-002 | B — Costas + Bíceps                            | Costas, bíceps                                  | Título explícito                                                       |
+| HPA-002 | C — Ombro + Trapézio                           | Ombros, trapézio                                | Título explícito                                                       |
+| HPA-002 | D — Inferiores                                 | Quadríceps, posteriores, glúteos, panturrilhas  | Rótulo genérico; subdivisão derivada dos exercícios                    |
+| HPA-003 | A — Peito                                      | Peito                                           | Título explícito                                                       |
+| HPA-003 | B — Inferiores                                 | Quadríceps, posteriores, glúteos, panturrilhas  | Rótulo genérico; subdivisão derivada dos exercícios                    |
+| HPA-003 | C — Costas                                     | Costas                                          | Título explícito                                                       |
+| HPA-003 | D — Ombro + Trapézio                           | Ombros, trapézio                                | Título explícito                                                       |
+| HPA-003 | E — Bíceps + Tríceps                           | Bíceps, tríceps                                 | Abdômen aparece também nos exercícios                                  |
+| HPA-004 | Anteriores                                     | Quadríceps, peito, ombros, panturrilhas         | CORE secundário por prancha                                            |
+| HPA-004 | Posteriores                                    | Posteriores, glúteos, costas, trapézio          | CORE secundário por abdominal                                          |
+| HPA-005 | Fullbody                                       | Corpo inteiro                                   | Sessão única; frequência não homologada                                |
+| HPA-006 | Superiores                                     | Peito, costas, bíceps, tríceps                  | CORE secundário por prancha; sem exercício direto de ombro             |
+| HPA-006 | Inferiores                                     | Quadríceps, posteriores, panturrilhas           | Glúteos e CORE secundários conforme exercícios compostos/abdominais    |
+| HPA-007 | A — Peito + Tríceps + Ombro                    | Peito, tríceps, ombros                          | Título explícito; revisar mobilidade e exercícios combinados           |
+| HPA-007 | B — Costas + Bíceps + Trapézio                 | Costas, bíceps, trapézio                        | Título explícito                                                       |
+| HPA-007 | C — Inferiores                                 | Quadríceps, posteriores, glúteos, panturrilhas  | Rótulo genérico; subdivisão derivada dos exercícios                    |
+| HPA-008 | A — Peito + Tríceps                            | Peito, tríceps                                  | Título explícito                                                       |
+| HPA-008 | B — Costas + Bíceps                            | Costas, bíceps                                  | Título explícito                                                       |
+| HPA-008 | C — Inferiores Anteriores + Ombro              | Quadríceps, ombros                              | Panturrilha e abdômen aparecem nos exercícios                          |
+| HPA-008 | D — Inferiores Posterior + Ombro               | Posteriores, glúteos, ombros                    | Título e exercícios exigem revisão de sobreposição                     |
+| HPA-009 | A — Inferiores: Glúteos e Quadríceps + Core    | Glúteos, quadríceps, core                       | Posteriores também recebem estímulo pelo stiff                         |
+| HPA-009 | B — Superiores: Peito e Tríceps + HIIT Curto   | Peito, tríceps                                  | Ombro participa dos movimentos de empurrar                             |
+| HPA-009 | C — Superiores: Costas e Bíceps + Core         | Costas, bíceps, core                            | Trapézio participa das remadas                                         |
+| HPA-009 | D — Superiores: Ombros + Core + HIIT           | Ombros, core                                    | Trapézio aparece em remada alta/encolhimento                           |
+| HPA-009 | E — Full Body Funcional: Potência & Metabólico | Corpo inteiro                                   | Terra, agachamento com desenvolvimento, swing e burpee                 |
+| HPA-010 | Anteriores                                     | Quadríceps, panturrilhas, bíceps, peito, ombros | CORE secundário por prancha e abdominal infra                          |
+| HPA-010 | Posteriores                                    | Posteriores, glúteos, costas, trapézio, tríceps | CORE secundário por exercícios abdominais                              |
+| HPA-011 | Fullbody                                       | Corpo inteiro                                   | Sessão única; frequência não homologada                                |
+| HPA-012 | Superiores                                     | Peito, costas, ombros, bíceps, tríceps          | Core e trapézio também aparecem nos exercícios                         |
+| HPA-012 | Inferiores                                     | Quadríceps, posteriores, glúteos, panturrilhas  | Core também aparece nos exercícios                                     |
+| CAS-001 | A — Pernas e Glúteos                           | Quadríceps, posteriores, glúteos, panturrilhas  | Core aparece nos exercícios                                            |
+| CAS-001 | B — Peito e Tríceps                            | Peito, tríceps                                  | Ombros participam das flexões                                          |
+| CAS-001 | C — Costas e Bíceps                            | Costas, bíceps                                  | Trapézio e core aparecem nos exercícios                                |
+| CAS-001 | D — Pernas e Glúteos (ênfase em posterior)     | Posteriores, glúteos                            | Quadríceps, panturrilha e core também recebem estímulo                 |
+| CAS-001 | E — Ombro e Cardio                             | Ombros, core                                    | Sessão inclui cardio e exercícios abdominais                           |
 
 ## Regras implementadas
 
@@ -105,10 +105,10 @@
 
 Os PDFs descrevem exercícios, séries, repetições, tempos e intervalos. Não apresentam, de forma padronizada, esforço percebido, proximidade da falha, carga efetiva individual ou recuperação individual. Portanto, esta matriz não deve ser interpretada como prescrição individual nem como aprovação de frequência semanal.
 
-
 ## Homologação técnica CAS-001 — 26/11/2026
 
 O mapa de sessões do PDF 16 foi conferido contra o inventário de exercícios e homologado. Correções aplicadas:
+
 - Sessão A: core movido de grupo primário para secundário, pois aparece como exercício abdominal e não no título.
 - Sessão E: core movido de grupo primário para secundário; ombros permanecem como grupo primário e cardio não é grupo muscular.
 - Sessões B, C e D mantêm os grupos primários do título e os sinergistas/estabilizadores como secundários.
@@ -117,7 +117,6 @@ O mapa de sessões do PDF 16 foi conferido contra o inventário de exercícios e
 **Bloqueio independente identificado:** a classificação homologada e o PDF indicam ABCDE/5 sessões, mas a migration original gravou `training_split = ABC` para CAS-001. Foi preparada a migration corretiva `20261126170000_fix_cas001_training_split` para alinhar `protocols` e `protocol_series`. Ela não foi executada.
 
 A homologação do mapa não valida volume semanal, intensidade, proximidade da falha ou recuperação individual. O motor de distribuição semanal permanece fail-closed e não deve gerar agenda com base apenas neste mapa.
-
 
 ## Homologação técnica EMG-001 a EMG-003 e HPA-001 a HPA-003 — 26/11/2026
 
@@ -131,7 +130,6 @@ Conferidos os títulos das sessões e os exercícios do inventário dos PDFs 01 
 - **HPA-003 (PDF 06):** cinco sessões ABCDE. A sessão D foi corrigida para “Ombro + Trapézio”, conforme título da fonte; sinergistas e CORE foram registrados como secundários quando aplicável.
 
 Os seis mapas passaram para `reviewRequired: false` após conferência documental. A taxonomia exercício-a-exercício continua com `reviewRequired: true`; portanto não pode ser usada para inferir volume efetivo, séries equivalentes ou recuperação. Naquele checkpoint, os mapas HPA-004 a HPA-012 permaneciam bloqueados; a homologação HPA-004 a HPA-008 foi concluída na seção abaixo.
-
 
 ## Homologação adicional — HPA-004 a HPA-008 (26/11/2026)
 

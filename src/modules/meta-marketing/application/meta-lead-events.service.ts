@@ -10,6 +10,7 @@ import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.serv
 
 interface PendingMetaLeadEvent {
   id: string;
+  customerId: string;
   eventName: string;
   eventId: string;
   eventTime: Date;
@@ -28,6 +29,8 @@ export class MetaLeadEventsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MetaLeadEventsService.name);
   private interval?: NodeJS.Timeout;
   private processing = false;
+  private shuttingDown = false;
+  private activeCycle: Promise<number> | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -35,6 +38,11 @@ export class MetaLeadEventsService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
+    // External Meta delivery is opt-in and remains disabled in local/test environments.
+    if (this.config.get<string>('META_LEAD_EVENTS_WORKER_ENABLED') !== 'true') {
+      return;
+    }
+
     this.interval = setInterval(() => {
       void this.processPending().catch((error: unknown) => {
         this.logger.error(
@@ -52,8 +60,11 @@ export class MetaLeadEventsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  onModuleDestroy(): void {
+  async onModuleDestroy(): Promise<void> {
+    this.shuttingDown = true;
     if (this.interval) clearInterval(this.interval);
+    this.interval = undefined;
+    await this.activeCycle;
   }
 
   async setCustomerConsent(
@@ -78,6 +89,8 @@ export class MetaLeadEventsService implements OnModuleInit, OnModuleDestroy {
           },
           data: {
             status: 'CANCELLED',
+            lockedAt: null,
+            leaseToken: null,
             lastError: 'Consentimento Meta revogado.',
           },
         });
@@ -149,7 +162,18 @@ export class MetaLeadEventsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async processPending(limit = 20): Promise<number> {
-    if (this.processing) return 0;
+    if (this.shuttingDown || this.activeCycle) return 0;
+    const cycle = this.processPendingInternal(limit);
+    this.activeCycle = cycle;
+    try {
+      return await cycle;
+    } finally {
+      if (this.activeCycle === cycle) this.activeCycle = null;
+    }
+  }
+
+  private async processPendingInternal(limit = 20): Promise<number> {
+    if (this.processing || this.shuttingDown) return 0;
     const datasetId = this.config.get<string>('META_CAPI_DATASET_ID')?.trim();
     const accessToken = this.config
       .get<string>('META_CONVERSIONS_API_ACCESS_TOKEN')
@@ -164,7 +188,12 @@ export class MetaLeadEventsService implements OnModuleInit, OnModuleDestroy {
       const staleLock = new Date(Date.now() - 5 * 60 * 1000);
       await this.prisma.metaLeadEvent.updateMany({
         where: { status: 'PROCESSING', lockedAt: { lt: staleLock } },
-        data: { status: 'RETRY', lockedAt: null, nextAttemptAt: new Date() },
+        data: {
+          status: 'RETRY',
+          lockedAt: null,
+          leaseToken: null,
+          nextAttemptAt: new Date(),
+        },
       });
       const events = (await this.prisma.metaLeadEvent.findMany({
         where: {
@@ -187,20 +216,29 @@ export class MetaLeadEventsService implements OnModuleInit, OnModuleDestroy {
         const eventAgeMs = Date.now() - event.eventTime.getTime();
         if (eventAgeMs > 7 * 24 * 60 * 60 * 1000) {
           await this.prisma.metaLeadEvent.updateMany({
-            where: { id: event.id, status: { in: ['PENDING', 'RETRY'] } },
+            where: {
+              id: event.id,
+              status: { in: ['PENDING', 'RETRY'] },
+              leaseToken: null,
+            },
             data: {
               status: 'CANCELLED',
+              lockedAt: null,
+              leaseToken: null,
               lastError:
                 'Evento expirado: ultrapassou a janela de atribuição de 7 dias.',
             },
           });
           continue;
         }
+        const claimTimestamp = new Date();
+        const leaseToken = randomUUID();
         const lock = await this.prisma.metaLeadEvent.updateMany({
           where: { id: event.id, status: { in: ['PENDING', 'RETRY'] } },
           data: {
             status: 'PROCESSING',
-            lockedAt: new Date(),
+            lockedAt: claimTimestamp,
+            leaseToken,
             attempts: { increment: 1 },
           },
         });
@@ -209,34 +247,75 @@ export class MetaLeadEventsService implements OnModuleInit, OnModuleDestroy {
           !event.customer.metaMarketingConsentAt ||
           event.customer.metaMarketingOptOutAt
         ) {
-          await this.prisma.metaLeadEvent.update({
-            where: { id: event.id },
-            data: { status: 'CANCELLED', lockedAt: null },
+          await this.prisma.metaLeadEvent.updateMany({
+            where: {
+              id: event.id,
+              status: 'PROCESSING',
+              lockedAt: claimTimestamp,
+              leaseToken,
+            },
+            data: {
+              status: 'CANCELLED',
+              lockedAt: null,
+              leaseToken: null,
+            },
           });
           continue;
         }
         try {
+          // Re-check consent after acquiring the event lock to avoid sending
+          // stale events selected before a concurrent opt-out was committed.
+          const currentConsent = await this.prisma.customer.findUnique({
+            where: { id: event.customerId },
+            select: {
+              metaMarketingConsentAt: true,
+              metaMarketingOptOutAt: true,
+            },
+          });
+          if (
+            !currentConsent?.metaMarketingConsentAt ||
+            currentConsent.metaMarketingOptOutAt
+          ) {
+            await this.prisma.metaLeadEvent.updateMany({
+              where: {
+                id: event.id,
+                status: 'PROCESSING',
+                lockedAt: claimTimestamp,
+                leaseToken,
+              },
+              data: {
+                status: 'CANCELLED',
+                lockedAt: null,
+                leaseToken: null,
+                lastError: 'Consentimento Meta ausente ou revogado.',
+              },
+            });
+            continue;
+          }
           await this.sendEvent(
             event,
             datasetId,
             accessToken,
             whatsappBusinessAccountId,
           );
-          await this.prisma.metaLeadEvent.update({
-            where: { id: event.id },
+          const completed = await this.prisma.metaLeadEvent.updateMany({
+            where: {
+              id: event.id,
+              status: 'PROCESSING',
+              lockedAt: claimTimestamp,
+              leaseToken,
+            },
             data: {
               status: 'SENT',
               sentAt: new Date(),
               lockedAt: null,
+              leaseToken: null,
               lastError: null,
             },
           });
-          sent += 1;
+          if (completed.count === 1) sent += 1;
         } catch (error) {
-          const message =
-            error instanceof Error
-              ? error.message.slice(0, 450)
-              : 'Meta CAPI delivery failed';
+          const message = this.safeError(error);
           const attempts = await this.prisma.metaLeadEvent.findUnique({
             where: { id: event.id },
             select: { attempts: true },
@@ -247,15 +326,29 @@ export class MetaLeadEventsService implements OnModuleInit, OnModuleDestroy {
             60 * 60 * 1000,
             15000 * 2 ** Math.min(count, 7),
           );
-          await this.prisma.metaLeadEvent.update({
-            where: { id: event.id },
+          const released = await this.prisma.metaLeadEvent.updateMany({
+            where: {
+              id: event.id,
+              status: 'PROCESSING',
+              lockedAt: claimTimestamp,
+              leaseToken,
+            },
             data: {
               status: terminal ? 'FAILED' : 'RETRY',
               nextAttemptAt: new Date(Date.now() + delayMs),
               lockedAt: null,
+              leaseToken: null,
               lastError: message,
             },
           });
+          if (released.count !== 1) {
+            this.logger.warn(
+              'Meta lead event ' +
+                event.id +
+                ' lost lease before failure transition.',
+            );
+            continue;
+          }
           this.logger.error(
             'Meta lead event ' + event.id + ' failed: ' + message,
           );
@@ -265,6 +358,20 @@ export class MetaLeadEventsService implements OnModuleInit, OnModuleDestroy {
       this.processing = false;
     }
     return sent;
+  }
+
+  private safeError(error: unknown): string {
+    const message =
+      error instanceof Error ? error.message : 'Meta CAPI delivery failed';
+
+    return message
+      .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
+      .replace(/(access_token|token)(?:=|:)\s*[^&\s]+/gi, '$1=[REDACTED]')
+      .replace(/(?:sk|rk|whsec)_[A-Za-z0-9_]+/g, '[REDACTED]')
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[EMAIL]')
+      .replace(/\+?\d[\d ()-]{7,}\d/g, '[PHONE]')
+      .replace(/[\r\n\t]/g, ' ')
+      .slice(0, 450);
   }
 
   private async sendEvent(
@@ -323,31 +430,28 @@ export class MetaLeadEventsService implements OnModuleInit, OnModuleDestroy {
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(8000),
     });
-    const responseBody = await response.text();
     if (!response.ok) {
-      throw new Error(
-        'Meta Graph API HTTP ' +
-          response.status +
-          ': ' +
-          responseBody.slice(0, 250),
-      );
+      // Upstream response bodies are deliberately excluded from logs because
+      // they may echo request metadata or identifiers.
+      throw new Error('Meta Graph API HTTP ' + response.status + '.');
     }
 
     let result: unknown;
     try {
-      result = JSON.parse(responseBody) as unknown;
+      result = (await response.json()) as unknown;
     } catch {
       throw new Error('Meta Graph API returned an invalid JSON response.');
     }
     if (
-      result &&
-      typeof result === 'object' &&
-      'events_received' in result &&
-      typeof result.events_received === 'number' &&
+      !result ||
+      typeof result !== 'object' ||
+      !('events_received' in result) ||
+      typeof result.events_received !== 'number' ||
+      !Number.isInteger(result.events_received) ||
       result.events_received < 1
     ) {
       throw new Error(
-        'Meta Graph API accepted the request but received zero events.',
+        'Meta Graph API response did not confirm receipt of the lead event.',
       );
     }
   }

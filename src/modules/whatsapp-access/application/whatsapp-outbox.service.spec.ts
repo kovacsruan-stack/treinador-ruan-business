@@ -1,8 +1,32 @@
-﻿import { ConfigService } from '@nestjs/config';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import { WhatsAppOutboxService } from './whatsapp-outbox.service';
 
 describe('WhatsAppOutboxService', () => {
+  it('rejects enqueue when transactional WhatsApp consent is absent', async () => {
+    const findUnique = jest.fn().mockResolvedValue({
+      id: 'conversation-no-consent',
+      status: 'BOT_ACTIVE',
+      lastInboundAt: new Date(),
+      customer: {
+        phoneE164: '+5511999999999',
+        whatsappOptInAt: null,
+        whatsappMarketingOptOutAt: null,
+      },
+    });
+    const service = new WhatsAppOutboxService(
+      { whatsAppConversation: { findUnique } } as never,
+      { get: jest.fn() } as never,
+    );
+    await expect(
+      service.enqueue({
+        conversationId: 'conversation-no-consent',
+        idempotencyKey: 'consent-required',
+        body: 'Mensagem transacional de teste',
+      }),
+    ).rejects.toThrow(/autom/);
+  });
+
   const findUnique = jest.fn();
   const upsert = jest.fn();
   const auditCreate = jest.fn().mockResolvedValue({ id: 'audit-human-1' });
@@ -30,12 +54,94 @@ describe('WhatsAppOutboxService', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
+  it('only recovers stale outbox leases when Meta acceptance is confirmed', async () => {
+    let recoveryArgs:
+      | {
+          where: {
+            status: string;
+            lockedAt: { lt: Date };
+            providerMessageId: { not: null };
+          };
+          data: {
+            status: string;
+            lockedAt: null;
+            leaseToken: null;
+            nextAttemptAt: Date;
+          };
+        }
+      | undefined;
+    const updateMany = jest.fn((args: NonNullable<typeof recoveryArgs>) => {
+      recoveryArgs = args;
+      return Promise.resolve({ count: 0 });
+    });
+    const findMany = jest.fn().mockResolvedValue([]);
+    const processPrisma = {
+      whatsAppOutbox: { updateMany, findMany },
+    } as unknown as PrismaService;
+    const processService = new WhatsAppOutboxService(processPrisma, config);
+
+    await expect(processService.processBatch()).resolves.toEqual({
+      claimed: 0,
+      sent: 0,
+      retrying: 0,
+      failed: 0,
+      dead: 0,
+    });
+
+    expect(recoveryArgs?.where.status).toBe('PROCESSING');
+    expect(recoveryArgs?.where.lockedAt.lt).toBeInstanceOf(Date);
+    expect(recoveryArgs?.where.providerMessageId.not).toBeNull();
+    expect(recoveryArgs?.data.status).toBe('PENDING');
+    expect(recoveryArgs?.data.lockedAt).toBeNull();
+    expect(recoveryArgs?.data.leaseToken).toBeNull();
+    expect(recoveryArgs?.data.nextAttemptAt).toBeInstanceOf(Date);
+  });
+  it('redacts credentials and personal identifiers from delivery errors', () => {
+    const safe = service['safeError'](
+      new Error(
+        'Bearer meta-configured-secret sk_test_secret whsec_secret client@example.com +5511999999999',
+      ),
+    );
+
+    expect(safe).not.toContain('meta-configured-secret');
+    expect(safe).not.toContain('sk_test_secret');
+    expect(safe).not.toContain('whsec_secret');
+    expect(safe).not.toContain('client@example.com');
+    expect(safe).not.toContain('+5511999999999');
+    expect(safe).toContain('[REDACTED]');
+    expect(safe).toContain('[EMAIL]');
+    expect(safe).toContain('[PHONE]');
+  });
+
+  it('rejects enqueue when the last inbound timestamp is in the future', async () => {
+    findUnique.mockResolvedValueOnce({
+      id: 'conversation-future-inbound',
+      status: 'BOT_ACTIVE',
+      lastInboundAt: new Date(Date.now() + 60_000),
+      customer: {
+        phoneE164: '+5511999999999',
+        whatsappOptInAt: new Date(),
+        whatsappMarketingOptOutAt: null,
+      },
+    });
+
+    await expect(
+      service.enqueue({
+        conversationId: 'conversation-future-inbound',
+        idempotencyKey: 'future-inbound',
+        body: 'Mensagem de teste',
+      }),
+    ).rejects.toThrow(/24 horas/);
+
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
   it('marks queued messages as failed without retry after opt-out', async () => {
     const now = new Date();
     const update = jest.fn().mockResolvedValue({});
     let leaseToken: string | null = null;
     const updateMany = jest.fn(
-      (args: { data?: { leaseToken?: string | null } }) => {
+      (args: { data?: { leaseToken?: string | null; status?: string } }) => {
         if (args.data?.leaseToken) leaseToken = args.data.leaseToken;
         return Promise.resolve({ count: 1 });
       },
@@ -57,7 +163,10 @@ describe('WhatsAppOutboxService', () => {
       findUnique: jest.fn().mockResolvedValue({
         status: 'BOT_ACTIVE',
         lastInboundAt: now,
-        customer: { whatsappMarketingOptOutAt: now },
+        customer: {
+          whatsappOptInAt: new Date(),
+          whatsappMarketingOptOutAt: now,
+        },
       }),
     };
     const processPrisma = {
@@ -92,7 +201,7 @@ describe('WhatsAppOutboxService', () => {
     const update = jest.fn().mockResolvedValue({});
     let leaseToken: string | null = null;
     const updateMany = jest.fn(
-      (args: { data?: { leaseToken?: string | null } }) => {
+      (args: { data?: { leaseToken?: string | null; status?: string } }) => {
         if (args.data?.leaseToken) leaseToken = args.data.leaseToken;
         return Promise.resolve({ count: 1 });
       },
@@ -114,7 +223,10 @@ describe('WhatsAppOutboxService', () => {
       findUnique: jest.fn().mockResolvedValue({
         status: 'BOT_ACTIVE',
         lastInboundAt: new Date(),
-        customer: { whatsappMarketingOptOutAt: null },
+        customer: {
+          whatsappOptInAt: new Date(),
+          whatsappMarketingOptOutAt: null,
+        },
       }),
     };
     const processPrisma = {
@@ -178,10 +290,12 @@ describe('WhatsAppOutboxService', () => {
     expect(
       processService['safeError'](
         new Error(
-          'Bearer test-token-secret; access_token=other-secret; test-token-secret',
+          'Bearer test-token-secret; access_token=other-secret; refresh_token: refresh-secret; client_secret="client-secret"; authorization: Basic abc123; test-token-secret',
         ),
       ),
-    ).toBe('Bearer [REDACTED] access_token=[REDACTED] [REDACTED]');
+    ).toBe(
+      'Bearer [REDACTED] access_token=[REDACTED]; refresh_token=[REDACTED]; client_secret=[REDACTED]; authorization=[REDACTED]; [REDACTED]',
+    );
   });
 
   it('rejects messages after opt-out', async () => {
@@ -191,6 +305,7 @@ describe('WhatsAppOutboxService', () => {
       lastInboundAt: new Date(),
       customer: {
         phoneE164: '+5511999999999',
+        whatsappOptInAt: new Date(),
         whatsappMarketingOptOutAt: new Date(),
       },
     });
@@ -200,7 +315,7 @@ describe('WhatsAppOutboxService', () => {
         idempotencyKey: 'reply-1',
         body: 'Ola!',
       }),
-    ).rejects.toThrow('A conversa nÃ£o permite envio automÃ¡tico.');
+    ).rejects.toThrow(/permite envio autom/);
   });
 
   it('rejects free-form messages outside the 24-hour window', async () => {
@@ -210,6 +325,7 @@ describe('WhatsAppOutboxService', () => {
       lastInboundAt: new Date(Date.now() - 25 * 60 * 60 * 1000),
       customer: {
         phoneE164: '+5511999999999',
+        whatsappOptInAt: new Date(),
         whatsappMarketingOptOutAt: null,
       },
     });
@@ -229,6 +345,7 @@ describe('WhatsAppOutboxService', () => {
       lastInboundAt: new Date(),
       customer: {
         phoneE164: '+5511999999999',
+        whatsappOptInAt: new Date(),
         whatsappMarketingOptOutAt: null,
       },
     });
@@ -238,6 +355,9 @@ describe('WhatsAppOutboxService', () => {
       conversationId: 'conversation-1',
       recipientE164: '+5511999999999',
       body: 'Ola!',
+      messageType: 'text',
+      mediaUrl: null,
+      mediaFilename: null,
       origin: 'AI',
     });
     await expect(
@@ -257,6 +377,7 @@ describe('WhatsAppOutboxService', () => {
       lastInboundAt: new Date(),
       customer: {
         phoneE164: '+5511888888888',
+        whatsappOptInAt: new Date(),
         whatsappMarketingOptOutAt: null,
       },
     });
@@ -285,6 +406,7 @@ describe('WhatsAppOutboxService', () => {
       lastInboundAt: new Date(),
       customer: {
         phoneE164: '+5511999999999',
+        whatsappOptInAt: new Date(),
         whatsappMarketingOptOutAt: null,
       },
     });
@@ -311,6 +433,7 @@ describe('WhatsAppOutboxService', () => {
       lastInboundAt: new Date(),
       customer: {
         phoneE164: '+5511999999999',
+        whatsappOptInAt: new Date(),
         whatsappMarketingOptOutAt: null,
       },
     });
@@ -321,6 +444,9 @@ describe('WhatsAppOutboxService', () => {
       conversationId: 'conversation-1',
       recipientE164: '+5511999999999',
       body: 'Resposta humana',
+      messageType: 'text',
+      mediaUrl: null,
+      mediaFilename: null,
       origin: 'HUMAN',
     });
 
@@ -329,6 +455,9 @@ describe('WhatsAppOutboxService', () => {
         conversationId: 'conversation-1',
         idempotencyKey: 'human:reply-1',
         body: 'Resposta humana',
+        messageType: 'text',
+        mediaUrl: null,
+        mediaFilename: null,
         origin: 'HUMAN',
       }),
     ).resolves.toEqual({ id: 'outbox-human-1', status: 'PENDING' });
@@ -360,6 +489,7 @@ describe('WhatsAppOutboxService', () => {
       lastInboundAt: new Date(),
       customer: {
         phoneE164: '+5511999999999',
+        whatsappOptInAt: new Date(),
         whatsappMarketingOptOutAt: null,
       },
     });
@@ -369,6 +499,9 @@ describe('WhatsAppOutboxService', () => {
       conversationId: 'conversation-1',
       recipientE164: '+5511999999999',
       body: 'Resposta humana',
+      messageType: 'text',
+      mediaUrl: null,
+      mediaFilename: null,
       origin: 'HUMAN',
     });
 
@@ -377,6 +510,9 @@ describe('WhatsAppOutboxService', () => {
         conversationId: 'conversation-1',
         idempotencyKey: 'human:reply-existing',
         body: 'Resposta humana',
+        messageType: 'text',
+        mediaUrl: null,
+        mediaFilename: null,
         origin: 'HUMAN',
       }),
     ).resolves.toEqual({ id: 'outbox-human-existing', status: 'PENDING' });
@@ -391,6 +527,7 @@ describe('WhatsAppOutboxService', () => {
       lastInboundAt: new Date(),
       customer: {
         phoneE164: '+5511999999999',
+        whatsappOptInAt: new Date(),
         whatsappMarketingOptOutAt: null,
       },
     });
@@ -399,9 +536,12 @@ describe('WhatsAppOutboxService', () => {
         conversationId: 'conversation-1',
         idempotencyKey: 'human:reply-2',
         body: 'Resposta humana',
+        messageType: 'text',
+        mediaUrl: null,
+        mediaFilename: null,
         origin: 'HUMAN',
       }),
-    ).rejects.toThrow('A conversa nÃ£o estÃ¡ sob atendimento humano');
+    ).rejects.toThrow(/atendimento humano/);
     expect(upsert).not.toHaveBeenCalled();
     expect(auditCreate).not.toHaveBeenCalled();
   });

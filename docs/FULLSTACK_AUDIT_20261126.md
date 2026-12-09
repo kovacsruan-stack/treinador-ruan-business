@@ -54,6 +54,7 @@ Resultado: **APROVADO**.
 O primeiro disparo foi corretamente recusado porque DATABASE_URL não apontava para o banco isolado. A segunda execução usou as credenciais locais sem exibi-las e alterou somente o nome do banco para treinador_ruan_test, respeitando a proteção do runner.
 
 Resultado: **APROVADO** — 4 suítes e 16 testes PostgreSQL passaram:
+
 - Stripe webhook: idempotência e persistência.
 - Rate limiting distribuído.
 - Concorrência da qualificação WhatsApp.
@@ -124,6 +125,7 @@ Os bloqueios são gates comerciais e de homologação; não devem ser contornado
 ### Proteção atual de saúde/lesão
 
 A proteção está distribuída e é efetiva para impedir geração automática:
+
 - enqueueInbound ignora mensagens com intent HEALTH_OR_INJURY.
 - reconcileUnqueuedMessages também exclui essas mensagens.
 - WhatsAppAiService retorna antes da chamada ao provedor quando a intenção é HEALTH_OR_INJURY.
@@ -134,6 +136,7 @@ A proteção está distribuída e é efetiva para impedir geração automática:
 ### Impedimentos para a nova experiência solicitada
 
 A IA não consegue continuar respondendo automaticamente após a qualificação sinalizar risco porque:
+
 - A qualificação força HUMAN_PENDING e desliga automationEnabled.
 - A fila exclui a intenção HEALTH_OR_INJURY.
 - O serviço de IA retorna quando a conversa não está BOT_ACTIVE.
@@ -152,6 +155,7 @@ A mudança deve separar três trilhas:
 3. **Aprovação e envio:** o treinador pode aprovar, editar ou rejeitar. Somente a versão aprovada é enviada ao aluno, usando a outbox existente, chave de idempotência própria, auditoria do ator, checagem de opt-out, estado da conversa e janela Meta de 24 horas. Fora da janela, exigir template aprovado ou aguardar nova mensagem.
 
 Regras não negociáveis:
+
 - Nunca encaminhar dados de saúde a provedores gratuitos.
 - Não usar o modelo comercial como autoridade clínica.
 - Não diagnosticar nem recomendar exercício que ignore sinais de alerta.
@@ -195,17 +199,20 @@ Regras não negociáveis:
 ## 9. Backlog recomendado — ordem de execução
 
 ### P0 — Integridade e baseline
+
 1. Obter autorização para criar primeiro baseline local de Git ou backup versionado.
 2. Resolver a migration pendente em ambiente controlado, após conferir o estado do banco e autorização específica.
 3. Corrigir vulnerabilidades moderadas da cadeia de desenvolvimento sem atualização major forçada.
 
 ### P0 — Catálogo e entrega
+
 4. Resolver os 49 blockers de publicação/eligibilidade com aprovação profissional e comercial.
 5. Validar a jornada de compra, pagamento, triagem, seleção, concessão e entrega.
 6. Homologar Stripe e Meta em ambiente de teste.
 7. Provisionar e monitorar o worker de outbox e callbacks.
 
 ### P1 — WhatsApp IA adaptativa
+
 8. Consolidar Context Engine e memória comercial estruturada.
 9. Separar dados sensíveis da trilha comercial.
 10. Definir consentimento específico e política de dados de saúde.
@@ -215,6 +222,7 @@ Regras não negociáveis:
 14. Cobrir concorrência, idempotência, janela Meta, opt-out, falhas e regressões.
 
 ### P1/P2 — Continuidade do produto
+
 15. Completar CRM, atribuição, follow-up e medição de conversão.
 16. Completar observabilidade, alertas, WAF, retenção e recuperação.
 17. Homologar as ofertas Clube e Consultoria Premium conforme escopo comercial vigente.

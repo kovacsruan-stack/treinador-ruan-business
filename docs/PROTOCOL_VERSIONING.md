@@ -101,13 +101,11 @@ Os 16 links fornecidos pelo treinador foram conferidos no banco de dados em Prot
 
 Em 23/11/2026, o treinador confirmou que a revisão técnica dos 16 protocolos foi concluída e que todos estão corretos. Os registros Protocol e ProtocolVersion V1 foram marcados como APPROVED, com auditoria individual. A publicação não foi executada: todas as versões permanecem em DRAFT até a decisão operacional de publicar. Os links MFIT permanecem inalterados.
 
-
 ## Atualização da triagem do Essencial — 24/11/2026
 
 O corpo atual da triagem exige `objective`, `trainingLocation`, `experience` e `weeklyAvailability`; `preferredSplit` continua opcional. Experiência aceita `BEGINNER`, `INTERMEDIATE` e `ADVANCED`. Disponibilidade aceita `TWO_DAYS`, `THREE_DAYS`, `FOUR_DAYS` e `FIVE_OR_MORE_DAYS`. Os dois novos campos são validados no DTO/domínio e persistidos com os metadados de auditoria.
 
 A matriz por protocolo está em `docs/ESSENTIAL_PROTOCOL_MATRIX.md`. A seleção não pode derivar dias semanais a partir de ABC/ABCD/ABCDE. Até que a frequência mínima de cada protocolo seja confirmada no material MFIT e haja regra aprovada para INTERMEDIATE e CAS-001, o repositório registra `AWAITING_PROTOCOL`, sem protocolo selecionado e sem concessão de acesso. A regra anterior de seleção por objetivo/local/divisão não deve ser usada isoladamente para conceder acesso no Essencial.
-
 
 ## Classificação técnica e frequência — revisão de 24/11/2026
 
@@ -116,7 +114,6 @@ A matriz técnica dos 16 PDFs está em docs/ESSENTIAL_PROTOCOL_MATRIX.md. O cat�
 A divisão (ABC, ABCD, ABCDE, Fullbody, Anterior/Posterior, Superior/Inferior) descreve sessões distintas. Ela não determina a frequência semanal. A triagem coleta disponibilidade em dias por semana separadamente. A rotação cíclica pode repetir sessões em semanas com mais dias do que sessões, mas exige o número exato de dias (2–6); FIVE_OR_MORE_DAYS não permite inferir cinco ou seis. Fullbody exige regra própria de recuperação e não é repetido automaticamente.
 
 A classificação foi adicionada como metadado derivado por código no catálogo, sem migração de banco. A seleção do Treino Essencial continua bloqueada em AWAITING_PROTOCOL; nenhum acesso é concedido com base apenas nessa matriz.
-
 
 ### Frequência exata e bloqueio Fullbody — 24/11/2026
 

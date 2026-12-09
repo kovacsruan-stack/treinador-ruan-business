@@ -7,7 +7,8 @@ export type WhatsAppAgentRole =
 export type WhatsAppAgentToolName =
   | 'knowledge.read_published'
   | 'customer.read_order_summary'
-  | 'customer.read_access_status';
+  | 'customer.read_access_status'
+  | 'student.read_checkin_history';
 
 export interface WhatsAppAgentRoute {
   role: WhatsAppAgentRole;
@@ -24,13 +25,19 @@ const AGENT_TOOL_PERMISSIONS: Record<
     'knowledge.read_published',
     'customer.read_order_summary',
     'customer.read_access_status',
+    'student.read_checkin_history',
   ],
   ONBOARDING: [
     'knowledge.read_published',
     'customer.read_order_summary',
     'customer.read_access_status',
+    'student.read_checkin_history',
   ],
-  RETENTION: ['knowledge.read_published', 'customer.read_order_summary'],
+  RETENTION: [
+    'knowledge.read_published',
+    'customer.read_order_summary',
+    'student.read_checkin_history',
+  ],
 };
 
 const AGENT_INSTRUCTIONS: Record<WhatsAppAgentRole, string> = {

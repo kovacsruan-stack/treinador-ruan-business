@@ -146,6 +146,45 @@ describe('MetaConversionsService', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('does not mark a Purchase as sent when Meta omits events_received', async () => {
+    const { service, prisma } = createService();
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ fbtrace_id: 'trace-1' }), {
+        status: 200,
+      }),
+    );
+
+    await expect(service.sendPurchase('order-1')).rejects.toThrow(
+      'Não foi possível enviar a conversão de compra à Meta.',
+    );
+    expect(prisma.order.update).toHaveBeenCalledTimes(2);
+    const updates = prisma.order.update.mock.calls as unknown as Array<
+      [{ data: { metaPurchaseLastError?: string | null } }]
+    >;
+    expect(updates.at(-1)?.[0].data.metaPurchaseLastError).toContain(
+      'did not confirm receipt',
+    );
+  });
+
+  it('does not expose upstream response bodies when Meta returns an error', async () => {
+    const { service, prisma } = createService();
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response('sensitive-upstream-body access_token=secret', {
+        status: 503,
+      }),
+    );
+
+    await expect(service.sendPurchase('order-1')).rejects.toThrow(
+      'Não foi possível enviar a conversão de compra à Meta.',
+    );
+    const updates = prisma.order.update.mock.calls as unknown as Array<
+      [{ data: { metaPurchaseLastError?: string | null } }]
+    >;
+    expect(updates.at(-1)?.[0].data.metaPurchaseLastError).toBe(
+      'Meta Graph API returned HTTP 503.',
+    );
+  });
+
   it('surfaces Meta API failures so Stripe can retry the webhook', async () => {
     const { service, prisma } = createService();
     jest
@@ -155,5 +194,83 @@ describe('MetaConversionsService', () => {
       'Não foi possível enviar a conversão de compra à Meta.',
     );
     expect(prisma.order.update).toHaveBeenCalledTimes(2);
+  });
+
+  it('prevents duplicate Purchase deliveries under concurrent execution with atomic reservation', async () => {
+    let isReserved = false;
+    let currentLeaseMarker: string | null = null;
+    let sentAt: Date | null = null;
+
+    const updateMany = jest.fn(
+      (args: {
+        where: { metaPurchaseLastError?: string };
+        data: {
+          metaPurchaseLastError?: string | null;
+          metaPurchaseSentAt?: Date;
+        };
+      }) => {
+        if (
+          typeof args.data.metaPurchaseLastError === 'string' &&
+          args.data.metaPurchaseLastError.startsWith('[META_PURCHASE_LEASE:')
+        ) {
+          if (isReserved || sentAt !== null) {
+            return Promise.resolve({ count: 0 });
+          }
+          isReserved = true;
+          currentLeaseMarker = args.data.metaPurchaseLastError;
+          return Promise.resolve({ count: 1 });
+        }
+        if (args.where.metaPurchaseLastError === currentLeaseMarker) {
+          if (args.data.metaPurchaseSentAt) {
+            sentAt = args.data.metaPurchaseSentAt;
+          }
+          isReserved = false;
+          currentLeaseMarker = null;
+          return Promise.resolve({ count: 1 });
+        }
+        return Promise.resolve({ count: 0 });
+      },
+    );
+
+    const values: Record<string, unknown> = {
+      META_PIXEL_ID: '123456789012345',
+      META_CONVERSIONS_API_ACCESS_TOKEN: 'test-token',
+      META_CONVERSIONS_API_VERSION: 'v27.0',
+      PUBLIC_SITE_URL: 'https://treinadorruan.com.br',
+    };
+    const config = { get: (key: string) => values[key] } as ConfigService;
+    const sharedPrisma = {
+      order: {
+        findUnique: jest.fn(() =>
+          Promise.resolve({
+            ...order,
+            metaPurchaseSentAt: sentAt,
+            metaPurchaseLastError: currentLeaseMarker,
+          }),
+        ),
+        updateMany,
+        update: jest.fn().mockResolvedValue({}),
+      },
+    };
+
+    const instanceA = new MetaConversionsService(sharedPrisma as never, config);
+    const instanceB = new MetaConversionsService(sharedPrisma as never, config);
+
+    const fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+        return new Response(JSON.stringify({ events_received: 1 }), {
+          status: 200,
+        });
+      });
+
+    await Promise.all([
+      instanceA.sendPurchase('order-1'),
+      instanceB.sendPurchase('order-1'),
+    ]);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(sentAt).toBeInstanceOf(Date);
   });
 });

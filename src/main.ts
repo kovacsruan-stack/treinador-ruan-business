@@ -1,10 +1,11 @@
-﻿import { ValidationPipe } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
-import { join } from 'node:path';
+﻿import { NestFactory } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import helmet from 'helmet';
 import { AppModule } from './app.module';
-import { RequestContextMiddleware } from './shared/presentation/middleware/request-context.middleware';
+import {
+  configureApplication,
+  resolveHttpBootstrapOptions,
+} from './bootstrap/configure-application';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -12,25 +13,12 @@ async function bootstrap(): Promise<void> {
     rawBody: true,
     bodyParser: true,
   });
-  const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
-  app.set('trust proxy', trustProxyHops);
-  app.setGlobalPrefix('api/v1');
-  app.useStaticAssets(join(process.cwd(), 'public'));
-  app.use(helmet());
-  const requestContextMiddleware = new RequestContextMiddleware();
-  app.use(requestContextMiddleware.use.bind(requestContextMiddleware));
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      transformOptions: { enableImplicitConversion: false },
-    }),
-  );
+  const config = app.get(ConfigService);
+  configureApplication(app, resolveHttpBootstrapOptions(config));
   app.enableShutdownHooks();
 
-  const port = Number(process.env.PORT ?? 3000);
-  const host = process.env.HOST ?? '127.0.0.1';
+  const port = Number(config.get<string>('PORT') ?? 3000);
+  const host = config.get<string>('HOST') ?? '127.0.0.1';
   await app.listen(port, host);
 }
 

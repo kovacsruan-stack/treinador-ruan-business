@@ -18,6 +18,7 @@ Para eventos de WhatsApp, o payload inclui action_source=business_messaging, mes
 O consentimento Meta é separado do opt-in de marketing do WhatsApp. A revogação bloqueia eventos pendentes. A origem do consentimento e a versão do aviso são auditadas. Nenhum texto de mensagem, dado de saúde, lesão ou medida corporal é enviado. Não enviamos e-mail ou telefone nesta integração de CTWA: o click ID é o identificador de atribuição.
 
 Endpoints internos (header x-internal-api-key):
+
 - PATCH /api/v1/marketing/meta/customers/:customerId/consent body { "consent": true|false, "source": "WHATSAPP_CHAT|WEBSITE|CRM", "policyVersion": "2026-01" }
 - POST /api/v1/marketing/meta/customers/:customerId/qualified-lead
 

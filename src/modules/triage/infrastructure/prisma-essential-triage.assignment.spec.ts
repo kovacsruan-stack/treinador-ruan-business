@@ -46,7 +46,11 @@ describe('PrismaEssentialTriageRepository safe protocol assignment', () => {
       productProtocolAccess: {
         findMany: jest.fn().mockResolvedValue(options?.productLinks ?? []),
       },
-      customerProtocolAccess: { upsert: jest.fn().mockResolvedValue({}) },
+      customerProtocolAccess: {
+        upsert: jest.fn().mockResolvedValue({}),
+        findFirst: jest.fn().mockResolvedValue({ id: 'active-access-1' }),
+      },
+      journey: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       auditLog: { create: jest.fn().mockResolvedValue({}) },
     };
     const prisma = {

@@ -74,7 +74,6 @@ Logs estruturados com correlation ID, métricas de conversão e entrega, alertas
 - Estados de entrega são monotônicos e atualizam somente mensagens outbound identificadas por `providerMessageId`; metadados anteriores são preservados.
 - O worker de outbox possui um script PowerShell para invocar o endpoint interno protegido. A tarefa agendada ainda precisa ser criada no ambiente de homologação.
 
-
 ## Validacao de configuracao de ambiente - 24/11/2026
 
 - `ConfigModule` valida PORT, HOST e formato de DATABASE_URL antes de iniciar a aplicacao.
@@ -82,3 +81,37 @@ Logs estruturados com correlation ID, métricas de conversão e entrega, alertas
 - Credenciais Stripe devem ser fornecidas em par, com formato de chave/segredo reconhecido. `CHECKOUT_ENABLED=true` exige Stripe configurado e URLs HTTPS.
 - `META_APP_SECRET` e `META_WHATSAPP_VERIFY_TOKEN` devem ser configurados em conjunto.
 - A validacao reduz erros de configuracao e inicializacoes inseguras, mas nao substitui secret manager, rate limiting/WAF, revisao de infraestrutura ou homologacao externa.
+
+## Evolução Arquitetural Enterprise — 28/11/2026
+
+### 1. Centralização de Integrações e APIs (`IntegrationsModule`)
+
+- **Padrão Ports & Adapters e Provider Registry (`IntegrationAdapterRegistry`)**:
+  - Elimina condicionais espalhadas de provedores externos.
+  - Suporta registro e validação estruturada para 10 categorias: `AI` (`openai-responses`, `openai-chat-completions`), `META` (`meta-cloud`), `STRIPE` (`stripe-payments`), `N8N` (`n8n-orchestrator`), `SMTP` (`smtp-transport`), `EMAIL_SERVICE` (`email-http`), `S3_STORAGE` (`s3-compatible`), `GOOGLE_APIS` (`google-service-account`), `ANALYTICS` (`analytics-collector`) e `MONITORING` (`monitoring-telemetry`).
+- **Configuração Dinâmica sem Redeploy (`IntegrationConfigService`)**:
+  - Separa configurações não secretas (`config`), parâmetros operacionais (`operationalParams`) e segredos criptografados (`encryptedSecrets`).
+  - Isolamento por tenant (`tenantId`), cache em memória com TTL e invalidação imediata, controle de concorrência otimista (`expectedVersion` com `409 Conflict` em colisão) e histórico de revisões com rollback instantâneo (`rollbackToVersion`).
+- **Cofre Criptográfico de Credenciais (`CredentialCryptoService`)**:
+  - Criptografia em repouso com **AES-256-GCM** (IV de 12 bytes, tag de autenticação de 16 bytes, chave derivada via HKDF-SHA256) e **AAD (Additional Authenticated Data)** vinculando `tenantId:category:providerKey:fieldName:keyVersion`.
+  - Fail-closed obrigatório: bloqueia armazenamento de credenciais caso nenhuma chave mestra (`CREDENTIALS_MASTER_KEY` ou `CREDENTIALS_MASTER_KEY_V1`) esteja configurada no ambiente, impedindo chaves efêmeras.
+  - Suporte a rotação de chaves criptográficas com versionamento (`v1` → `v2` via `CREDENTIALS_ACTIVE_KEY_VERSION`).
+  - Nunca retorna segredos em texto puro; a API retorna exclusivamente máscaras (`sk-****1234`).
+
+### 2. Gateway Inteligente de Provedores de IA (`AiProviderGateway`)
+
+- Suporte a registro dinâmico de provedores compatíveis com OpenAI sem alteração de código (`registerDynamicProvider`), troca dinâmica de provedor principal (`setPrimaryProvider`) e health check individual por provedor (`checkProviderHealth`).
+- Seleção inteligente ponderando 7 critérios: disponibilidade, custo estimado, latência recente, capacidade do modelo (tool calling), prioridade configurada, limite financeiro e autorização LGPD de compartilhamento de dados.
+- Governança financeira completa: orçamento diário e mensal global, limite por provedor, limite por cliente, limite de orçamento/tokens por conversa, rate limiting por minuto (RPM e TPM), retry com backoff exponencial e jitter, e **Kill Switch Financeiro** (acionamento automático ao atingir teto de orçamento ou manual pelo administrador).
+
+### 3. Confiabilidade de Filas, Lease Fencing e Reconciliação (`Section 7`)
+
+- **Meta Lead Events (`MetaLeadEventsService`)**:
+  - Implementada `leaseToken` UUID persistida e fencing token em todas as transições de estado (`PENDING/RETRY -> PROCESSING -> SENT / RETRY / FAILED / CANCELLED`), além de revogação de lease em opt-out concorrente.
+- **Meta Purchase (`MetaConversionsService`)**:
+  - Implementada reserva atômica do envio via compare-and-swap (`updateMany` com marcador de lease e TTL de 5 minutos), impedindo que duas instâncias concorrentes disparem eventos `Purchase` duplicados para o mesmo pedido na Meta Conversions API.
+- **WhatsApp Outbox (`WhatsAppOutboxService`) — Reconciliação de Entregas Ambíguas**:
+  - Mensagens em `PROCESSING` cujo lease expirou sem `providerMessageId` persistido nunca são reenviadas automaticamente.
+  - Fluxo formal de reconciliação (`listAmbiguousDeliveries` e `reconcileAmbiguousDelivery` com resoluções `CONFIRMED_SENT`, `RETRY` ou `CANCEL`) executado em transação `Serializable` com trilha em `AuditLog` e alerta crítico dedicado (`whatsapp.outbox_ambiguous`).
+- **Avaliação de `@nestjs/outbox`**:
+  - Avaliado o pacote `@nestjs/outbox` como referência arquitetural. Optou-se por manter e evoluir a implementação transacional nativa em Prisma (`WhatsAppOutbox`, `WebhookEvent`, `MetaLeadEvent`), evitando introduzir uma segunda infraestrutura de filas/ORM e mantendo consistência transacional `Serializable` no mesmo banco PostgreSQL 16.

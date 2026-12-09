@@ -91,6 +91,57 @@ describe('AdminLocalAccessGuard', () => {
     ).toThrow(ForbiddenException);
   });
 
+  it.each([
+    ['x-real-ip', '127.0.0.1'],
+    ['x-forwarded-host', '127.0.0.1'],
+    ['x-forwarded-port', '3000'],
+    ['x-forwarded-prefix', '/admin'],
+    ['x-forwarded-proto', 'https'],
+  ])('rejects requests with untrusted %s headers', (header, value) => {
+    expect(() =>
+      guard.canActivate(
+        createContext({
+          headers: { [header]: value },
+        }),
+      ),
+    ).toThrow(ForbiddenException);
+  });
+
+  it('rejects cross-site fetch metadata', () => {
+    expect(() =>
+      guard.canActivate(
+        createContext({
+          headers: { 'sec-fetch-site': 'cross-site' },
+          get: jest.fn((name: string) =>
+            name === 'host'
+              ? '127.0.0.1:3000'
+              : name === 'origin'
+                ? 'http://127.0.0.1:3000'
+                : name === 'sec-fetch-site'
+                  ? 'cross-site'
+                  : undefined,
+          ),
+        }),
+      ),
+    ).toThrow(ForbiddenException);
+  });
+
+  it('rejects a same-host request with a mismatched origin scheme', () => {
+    expect(() =>
+      guard.canActivate(
+        createContext({
+          get: jest.fn((name: string) =>
+            name === 'host'
+              ? '127.0.0.1:3000'
+              : name === 'origin'
+                ? 'https://127.0.0.1:3000'
+                : undefined,
+          ),
+        }),
+      ),
+    ).toThrow(ForbiddenException);
+  });
+
   it('sets no-store response headers', () => {
     const context = createContext();
     guard.canActivate(context);

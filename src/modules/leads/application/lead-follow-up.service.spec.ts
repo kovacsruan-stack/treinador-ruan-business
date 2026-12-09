@@ -101,6 +101,26 @@ describe('LeadFollowUpService', () => {
     );
   });
 
+  it('rejects unexpected fields when scheduling a follow-up', async () => {
+    await expect(
+      service.schedule('lead-1', {
+        scheduledAt: new Date(Date.now() + 60_000).toISOString(),
+        status: 'COMPLETED',
+      } as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects unexpected fields when updating a follow-up', async () => {
+    await expect(
+      service.update('follow-up-1', {
+        status: 'COMPLETED',
+        leadId: 'another-lead',
+      } as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('rejects duplicate pending tasks', async () => {
     tx.leadFollowUp.findFirst.mockResolvedValue({ id: 'existing' });
     await expect(
@@ -147,6 +167,13 @@ describe('LeadFollowUpService', () => {
         scheduledAt: new Date(Date.now() - 60_000).toISOString(),
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('requires an explicit ISO 8601 timezone for scheduled dates', async () => {
+    await expect(
+      service.schedule('lead-1', { scheduledAt: '2027-01-15T10:00:00' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('marks a pending task complete and audits the action', async () => {
@@ -208,6 +235,96 @@ describe('LeadFollowUpService', () => {
         }),
       }),
     );
+  });
+
+  it('schedules an idempotent internal task when a checkout expires', async () => {
+    tx.leadFollowUp.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+
+    await expect(
+      service.scheduleCheckoutRecovery(tx as never, 'lead-1', 'order-123'),
+    ).resolves.toEqual({ id: 'follow-up-1', scheduled: true });
+
+    expect(tx.leadFollowUp.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // Jest asymmetric matcher typings expose any for nested payloads.
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        data: expect.objectContaining({
+          leadId: 'lead-1',
+          sequence: 1,
+          channel: 'WHATSAPP',
+          status: 'PENDING',
+          idempotencyKey: 'checkout:order-123:lead-recovery',
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          note: expect.stringContaining('Revisão humana'),
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          scheduledAt: expect.any(Date),
+        }),
+        select: { id: true },
+      }),
+    );
+    expect(tx.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // Jest asymmetric matcher typings expose any for nested payloads.
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        data: expect.objectContaining({
+          action: 'CHECKOUT_RECOVERY_TASK_SCHEDULED',
+          entityType: 'LeadFollowUp',
+        }),
+      }),
+    );
+  });
+
+  it('does not create duplicate checkout recovery tasks', async () => {
+    tx.leadFollowUp.findFirst.mockResolvedValueOnce({ id: 'existing-task' });
+
+    await expect(
+      service.scheduleCheckoutRecovery(tx as never, 'lead-1', 'order-123'),
+    ).resolves.toEqual({ id: 'existing-task', scheduled: false });
+
+    expect(tx.leadFollowUp.create).not.toHaveBeenCalled();
+  });
+
+  it('does not create checkout recovery tasks without a selected contact channel', async () => {
+    tx.lead.findUnique.mockResolvedValue({
+      id: 'lead-1',
+      status: 'NEW',
+      contactChannel: null,
+    });
+
+    await expect(
+      service.scheduleCheckoutRecovery(tx as never, 'lead-1', 'order-123'),
+    ).resolves.toBeNull();
+
+    expect(tx.leadFollowUp.create).not.toHaveBeenCalled();
+  });
+
+  it('does not create checkout recovery tasks for converted or lost leads', async () => {
+    tx.lead.findUnique.mockResolvedValue({
+      id: 'lead-1',
+      status: 'CONVERTED',
+      contactChannel: 'WHATSAPP',
+    });
+
+    await expect(
+      service.scheduleCheckoutRecovery(tx as never, 'lead-1', 'order-123'),
+    ).resolves.toBeNull();
+
+    expect(tx.leadFollowUp.findFirst).not.toHaveBeenCalled();
+    expect(tx.leadFollowUp.create).not.toHaveBeenCalled();
+  });
+
+  it('reuses an existing pending lead task instead of creating a second one', async () => {
+    tx.leadFollowUp.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'existing-pending-task' });
+
+    await expect(
+      service.scheduleCheckoutRecovery(tx as never, 'lead-1', 'order-123'),
+    ).resolves.toEqual({ id: 'existing-pending-task', scheduled: false });
+
+    expect(tx.leadFollowUp.create).not.toHaveBeenCalled();
   });
 
   it('returns not found when updating a missing task', async () => {

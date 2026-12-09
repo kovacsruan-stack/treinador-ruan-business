@@ -3,6 +3,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Length,
   Matches,
   Max,
   Min,
@@ -42,4 +43,11 @@ export class AssignEssentialProtocolDto {
   @IsString()
   @Matches(/^[A-Za-z0-9-]{3,60}$/)
   protocolCode!: string;
+}
+
+export class SubmitPublicEssentialTriageDto extends SubmitEssentialTriageDto {
+  @IsString()
+  @Length(40, 1024)
+  @Matches(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/)
+  token!: string;
 }

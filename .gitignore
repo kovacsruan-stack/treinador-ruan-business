@@ -1,4 +1,4 @@
-node_modules/
+﻿node_modules/
 dist/
 coverage/
 .env
@@ -16,3 +16,5 @@ api.stderr.log
 *.bak.*
 *.bak-*
 .backups/
+
+!.env.production.example

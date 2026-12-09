@@ -107,6 +107,39 @@ describe('CommercialQualificationService', () => {
     expect(result.data.obstacle).toBe('HEALTH_REVIEW_REQUIRED');
   });
 
+  it.each([
+    'Tenho tendinite no ombro.',
+    'Estou me recuperando de uma cirurgia.',
+    'Tenho hérnia de disco.',
+    'Meu médico indicou restrição médica para exercícios.',
+    'Sinto dormência na perna durante o treino.',
+  ])('requires human review for the health signal: %s', (message) => {
+    const result = service.extract(message, null);
+    expect(result.data.obstacle).toBe('HEALTH_REVIEW_REQUIRED');
+    expect(result.stage).toBe('REVIEW_REQUIRED');
+    expect(result.completed).toBe(false);
+  });
+
+  it('does not flag an explicitly denied health condition', () => {
+    const result = service.extract('Não tenho tendinite.', null);
+    expect(result.data.obstacle).toBeUndefined();
+  });
+
+  it('does not route negated health lists to human review', () => {
+    const result = service.extract('Não tenho nenhuma dor ou lesão.', null);
+    expect(result.data.obstacle).toBeUndefined();
+    expect(result.stage).not.toBe('REVIEW_REQUIRED');
+  });
+
+  it('still routes a positive health disclosure after a denial to human review', () => {
+    const result = service.extract(
+      'Não tenho dor, mas estou com tendinite no ombro.',
+      null,
+    );
+    expect(result.data.obstacle).toBe('HEALTH_REVIEW_REQUIRED');
+    expect(result.stage).toBe('REVIEW_REQUIRED');
+  });
+
   it('does not mark a complete profile as commercially qualified when health review is required', () => {
     const result = service.extract(
       'Quero emagrecer, funcional, iniciante, 3 vezes por semana, à noite e tenho dor no joelho.',

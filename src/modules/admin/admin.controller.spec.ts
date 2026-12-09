@@ -27,7 +27,11 @@ describe('AdminController CRM', () => {
       findMany: jest.fn(),
       findUnique: jest.fn(),
     },
-    whatsAppConversationMessage: { findMany: jest.fn() },
+    whatsAppConversationMessage: {
+      findMany: jest.fn(),
+      count: jest.fn(),
+    },
+    aiUsageRecord: { aggregate: jest.fn() },
     whatsAppInboundJob: {
       groupBy: jest.fn(),
       findFirst: jest.fn(),
@@ -84,6 +88,16 @@ describe('AdminController CRM', () => {
       customer: { whatsappMarketingOptOutAt: null },
     });
     prisma.whatsAppConversationMessage.findMany.mockResolvedValue([]);
+    prisma.whatsAppConversationMessage.count.mockResolvedValue(0);
+    prisma.aiUsageRecord.aggregate.mockResolvedValue({
+      _count: { _all: 0 },
+      _sum: {
+        inputTokens: 0,
+        cachedInputTokens: 0,
+        outputTokens: 0,
+        estimatedCostUsd: null,
+      },
+    });
     prisma.whatsAppInboundJob.groupBy.mockResolvedValue([]);
     prisma.whatsAppInboundJob.findFirst.mockResolvedValue(null);
     prisma.whatsAppInboundJob.count.mockResolvedValue(0);
@@ -245,6 +259,115 @@ describe('AdminController CRM', () => {
     expect(prisma.lead.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 8 }),
     );
+  });
+
+  it('returns a bounded weekly business report without customer PII', async () => {
+    prisma.lead.groupBy.mockResolvedValue([
+      { status: 'NEW', _count: { _all: 2 } },
+      { status: 'QUALIFIED', _count: { _all: 1 } },
+    ]);
+    prisma.order.groupBy.mockResolvedValue([
+      {
+        currency: 'BRL',
+        _sum: { total: '55.80' },
+        _count: { _all: 2 },
+      },
+    ]);
+    prisma.order.count.mockResolvedValue(3);
+    prisma.auditLog.count.mockResolvedValueOnce(4).mockResolvedValueOnce(2);
+    prisma.whatsAppConversationMessage.count
+      .mockResolvedValueOnce(9)
+      .mockResolvedValueOnce(7);
+    prisma.aiUsageRecord.aggregate.mockResolvedValue({
+      _count: { _all: 10 },
+      _sum: {
+        inputTokens: 1000,
+        cachedInputTokens: 100,
+        outputTokens: 200,
+        estimatedCostUsd: '0.25',
+      },
+    });
+
+    const result = (await controller.getWeeklyReport()) as {
+      mode: string;
+      period: { days: number; from: Date; to: Date };
+      acquisition: { totalLeads: number; byStatus: Record<string, number> };
+      sales: {
+        paidOrdersCount: number;
+        revenueByCurrency: Record<string, string>;
+        pendingOrdersCount: number;
+        expiredCheckouts: number;
+        recoveryTasksScheduled: number;
+      };
+      whatsapp: { inboundMessages: number; outboundMessages: number };
+      ai: {
+        requests: number;
+        inputTokens: number;
+        cachedInputTokens: number;
+        outputTokens: number;
+        estimatedCostUsd: string;
+      };
+    };
+
+    expect(result).toMatchObject({
+      mode: 'LOCAL_READ_ONLY',
+      period: { days: 7 },
+      acquisition: {
+        totalLeads: 3,
+        byStatus: { NEW: 2, QUALIFIED: 1 },
+      },
+      sales: {
+        paidOrdersCount: 2,
+        revenueByCurrency: { BRL: '55.80' },
+        pendingOrdersCount: 3,
+        expiredCheckouts: 4,
+        recoveryTasksScheduled: 2,
+      },
+      whatsapp: { inboundMessages: 9, outboundMessages: 7 },
+      ai: {
+        requests: 10,
+        inputTokens: 1000,
+        cachedInputTokens: 100,
+        outputTokens: 200,
+        estimatedCostUsd: '0.25',
+      },
+    });
+
+    expect(prisma.lead.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        by: ['status'],
+        // Jest asymmetric matcher typings expose any for nested query values.
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        where: { createdAt: { gte: expect.any(Date) } },
+      }),
+    );
+    expect(prisma.order.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        by: ['currency'],
+        where: {
+          status: 'PAID',
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          paidAt: { gte: expect.any(Date) },
+        },
+      }),
+    );
+    expect(prisma.aiUsageRecord.aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        where: { createdAt: { gte: expect.any(Date) } },
+      }),
+    );
+    expect(JSON.stringify(result)).not.toContain('email');
+    expect(JSON.stringify(result)).not.toContain('phone');
+  });
+
+  it('rejects invalid weekly report windows before querying the database', async () => {
+    await expect(controller.getWeeklyReport('91')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(prisma.lead.groupBy).not.toHaveBeenCalled();
+    expect(prisma.order.groupBy).not.toHaveBeenCalled();
+    expect(prisma.aiUsageRecord.aggregate).not.toHaveBeenCalled();
   });
 
   it('rejects unsupported CRM status filters', async () => {
@@ -528,7 +651,8 @@ describe('AdminController CRM', () => {
         attempts: 6,
         nextAttemptAt: new Date(),
         lockedAt: null,
-        lastError: 'Bearer abc123 api_key=sk-secret caller +55 31 99999-1234',
+        lastError:
+          'Bearer abc123 api_key=sk-secret caller ruan@example.com +55 31 99999-1234\nInjected log line',
         completedAt: null,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -541,6 +665,9 @@ describe('AdminController CRM', () => {
     expect(result[0]?.lastError).not.toContain('abc123');
     expect(result[0]?.lastError).not.toContain('sk-secret');
     expect(result[0]?.lastError).not.toContain('99999-1234');
+    expect(result[0]?.lastError).not.toContain('ruan@example.com');
+    expect(result[0]?.lastError).not.toContain('\n');
+    expect(result[0]?.lastError).toContain('[redacted email]');
     expect(result[0]?.lastError).toContain('[redacted phone]');
   });
 
@@ -756,6 +883,23 @@ describe('AdminController CRM', () => {
     });
   });
 
+  it('rejects unexpected fields in human reply payloads before queuing', async () => {
+    const outbox = (
+      controller as unknown as { whatsappOutbox: { enqueue: jest.Mock } }
+    ).whatsappOutbox;
+    await expect(
+      controller.queueHumanWhatsAppReply(
+        '11111111-1111-4111-8111-111111111111',
+        {
+          message: 'Olá! Posso ajudar?',
+          idempotencyKey: '11111111-1111-4111-8111-111111111112',
+          origin: 'AI',
+        } as never,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+  });
+
   it('rejects invalid human reply payloads before queuing', async () => {
     const outbox = (
       controller as unknown as { whatsappOutbox: { enqueue: jest.Mock } }
@@ -770,5 +914,111 @@ describe('AdminController CRM', () => {
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(outbox.enqueue).not.toHaveBeenCalled();
+  });
+
+  describe('Retention endpoints', () => {
+    it('throws NotFoundException when student retention service is unavailable', async () => {
+      await expect(controller.getRetentionMetrics()).rejects.toThrow(
+        'Módulo de pós-venda e retenção indisponível.',
+      );
+      await expect(controller.listRetentionCheckIns()).rejects.toThrow(
+        'Módulo de pós-venda e retenção indisponível.',
+      );
+      await expect(
+        controller.getRetentionCheckInById(
+          '11111111-1111-4111-8111-111111111111',
+        ),
+      ).rejects.toThrow('Módulo de pós-venda e retenção indisponível.');
+      await expect(
+        controller.updateRetentionCheckIn(
+          '11111111-1111-4111-8111-111111111111',
+          { status: 'READY' },
+        ),
+      ).rejects.toThrow('Módulo de pós-venda e retenção indisponível.');
+    });
+
+    it('delegates metrics, query, fetch, and updates when student retention is provided', async () => {
+      const mockRetentionService = {
+        getRetentionMetrics: jest.fn().mockResolvedValue({
+          totalCheckIns: 10,
+          overallResponseRatePercent: 85,
+        }),
+        listCheckIns: jest.fn().mockResolvedValue({
+          items: [{ id: '11111111-1111-4111-8111-111111111111' }],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        }),
+        getCheckInById: jest.fn().mockResolvedValue({
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'SCHEDULED',
+        }),
+        updateCheckIn: jest.fn().mockResolvedValue({
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'READY',
+        }),
+      };
+
+      const retentionController = new AdminController(
+        prisma as unknown as PrismaService,
+        { getProviderReadiness: jest.fn() } as never,
+        {
+          takeOver: jest.fn(),
+          resumeAutomation: jest.fn(),
+        } as unknown as ConversationOrchestratorService,
+        { enqueue: jest.fn() } as never,
+        leadFollowUps as never,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        mockRetentionService as never,
+      );
+
+      const metrics = await retentionController.getRetentionMetrics();
+      expect(metrics).toEqual({
+        totalCheckIns: 10,
+        overallResponseRatePercent: 85,
+      });
+
+      const list = await retentionController.listRetentionCheckIns(
+        'SCHEDULED',
+        'DAY_7_ONBOARDING',
+      );
+      expect(list).toEqual({
+        items: [{ id: '11111111-1111-4111-8111-111111111111' }],
+        total: 1,
+        limit: 50,
+        offset: 0,
+      });
+      expect(mockRetentionService.listCheckIns).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'SCHEDULED',
+          type: 'DAY_7_ONBOARDING',
+        }),
+      );
+
+      const single = await retentionController.getRetentionCheckInById(
+        '11111111-1111-4111-8111-111111111111',
+      );
+      expect(single).toEqual({
+        id: '11111111-1111-4111-8111-111111111111',
+        status: 'SCHEDULED',
+      });
+
+      const updated = await retentionController.updateRetentionCheckIn(
+        '11111111-1111-4111-8111-111111111111',
+        { status: 'READY', internalNotes: 'Liberado' },
+      );
+      expect(updated).toEqual({
+        id: '11111111-1111-4111-8111-111111111111',
+        status: 'READY',
+      });
+      expect(mockRetentionService.updateCheckIn).toHaveBeenCalledWith(
+        '11111111-1111-4111-8111-111111111111',
+        { status: 'READY', internalNotes: 'Liberado' },
+        { actorType: 'STAFF', actorId: 'admin' },
+      );
+    });
   });
 });

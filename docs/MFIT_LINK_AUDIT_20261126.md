@@ -14,17 +14,17 @@ O bloqueio não é falta de cadastro das URLs. O bloqueio está na **associaçã
 
 ## 2. Evidências do banco
 
-| Verificação | Resultado |
-|---|---:|
-| Protocolos legados | 16 |
-| Protocolos com URL MFIT preenchida e host permitido | 16/16 |
-| Versões com URL MFIT preenchida e host permitido | 16/16 |
-| Séries cadastradas | 16 |
-| Versões das séries com URL MFIT preenchida e host permitido | 16/16 |
-| Séries associadas ao `TREINO-ESSENCIAL` | 0/16 |
-| Séries associadas ao `CLUBE-TREINADOR-RUAN` | 16/16 |
-| Versões `PUBLISHED + APPROVED + isCurrent` | 0/16 |
-| Protocolos legados `ACTIVE + APPROVED` | 0/16 |
+| Verificação                                                 | Resultado |
+| ----------------------------------------------------------- | --------: |
+| Protocolos legados                                          |        16 |
+| Protocolos com URL MFIT preenchida e host permitido         |     16/16 |
+| Versões com URL MFIT preenchida e host permitido            |     16/16 |
+| Séries cadastradas                                          |        16 |
+| Versões das séries com URL MFIT preenchida e host permitido |     16/16 |
+| Séries associadas ao `TREINO-ESSENCIAL`                     |      0/16 |
+| Séries associadas ao `CLUBE-TREINADOR-RUAN`                 |     16/16 |
+| Versões `PUBLISHED + APPROVED + isCurrent`                  |      0/16 |
+| Protocolos legados `ACTIVE + APPROVED`                      |      0/16 |
 
 O produto `TREINO-ESSENCIAL` está `DRAFT`, sem vínculos em `ProductProtocol` e sem vínculos em `ProductProtocolAccess`. As 16 séries estão atualmente associadas ao produto `CLUBE-TREINADOR-RUAN`, não ao Treino Essencial.
 
@@ -74,7 +74,6 @@ Nenhuma dessas ações de escrita, publicação ou ativação foi executada nest
 - `src/modules/triage/infrastructure/prisma-essential-triage.repository.ts` — submissão pós-pagamento e consulta de séries elegíveis.
 - `src/modules/triage/domain/essential-protocol-matcher.ts` — regras de seleção determinística e validação de URL MFIT.
 
-
 ## Atualização — associação ao Treino Essencial (26/11/2026)
 
 Após confirmação do responsável pelo produto de que todos os protocolos existentes pertencem ao Treino Essencial, foram associados os 16 registros de `ProtocolSeries` ao produto `TREINO-ESSENCIAL` por meio de `ProductProtocolAccess`.
@@ -96,6 +95,7 @@ O preflight foi reexecutado em modo somente leitura. Resultado: 16 séries vincu
 A mensagem do preflight que agrega publicação, versão atual e URL deve ser interpretada com a auditoria anterior: as URLs MFIT estão cadastradas e passaram pela validação estrutural de HTTPS/host permitido; o impedimento atual é o estado `DRAFT` e `isCurrent=false`, não ausência de link.
 
 Testes focados executados após a associação:
+
 - `prisma-essential-triage.assignment.spec.ts`
 - `prisma-essential-triage.repository.spec.ts`
 - `essential-protocol-matcher.spec.ts`

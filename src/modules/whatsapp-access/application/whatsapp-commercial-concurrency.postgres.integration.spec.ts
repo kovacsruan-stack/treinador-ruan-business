@@ -36,8 +36,30 @@ const integrationEnabled =
 
     beforeAll(async () => {
       await prisma.$connect();
+      await prisma.whatsAppInboundJob.deleteMany({
+        where: {
+          message: {
+            OR: [
+              { providerMessageId: { startsWith: 'fifo-' } },
+              { providerMessageId: { startsWith: 'integration-' } },
+            ],
+          },
+        },
+      });
+      await prisma.whatsAppConversationMessage.deleteMany({
+        where: {
+          OR: [
+            { providerMessageId: { startsWith: 'fifo-' } },
+            { providerMessageId: { startsWith: 'integration-' } },
+          ],
+        },
+      });
       const customer = await prisma.customer.create({
-        data: { phoneE164, name: 'Concurrency Integration' },
+        data: {
+          phoneE164,
+          name: 'Concurrency Integration',
+          whatsappOptInAt: new Date(),
+        },
         select: { id: true },
       });
       customerId = customer.id;
@@ -50,6 +72,18 @@ const integrationEnabled =
 
     afterAll(async () => {
       if (conversationId) {
+        await prisma.whatsAppInboundJob.deleteMany({
+          where: { conversationId },
+        });
+        await prisma.whatsAppOutbox.deleteMany({
+          where: { conversationId },
+        });
+        await prisma.aiUsageRecord.deleteMany({
+          where: { conversationId },
+        });
+        await prisma.whatsAppConversationMessage.deleteMany({
+          where: { conversationId },
+        });
         await prisma.whatsAppConversation.delete({
           where: { id: conversationId },
         });

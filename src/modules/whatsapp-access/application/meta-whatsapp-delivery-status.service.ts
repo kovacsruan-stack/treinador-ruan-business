@@ -7,6 +7,8 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 
+const MAX_FUTURE_STATUS_CLOCK_SKEW_MS = 5 * 60 * 1000;
+
 export interface MetaDeliveryStatus {
   id: string;
   status: 'sent' | 'delivered' | 'read' | 'failed';
@@ -185,7 +187,9 @@ export class MetaWhatsAppDeliveryStatusService {
       typeof item.timestamp === 'string' &&
       /^\d{8,15}$/.test(item.timestamp) &&
       Number.isFinite(Number(item.timestamp)) &&
-      !Number.isNaN(new Date(Number(item.timestamp) * 1000).getTime())
+      !Number.isNaN(new Date(Number(item.timestamp) * 1000).getTime()) &&
+      Number(item.timestamp) * 1000 <=
+        Date.now() + MAX_FUTURE_STATUS_CLOCK_SKEW_MS
     );
   }
 

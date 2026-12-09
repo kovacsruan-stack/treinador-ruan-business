@@ -10,6 +10,8 @@ import { LeadsModule } from './modules/leads/leads.module';
 import { CheckoutModule } from './modules/checkout/checkout.module';
 import { HealthModule } from './modules/health/presentation/health.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { IntegrationsModule } from './modules/integrations/integrations.module';
+import { StudentRetentionModule } from './modules/student-retention/student-retention.module';
 import { ApplicationErrorFilter } from './shared/presentation/application-error.filter';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 import { RateLimitModule } from './shared/infrastructure/rate-limit/rate-limit.module';
@@ -24,6 +26,7 @@ import { validateEnvironment } from './shared/infrastructure/config/environment.
     }),
     PrismaModule,
     RateLimitModule,
+    IntegrationsModule,
     HealthModule,
     CatalogModule,
     TriageModule,
@@ -32,6 +35,7 @@ import { validateEnvironment } from './shared/infrastructure/config/environment.
     CheckoutModule,
     MetaMarketingModule,
     LeadsModule,
+    StudentRetentionModule,
     AdminModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ApplicationErrorFilter }],

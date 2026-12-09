@@ -1,3 +1,5 @@
+import { hasPositiveHealthSignal } from './health-signal.policy';
+
 export enum ConversationMode {
   AUTOMATED = 'AUTOMATED',
   HUMAN_HANDOFF = 'HUMAN_HANDOFF',
@@ -48,14 +50,8 @@ const OPT_OUT_PATTERNS = [
 ] as const;
 
 const HUMAN_PATTERNS = [
-  /\b(falar|conversar) com (uma pessoa|alguem|atendente|ruan)\b/,
+  /\b(falar|conversar)\s+(?:diretamente\s+)?com\s+(?:(?:o|a)\s+)?(uma pessoa|alguem|atendente|atendimento|equipe|ruan)\b/,
   /\b(atendimento humano|pessoa de verdade|quero o ruan)\b/,
-] as const;
-
-const HEALTH_PATTERNS = [
-  /\b(dor|machuquei|lesao|lesionado|cirurgia|pos operatorio)\b/,
-  /\b(tontura|desmaio|falta de ar|dor no peito|formigamento)\b/,
-  /\b(gravidez|gestante|pressao alta|problema cardiaco)\b/,
 ] as const;
 
 const BILLING_PATTERNS = [
@@ -76,7 +72,7 @@ export function classifyConversationIntent(
   if (matchesAny(message, OPT_OUT_PATTERNS)) return ConversationIntent.OPT_OUT;
   if (matchesAny(message, HUMAN_PATTERNS))
     return ConversationIntent.HUMAN_REQUEST;
-  if (matchesAny(message, HEALTH_PATTERNS))
+  if (hasPositiveHealthSignal(message))
     return ConversationIntent.HEALTH_OR_INJURY;
   if (matchesAny(message, BILLING_PATTERNS))
     return ConversationIntent.BILLING_OR_ACCESS;

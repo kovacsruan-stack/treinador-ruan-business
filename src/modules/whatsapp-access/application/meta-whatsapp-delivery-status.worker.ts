@@ -1,4 +1,5 @@
-﻿import {
+import { ConfigService } from '@nestjs/config';
+import {
   Injectable,
   Logger,
   OnModuleDestroy,
@@ -12,14 +13,23 @@ export class MetaWhatsAppDeliveryStatusWorker
 {
   private readonly logger = new Logger(MetaWhatsAppDeliveryStatusWorker.name);
   private readonly intervalMs = 15_000;
-  private interval?: NodeJS.Timeout;
-  private processing = false;
+  private interval: NodeJS.Timeout | null = null;
+  private activeCycle: Promise<number> | null = null;
+  private shuttingDown = false;
 
   constructor(
     private readonly deliveryStatuses: MetaWhatsAppDeliveryStatusService,
+    private readonly config: ConfigService,
   ) {}
 
   onModuleInit(): void {
+    if (
+      this.config.get<string>('WHATSAPP_DELIVERY_STATUS_WORKER_ENABLED') !==
+      'true'
+    ) {
+      return;
+    }
+
     this.interval = setInterval(() => {
       void this.runCycle('scheduled');
     }, this.intervalMs);
@@ -27,25 +37,34 @@ export class MetaWhatsAppDeliveryStatusWorker
     void this.runCycle('startup');
   }
 
-  onModuleDestroy(): void {
+  async onModuleDestroy(): Promise<void> {
+    this.shuttingDown = true;
     if (this.interval) clearInterval(this.interval);
-    this.interval = undefined;
+    this.interval = null;
+    await this.activeCycle?.then(() => undefined);
   }
 
   async runCycle(
     source: 'startup' | 'scheduled' = 'scheduled',
   ): Promise<number> {
-    if (this.processing) return 0;
-    this.processing = true;
+    if (this.shuttingDown || this.activeCycle) return 0;
+
+    const cycle = (async (): Promise<number> => {
+      try {
+        return await this.deliveryStatuses.processPending(100);
+      } catch {
+        this.logger.warn(
+          `Falha no ciclo ${source} de reconciliacao dos callbacks Meta.`,
+        );
+        return 0;
+      }
+    })();
+
+    this.activeCycle = cycle;
     try {
-      return await this.deliveryStatuses.processPending(100);
-    } catch {
-      this.logger.warn(
-        `Falha no ciclo ${source} de reconciliacao dos callbacks Meta.`,
-      );
-      return 0;
+      return await cycle;
     } finally {
-      this.processing = false;
+      if (this.activeCycle === cycle) this.activeCycle = null;
     }
   }
 }

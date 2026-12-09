@@ -153,6 +153,16 @@ describe('LeadAdminController', () => {
     });
   });
 
+  it('rejects extra fields in lead status updates', async () => {
+    await expect(
+      controller.updateStatus('8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12', {
+        status: 'CONTACTED',
+        source: 'forged',
+      } as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('rejects invalid pipeline transitions', async () => {
     await expect(
       controller.updateStatus('8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12', {

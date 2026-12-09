@@ -222,6 +222,25 @@ describe('MetaWhatsAppDeliveryStatusService', () => {
     expect(updateMany).not.toHaveBeenCalled();
   });
 
+  it('ignores delivery callbacks with timestamps beyond the allowed clock skew', async () => {
+    const futureTimestamp = String(
+      Math.floor((Date.now() + 10 * 60 * 1000) / 1000),
+    );
+
+    await expect(
+      service.persistAndApply([
+        {
+          id: 'wamid.future-status',
+          status: 'delivered',
+          timestamp: futureTimestamp,
+        },
+      ]),
+    ).resolves.toBe(0);
+
+    expect(webhookCreateMany).not.toHaveBeenCalled();
+    expect(findFirst).not.toHaveBeenCalled();
+  });
+
   it('ignores invalid, inbound and unknown provider message IDs', async () => {
     findFirst.mockResolvedValue(null);
 

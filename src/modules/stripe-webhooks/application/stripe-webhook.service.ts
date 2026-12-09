@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
+  Logger,
   Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -16,11 +17,23 @@ import {
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import { MetaConversionsService } from '../../meta-marketing/application/meta-conversions.service';
 import { WhatsAppAccessStatus } from '../../whatsapp-access/domain/whatsapp-access.policy';
+import { IntegrationConfigService } from '../../integrations/application/integration-config.service';
+import { LeadFollowUpService } from '../../leads/application/lead-follow-up.service';
+import { StudentRetentionService } from '../../student-retention/application/student-retention.service';
 
 type StripeObject = Record<string, unknown>;
 
+type StripeRiskContext = {
+  customerId: string | null;
+  subscriptionId: string | null;
+  orderId: string | null;
+  orderMatchesCharge?: boolean;
+  shouldBlock: boolean;
+};
+
 @Injectable()
 export class StripeWebhookService {
+  private readonly logger = new Logger(StripeWebhookService.name);
   private readonly stripe: Stripe | null;
   private readonly webhookSecret: string | null;
 
@@ -28,32 +41,103 @@ export class StripeWebhookService {
     private readonly prisma: PrismaService,
     config: ConfigService,
     @Optional() private readonly metaConversions?: MetaConversionsService,
+    @Optional() private readonly integrationConfigs?: IntegrationConfigService,
+    @Optional() private readonly leadFollowUps?: LeadFollowUpService,
+    @Optional() private readonly studentRetention?: StudentRetentionService,
   ) {
     const apiKey = config.get<string>('STRIPE_SECRET_KEY');
     this.webhookSecret = config.get<string>('STRIPE_WEBHOOK_SECRET') ?? null;
     this.stripe = apiKey ? new Stripe(apiKey) : null;
   }
 
+  private async resolveStripeRuntime(): Promise<{
+    stripe: Stripe;
+    webhookSecret: string;
+  }> {
+    if (this.integrationConfigs) {
+      try {
+        const resolved =
+          await this.integrationConfigs.resolveRuntimeIntegration(
+            'default',
+            'STRIPE',
+            'stripe',
+          );
+        const secretKey = resolved.decryptedSecrets.secretKey?.trim();
+        const webhookSecret = resolved.decryptedSecrets.webhookSecret?.trim();
+        if (secretKey && webhookSecret) {
+          return {
+            stripe: new Stripe(secretKey),
+            webhookSecret,
+          };
+        }
+      } catch {
+        // Fallback to static env config
+      }
+    }
+    if (this.stripe && this.webhookSecret) {
+      return { stripe: this.stripe, webhookSecret: this.webhookSecret };
+    }
+    throw new ServiceUnavailableException(
+      'Integração Stripe ainda não configurada.',
+    );
+  }
+
+  private async getStripeClient(): Promise<Stripe | null> {
+    if (this.integrationConfigs) {
+      try {
+        const resolved =
+          await this.integrationConfigs.resolveRuntimeIntegration(
+            'default',
+            'STRIPE',
+            'stripe',
+          );
+        const secretKey = resolved.decryptedSecrets.secretKey?.trim();
+        if (secretKey) return new Stripe(secretKey);
+      } catch {
+        // Fallback to static env config
+      }
+    }
+    return this.stripe;
+  }
+
   async handle(
     rawBody: Buffer,
     signature: string,
+    toleranceSeconds = 300,
   ): Promise<{ received: true; duplicate?: true }> {
-    if (!this.stripe || !this.webhookSecret) {
-      throw new ServiceUnavailableException(
-        'IntegraÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â£o Stripe ainda nÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â£o configurada.',
+    if (
+      !rawBody ||
+      rawBody.length === 0 ||
+      !signature ||
+      typeof signature !== 'string' ||
+      signature.trim() === ''
+    ) {
+      throw new BadRequestException(
+        'Payload bruto ou assinatura do webhook Stripe ausente.',
       );
     }
+    const { stripe, webhookSecret } = await this.resolveStripeRuntime();
     let event: Stripe.Event;
     try {
-      event = this.stripe.webhooks.constructEvent(
+      event = stripe.webhooks.constructEvent(
         rawBody,
         signature,
-        this.webhookSecret,
+        webhookSecret,
+        toleranceSeconds,
       );
-    } catch {
-      throw new BadRequestException(
-        'Assinatura do webhook Stripe invÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¡lida.',
-      );
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message.toLowerCase() : '';
+      if (errorMessage.includes('timestamp outside the tolerance zone')) {
+        this.logger.warn(
+          'Stripe webhook rejeitado: timestamp fora da janela de tolerância (proteção contra replay attack).',
+        );
+        throw new BadRequestException(
+          'Assinatura do webhook Stripe expirada (proteção anti-replay).',
+        );
+      }
+      this.logger.warn('Stripe webhook rejeitado: assinatura inválida.');
+      throw new BadRequestException('Assinatura do webhook Stripe inválida.');
     }
 
     return this.enqueueEvent(event);
@@ -125,12 +209,9 @@ export class StripeWebhookService {
     return visit(value) as Prisma.InputJsonValue;
   }
 
-  private async resolveRiskContext(event: Stripe.Event): Promise<{
-    customerId: string | null;
-    subscriptionId: string | null;
-    orderId: string | null;
-    shouldBlock: boolean;
-  } | null> {
+  private async resolveRiskContext(
+    event: Stripe.Event,
+  ): Promise<StripeRiskContext | null> {
     if (
       ![
         'charge.refunded',
@@ -149,20 +230,24 @@ export class StripeWebhookService {
           : this.readId(object.id);
     if (!chargeId) return null;
 
+    const stripe = await this.getStripeClient();
+    if (!stripe && event.type !== 'charge.refunded') return null;
+
     const charge =
       event.type === 'charge.refunded'
         ? event.data.object
-        : await this.stripe!.charges.retrieve(chargeId);
+        : await stripe!.charges.retrieve(chargeId);
     const chargeObject = charge as unknown as StripeObject;
     const paymentIntentId = this.readId(chargeObject.payment_intent);
-    const paymentIntent = paymentIntentId
-      ? await this.stripe!.paymentIntents.retrieve(paymentIntentId)
-      : null;
+    const paymentIntent =
+      paymentIntentId && stripe
+        ? await stripe.paymentIntents.retrieve(paymentIntentId)
+        : null;
     const orderId = paymentIntent?.metadata?.orderId ?? null;
     const invoiceId = this.readId(chargeObject.invoice);
     let subscriptionId: string | null = null;
-    if (invoiceId) {
-      const invoice = await this.stripe!.invoices.retrieve(invoiceId);
+    if (invoiceId && stripe) {
+      const invoice = await stripe.invoices.retrieve(invoiceId);
       subscriptionId =
         this.readId((invoice as unknown as StripeObject).subscription) ??
         this.readId(
@@ -181,23 +266,40 @@ export class StripeWebhookService {
     const isFullRefund =
       event.type === 'charge.refunded' &&
       charge.refunded &&
+      charge.amount > 0 &&
       charge.amount_refunded >= charge.amount;
+    let orderMatchesCharge = true;
+
+    if (event.type === 'charge.refunded' && orderId) {
+      const order = await this.prisma.order.findUnique({
+        where: { id: orderId },
+        select: { total: true, currency: true },
+      });
+      const expectedAmountMinor = order
+        ? Math.round(Number(order.total) * 100)
+        : Number.NaN;
+      orderMatchesCharge = Boolean(
+        order &&
+        Number.isSafeInteger(expectedAmountMinor) &&
+        expectedAmountMinor === charge.amount &&
+        order.currency.toUpperCase() === charge.currency.toUpperCase(),
+      );
+    }
+
     return {
       customerId: this.readId(chargeObject.customer),
       subscriptionId,
       orderId,
-      shouldBlock: event.type !== 'charge.refunded' || isFullRefund,
+      orderMatchesCharge,
+      shouldBlock:
+        event.type !== 'charge.refunded' ||
+        (isFullRefund && orderMatchesCharge),
     };
   }
 
   private async processEvent(
     event: Stripe.Event,
-    riskContext: {
-      customerId: string | null;
-      subscriptionId: string | null;
-      orderId: string | null;
-      shouldBlock: boolean;
-    } | null,
+    riskContext: StripeRiskContext | null,
   ): Promise<{ received: true; duplicate?: true }> {
     try {
       return await this.prisma.$transaction(
@@ -240,8 +342,12 @@ export class StripeWebhookService {
               break;
             case 'checkout.session.completed':
             case 'checkout.session.async_payment_succeeded':
-              await this.linkCheckoutCustomer(tx, event.data.object);
-              await this.completeCheckout(tx, event.data.object);
+              if (event.data.object.metadata?.flow === 'direct_v1') {
+                await this.completeDirectCheckout(tx, event.data.object);
+              } else {
+                await this.linkCheckoutCustomer(tx, event.data.object);
+                await this.completeCheckout(tx, event.data.object);
+              }
               break;
             case 'checkout.session.async_payment_failed':
               await this.failAsyncCheckout(tx, event.data.object);
@@ -256,6 +362,45 @@ export class StripeWebhookService {
             case 'charge.refunded':
             case 'charge.dispute.created':
             case 'radar.early_fraud_warning.created':
+              if (
+                event.type === 'charge.refunded' &&
+                riskContext &&
+                !riskContext.shouldBlock
+              ) {
+                const charge = event.data.object;
+                const isPartialRefund =
+                  charge.amount_refunded > 0 &&
+                  charge.amount_refunded < charge.amount;
+                const orderMismatch =
+                  Boolean(riskContext.orderId) &&
+                  riskContext.orderMatchesCharge === false;
+
+                if (isPartialRefund || orderMismatch) {
+                  await tx.auditLog.create({
+                    data: {
+                      actorType: 'SYSTEM',
+                      actorId: 'stripe-webhook',
+                      action: orderMismatch
+                        ? 'ORDER_REFUND_AMOUNT_CURRENCY_MISMATCH'
+                        : 'ORDER_PARTIALLY_REFUNDED_NO_ACCESS_REVOCATION',
+                      entityType: riskContext.orderId
+                        ? 'ORDER'
+                        : 'STRIPE_CHARGE',
+                      entityId: riskContext.orderId ?? charge.id,
+                      metadata: {
+                        stripeEventId: event.id,
+                        stripeChargeId: charge.id,
+                        orderId: riskContext.orderId,
+                        originalAmountMinor: charge.amount,
+                        refundedAmountMinor: charge.amount_refunded,
+                        currency: charge.currency.toUpperCase(),
+                        orderMatchesCharge:
+                          riskContext.orderMatchesCharge ?? null,
+                      },
+                    },
+                  });
+                }
+              }
               if (
                 event.type === 'radar.early_fraud_warning.created' &&
                 riskContext?.shouldBlock &&
@@ -422,6 +567,9 @@ export class StripeWebhookService {
       subscription.status,
       paidThrough,
     );
+
+    // StripeSubscription has no durable relation to an individual Order/Journey.
+    // Do not cancel customer-wide check-ins: that could affect unrelated purchases.
   }
 
   private async syncPaidInvoice(
@@ -515,16 +663,188 @@ export class StripeWebhookService {
     }
   }
 
-  private async completeCheckout(
+  private async completeDirectCheckout(
     tx: Prisma.TransactionClient,
     session: Stripe.Checkout.Session,
   ): Promise<void> {
     if (
       session.payment_status !== 'paid' &&
       session.payment_status !== 'no_payment_required'
+    ) {
+      return;
+    }
+    if (session.mode !== 'payment') {
+      throw new BadRequestException('Sessão direta Stripe com modo inválido.');
+    }
+
+    const orderId = session.metadata?.orderId;
+    if (
+      !orderId ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        orderId,
+      )
+    ) {
+      throw new BadRequestException(
+        'Identificador do pedido ausente ou inválido na sessão direta.',
+      );
+    }
+
+    const productCode = session.metadata?.productCode;
+    if (productCode !== 'TREINO-ESSENCIAL') {
+      throw new BadRequestException(
+        'Produto da sessão direta não reconhecido.',
+      );
+    }
+
+    const product = await tx.product.findFirst({
+      where: { code: productCode, status: 'ACTIVE' },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        price: true,
+        currency: true,
+        billingType: true,
+      },
+    });
+    if (!product || product.billingType !== ProductBillingType.ONE_TIME) {
+      throw new ServiceUnavailableException(
+        'Produto da compra direta não está disponível.',
+      );
+    }
+
+    const expectedAmount = Math.round(Number(product.price) * 100);
+    if (
+      !Number.isSafeInteger(expectedAmount) ||
+      session.amount_total !== expectedAmount ||
+      session.currency?.toUpperCase() !== product.currency
+    ) {
+      throw new BadRequestException(
+        'Valor ou moeda da sessão direta não corresponde ao catálogo.',
+      );
+    }
+
+    const existingOrder = await tx.order.findUnique({
+      where: {
+        provider_providerOrderId: {
+          provider: 'stripe',
+          providerOrderId: session.id,
+        },
+      },
+      select: { id: true },
+    });
+    if (existingOrder) {
+      if (existingOrder.id !== orderId) {
+        throw new BadRequestException(
+          'A sessão Stripe já está vinculada a outro pedido.',
+        );
+      }
+      await this.completeCheckout(tx, session, existingOrder.id);
+      return;
+    }
+
+    const customerDetails = session.customer_details;
+    const name = customerDetails?.name?.trim() ?? '';
+    const email = customerDetails?.email?.trim().toLowerCase() || null;
+    const phoneE164 = customerDetails?.phone?.trim() ?? '';
+    if (name.length < 2 || name.length > 160) {
+      throw new ServiceUnavailableException(
+        'O Stripe não retornou um nome válido para concluir o cadastro.',
+      );
+    }
+    if (!/^\+[1-9]\d{7,14}$/.test(phoneE164)) {
+      throw new ServiceUnavailableException(
+        'O Stripe não retornou um telefone internacional válido para concluir o cadastro.',
+      );
+    }
+
+    const stripeCustomerId = this.readId(session.customer);
+    const existingCustomer = await tx.customer.findUnique({
+      where: { phoneE164 },
+    });
+
+    let customerId: string;
+    if (existingCustomer) {
+      const updateData: Prisma.CustomerUpdateInput = {};
+      if (!existingCustomer.name) updateData.name = name;
+      if (!existingCustomer.email && email) updateData.email = email;
+      if (!existingCustomer.stripeCustomerId && stripeCustomerId) {
+        updateData.stripeCustomerId = stripeCustomerId;
+      }
+      const customer = Object.keys(updateData).length
+        ? await tx.customer.update({
+            where: { id: existingCustomer.id },
+            data: updateData,
+            select: { id: true },
+          })
+        : existingCustomer;
+      customerId = customer.id;
+    } else {
+      const customer = await tx.customer.create({
+        data: {
+          name,
+          email,
+          phoneE164,
+          stripeCustomerId,
+        },
+        select: { id: true },
+      });
+      customerId = customer.id;
+    }
+
+    const trackingConsent =
+      session.metadata?.marketingTrackingConsent === 'true';
+    const metaFbp = trackingConsent ? session.metadata?.metaFbp || null : null;
+    const metaFbc = trackingConsent ? session.metadata?.metaFbc || null : null;
+    const safeFbp =
+      metaFbp && /^fb\.1\.\d{10,13}\.\d{1,20}$/.test(metaFbp) ? metaFbp : null;
+    const safeFbc =
+      metaFbc && /^fb\.1\.\d{10,13}\.[A-Za-z0-9_-]{1,200}$/.test(metaFbc)
+        ? metaFbc
+        : null;
+
+    const order = await tx.order.create({
+      data: {
+        id: orderId,
+        customerId,
+        provider: 'stripe',
+        providerOrderId: session.id,
+        currency: product.currency,
+        total: product.price,
+        metaMarketingConsent: trackingConsent,
+        metaFbp: safeFbp,
+        metaFbc: safeFbc,
+        metaClientUserAgent: trackingConsent
+          ? session.metadata?.metaClientUserAgent?.slice(0, 500) || null
+          : null,
+        metaPurchaseEventId: randomUUID(),
+        items: {
+          create: {
+            productId: product.id,
+            productCodeSnapshot: product.code,
+            productNameSnapshot: product.name,
+            unitPriceSnapshot: product.price,
+            quantity: 1,
+          },
+        },
+      },
+      select: { id: true },
+    });
+
+    await this.completeCheckout(tx, session, order.id);
+  }
+
+  private async completeCheckout(
+    tx: Prisma.TransactionClient,
+    session: Stripe.Checkout.Session,
+    orderIdOverride?: string,
+  ): Promise<void> {
+    if (
+      session.payment_status !== 'paid' &&
+      session.payment_status !== 'no_payment_required'
     )
       return;
-    const orderId = session.metadata?.orderId;
+    const orderId = orderIdOverride ?? session.metadata?.orderId;
     if (!orderId) return;
 
     const order = await tx.order.findUnique({
@@ -535,7 +855,13 @@ export class StripeWebhookService {
       throw new ServiceUnavailableException(
         'Pedido local do checkout nÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â£o encontrado.',
       );
-    if (order.provider !== 'stripe' || order.providerOrderId !== session.id) {
+    const paymentLinkId = this.readId(
+      (session as unknown as StripeObject).payment_link,
+    );
+    const providerOrderMatches =
+      order.providerOrderId === session.id ||
+      Boolean(paymentLinkId && order.providerOrderId === paymentLinkId);
+    if (order.provider !== 'stripe' || !providerOrderMatches) {
       await tx.auditLog.create({
         data: {
           actorType: 'SYSTEM',
@@ -556,10 +882,39 @@ export class StripeWebhookService {
     )
       return;
 
+    const expectedAmount = Math.round(Number(order.total) * 100);
+    if (
+      !Number.isSafeInteger(expectedAmount) ||
+      session.amount_total !== expectedAmount ||
+      session.currency?.toUpperCase() !== order.currency
+    ) {
+      await tx.auditLog.create({
+        data: {
+          actorType: 'SYSTEM',
+          actorId: 'stripe-webhook',
+          action: 'CHECKOUT_AMOUNT_CURRENCY_MISMATCH',
+          entityType: 'ORDER',
+          entityId: order.id,
+          metadata: {
+            stripeSessionId: session.id,
+            expectedAmount,
+            receivedAmount: session.amount_total,
+            expectedCurrency: order.currency,
+            receivedCurrency: session.currency,
+          },
+        },
+      });
+      return;
+    }
+
     const paidAt = new Date();
     await tx.order.update({
       where: { id: order.id },
-      data: { status: 'PAID', paidAt },
+      data: {
+        status: 'PAID',
+        paidAt,
+        providerOrderId: session.id,
+      },
     });
 
     if (order.leadId) {
@@ -567,6 +922,7 @@ export class StripeWebhookService {
         where: { id: order.leadId },
         data: { status: 'CONVERTED' },
       });
+      await this.leadFollowUps?.cancelPendingForLead(tx, order.leadId);
     }
 
     const customer = await tx.customer.findUnique({
@@ -599,7 +955,7 @@ export class StripeWebhookService {
       });
     }
 
-    await tx.journey.upsert({
+    const journey = await tx.journey.upsert({
       where: { orderId: order.id },
       create: {
         orderId: order.id,
@@ -608,6 +964,17 @@ export class StripeWebhookService {
       },
       update: {},
     });
+
+    if (this.studentRetention) {
+      // Keep payment, journey and check-in scheduling atomic. A persistence error
+      // must roll back the checkout transaction instead of committing partial state.
+      await this.studentRetention.schedulePostPurchaseCheckIns(tx, {
+        orderId: order.id,
+        customerId: order.customerId,
+        journeyId: journey.id,
+        paidAt,
+      });
+    }
     await tx.auditLog.create({
       data: {
         actorType: 'SYSTEM',
@@ -634,11 +1001,26 @@ export class StripeWebhookService {
 
     const order = await tx.order.findUnique({
       where: { id: orderId },
-      select: { id: true, provider: true, providerOrderId: true, status: true },
+      select: {
+        id: true,
+        leadId: true,
+        provider: true,
+        providerOrderId: true,
+        status: true,
+      },
     });
     if (!order) return;
 
-    if (order.provider !== 'stripe' || order.providerOrderId !== session.id) {
+    const paymentLinkId = this.readId(
+      (session as unknown as StripeObject).payment_link,
+    );
+    const isPaymentLinkOrder = Boolean(
+      paymentLinkId && order.providerOrderId === paymentLinkId,
+    );
+    if (
+      order.provider !== 'stripe' ||
+      (order.providerOrderId !== session.id && !isPaymentLinkOrder)
+    ) {
       await tx.auditLog.create({
         data: {
           actorType: 'SYSTEM',
@@ -657,10 +1039,46 @@ export class StripeWebhookService {
 
     if (order.status !== 'PENDING') return;
 
+    if (
+      reason === 'CHECKOUT_SESSION_EXPIRED' &&
+      order.leadId &&
+      this.leadFollowUps
+    ) {
+      await this.leadFollowUps.scheduleCheckoutRecovery(
+        tx,
+        order.leadId,
+        order.id,
+      );
+    }
+
+    // Payment Links can create a fresh Checkout Session after an abandoned or
+    // failed attempt. Keep the local order pending so the same link can retry.
+    if (isPaymentLinkOrder) {
+      await tx.auditLog.create({
+        data: {
+          actorType: 'SYSTEM',
+          actorId: 'stripe-webhook',
+          action: 'PAYMENT_LINK_SESSION_RETRYABLE_FAILURE',
+          entityType: 'ORDER',
+          entityId: order.id,
+          metadata: {
+            stripeSessionId: session.id,
+            paymentLinkId,
+            reason,
+          },
+        },
+      });
+      return;
+    }
+
     await tx.order.updateMany({
       where: { id: order.id, status: 'PENDING' },
       data: { status: 'CANCELED' },
     });
+
+    if (this.studentRetention) {
+      await this.studentRetention.cancelCheckInsForOrder(tx, order.id, reason);
+    }
     await tx.auditLog.create({
       data: {
         actorType: 'SYSTEM',
@@ -687,13 +1105,23 @@ export class StripeWebhookService {
         items: { select: { productId: true } },
       },
     });
-    if (!order || order.status === 'CANCELED') return;
+    if (!order || order.status === 'CANCELED' || order.status === status)
+      return;
 
     await tx.order.update({ where: { id: order.id }, data: { status } });
     await tx.journey.updateMany({
       where: { orderId: order.id, status: { in: ['PENDING', 'ACTIVE'] } },
       data: { status: 'CANCELED' },
     });
+
+    if (this.studentRetention) {
+      // The order revocation and its future check-ins must commit or roll back together.
+      await this.studentRetention.cancelCheckInsForOrder(
+        tx,
+        order.id,
+        status === 'REFUNDED' ? 'Estorno Stripe' : 'Disputa/Chargeback Stripe',
+      );
+    }
 
     const productIds = [...new Set(order.items.map((item) => item.productId))];
     if (productIds.length > 0) {
@@ -743,6 +1171,9 @@ export class StripeWebhookService {
       data: { accessBlockedAt: new Date(), accessBlockReason: reason },
     });
 
+    // No subscription -> Order/Journey foreign key exists. Preserve all check-ins
+    // until the exact purchased journey can be identified without customer-wide scope.
+
     // Apply the risk block immediately; do not wait for a later subscription event.
     await this.syncRecurringProductEntitlements(
       tx,
@@ -776,6 +1207,9 @@ export class StripeWebhookService {
       where: { stripeSubscriptionId },
       data: { accessBlockedAt: new Date(), accessBlockReason: reason },
     });
+
+    // No subscription -> Order/Journey foreign key exists. Preserve all check-ins
+    // until the exact purchased journey can be identified without customer-wide scope.
 
     if (!subscription.stripePriceId) return;
 

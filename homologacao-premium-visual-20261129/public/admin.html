@@ -1,0 +1,1113 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#111111" />
+    <title>Administração &amp; Operações | Treinador Ruan</title>
+    <link rel="stylesheet" href="/assets/admin.css" />
+    <script src="/assets/admin.js" defer></script>
+  </head>
+  <body>
+    <div class="admin-layout">
+      <aside class="sidebar" aria-label="Menu administrativo">
+        <div class="sidebar-header">
+          <a class="brand" href="/" aria-label="Treinador Ruan"
+            >TREINADOR <span>RUAN</span></a
+          >
+          <span class="access-label">PAINEL ENTERPRISE · LOCAL</span>
+        </div>
+        <nav class="sidebar-nav">
+          <a class="nav-link active" href="#sec-dashboard" data-nav="sec-dashboard">1. Dashboard</a>
+          <a class="nav-link" href="#sec-crm" data-nav="sec-crm">2. CRM</a>
+          <a class="nav-link" href="#sec-leads" data-nav="sec-leads">3. Leads</a>
+          <a class="nav-link" href="#sec-customers" data-nav="sec-customers">4. Clientes</a>
+          <a class="nav-link" href="#sec-whatsapp" data-nav="sec-whatsapp">5. WhatsApp</a>
+          <a class="nav-link" href="#sec-ai" data-nav="sec-ai">6. Inteligência Artificial</a>
+          <a class="nav-link" href="#sec-providers" data-nav="sec-providers">7. Provedores de IA</a>
+          <a class="nav-link" href="#sec-integrations" data-nav="sec-integrations">8. Integrações</a>
+          <a class="nav-link" href="#sec-credentials" data-nav="sec-credentials">9. APIs e Credenciais</a>
+          <a class="nav-link" href="#sec-financial" data-nav="sec-financial">10. Financeiro</a>
+          <a class="nav-link" href="#sec-stripe" data-nav="sec-stripe">11. Stripe</a>
+          <a class="nav-link" href="#sec-meta-ads" data-nav="sec-meta-ads">12. Meta Ads &amp; CAPI</a>
+          <a class="nav-link" href="#sec-automations" data-nav="sec-automations">13. Automações (n8n)</a>
+          <a class="nav-link" href="#sec-queues" data-nav="sec-queues">14. Filas e Workers</a>
+          <a class="nav-link" href="#sec-logs" data-nav="sec-logs">15. Logs Operacionais</a>
+          <a class="nav-link" href="#sec-audit" data-nav="sec-audit">16. Auditoria</a>
+          <a class="nav-link" href="#sec-security" data-nav="sec-security">17. Segurança &amp; LGPD</a>
+          <a class="nav-link" href="#sec-settings" data-nav="sec-settings">18. Configurações Gerais</a>
+        </nav>
+      </aside>
+
+      <main class="shell">
+        <header class="topbar">
+          <div>
+            <span class="eyebrow">PLATAFORMA SAAS · TREINADOR RUAN BUSINESS</span>
+            <p class="muted topbar-subtitle">
+              Governança centralizada de IA, WhatsApp Cloud API, Stripe, CRM e LGPD
+            </p>
+          </div>
+          <div class="topbar-actions">
+            <label class="filter-label" for="tenant-selector">
+              Tenant
+              <input
+                id="tenant-selector"
+                type="text"
+                value="default"
+                maxlength="63"
+                aria-label="Identificador do tenant"
+              />
+            </label>
+            <span class="access-label">ACESSO LOCAL · RBAC</span>
+            <button id="refresh" class="button button-quiet" type="button">
+              Atualizar Tudo
+            </button>
+          </div>
+        </header>
+
+        <section id="dashboard">
+          <div id="sec-dashboard" class="page-heading">
+            <div>
+              <p class="eyebrow">VISÃO GERAL &amp; INFRAESTRUTURA</p>
+              <h1>Dashboard Executivo e Saúde de Produção</h1>
+            </div>
+          </div>
+
+          <div id="metrics" class="metrics" aria-live="polite"></div>
+
+          <!-- DASHBOARD DE INFRAESTRUTURA (Seção 9) -->
+          <section class="panel infra-panel" id="sec-integrations">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">DASHBOARD DE INFRAESTRUTURA</p>
+                <h2>Status das Integrações, Maturidade e Conexões</h2>
+              </div>
+              <div class="queue-controls">
+                <span id="vault-status-badge" class="status-badge">Verificando cofre...</span>
+                <button
+                  id="infra-refresh"
+                  class="button button-quiet"
+                  type="button"
+                >
+                  Atualizar Infraestrutura
+                </button>
+              </div>
+            </div>
+            <p class="muted">
+              Distinção rigorosa de estágios: <strong>Configurado</strong> (possui chave) ·
+              <strong>Testado</strong> (teste aprovado) · <strong>Conectado</strong> (testado e habilitado) ·
+              <strong>Homologado</strong> · <strong>Ativo em produção</strong>.
+            </p>
+            <div
+              id="infra-maturity-metrics"
+              class="metrics compact-metrics"
+              aria-live="polite"
+            ></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Integração / API</th>
+                    <th>Categoria</th>
+                    <th>Estágio Real</th>
+                    <th>Maturidade (5 Gates)</th>
+                    <th>Credenciais (Máscara)</th>
+                    <th>Último Teste &amp; Latência</th>
+                    <th>Versão</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="infra-integrations-body">
+                  <tr>
+                    <td colspan="8">Carregando status das integrações...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- OBSERVABILIDADE E ALERTAS OPERACIONAIS (Seção 10) -->
+          <section class="panel operations-panel" id="sec-logs">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">OBSERVABILIDADE &amp; OPERAÇÃO</p>
+                <h2>Saúde da plataforma, filas e métricas HTTP</h2>
+              </div>
+              <button
+                id="operations-refresh"
+                class="button button-quiet"
+                type="button"
+              >
+                Atualizar indicadores
+              </button>
+            </div>
+            <p id="operations-feedback" class="muted" role="status">
+              Carregando indicadores...
+            </p>
+            <div
+              id="operations-metrics"
+              class="metrics compact-metrics"
+              aria-live="polite"
+            ></div>
+            <div class="panel-heading operations-alert-heading">
+              <h3>Exceções e Alertas Operacionais</h3>
+              <span id="operations-alert-count" class="muted">Verificando...</span>
+            </div>
+            <div id="operations-alerts" class="queue-alerts" aria-live="polite">
+              <p class="muted">Carregando exceções...</p>
+            </div>
+            <p class="footnote">
+              Indicadores HTTP em janela móvel de 5 minutos. Custos e consumo de
+              IA em 30 dias. Monitora falhas consecutivas de API, limite
+              financeiro, tokens inválidos, webhooks parados, workers, DLQ,
+              entregas ambíguas, falhas RBAC e conexão PostgreSQL.
+            </p>
+          </section>
+
+          <!-- CONFIGURAÇÕES > INTEGRAÇÕES E APIS (Seção 3, 4 e 5) -->
+          <section class="panel credentials-hub-panel" id="sec-credentials">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">CONFIGURAÇÕES &gt; INTEGRAÇÕES E APIS</p>
+                <h2>Central de Gerenciamento de Provedores e Credenciais Criptografadas</h2>
+              </div>
+              <div class="queue-controls">
+                <button
+                  id="rotate-credentials-btn"
+                  class="button button-quiet"
+                  type="button"
+                >
+                  Rotacionar Chaves (AES-256-GCM)
+                </button>
+              </div>
+            </div>
+            <p id="credentials-hub-feedback" class="feedback" role="status"></p>
+
+            <!-- 3.1 PROVEDORES DE INTELIGÊNCIA ARTIFICIAL -->
+            <div class="subpanel" id="sec-providers">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">3.1 GATEWAY MULTI-PROVIDER</p>
+                  <h3>Provedores de Inteligência Artificial (OpenAI, Gemini, Groq, OpenRouter e Customizados)</h3>
+                </div>
+              </div>
+              <div id="ai-providers-cards" class="providers-grid"></div>
+
+              <form id="ai-provider-form" class="config-form">
+                <h4>Cadastrar / Atualizar Provedor de IA Dinâmico (Sem Redeploy)</h4>
+                <div class="form-grid">
+                  <label>
+                    Identificador (slug)
+                    <input
+                      id="ai-prov-key"
+                      type="text"
+                      placeholder="ex.: openai, gemini, groq, openrouter, deepseek"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Nome de exibição
+                    <input
+                      id="ai-prov-name"
+                      type="text"
+                      placeholder="ex.: DeepSeek V3 / OpenAI Principal"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Protocolo / Adapter
+                    <select id="ai-prov-adapter">
+                      <option value="openai-chat-completions">
+                        OpenAI-Compatible Chat Completions
+                      </option>
+                      <option value="openai-responses">
+                        OpenAI Responses API
+                      </option>
+                    </select>
+                  </label>
+                  <label>
+                    API Key (criptografada com AES-256-GCM)
+                    <input
+                      id="ai-prov-apikey"
+                      type="password"
+                      autocomplete="off"
+                      placeholder="Deixe em branco para manter a chave atual"
+                    />
+                  </label>
+                  <label>
+                    Base URL (HTTPS obrigatório / Proteção SSRF)
+                    <input
+                      id="ai-prov-baseurl"
+                      type="url"
+                      placeholder="https://api.openai.com/v1/responses"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Modelo Padrão
+                    <input
+                      id="ai-prov-model"
+                      type="text"
+                      placeholder="gpt-6-luna"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Modelos Disponíveis (separados por vírgula)
+                    <input
+                      id="ai-prov-models"
+                      type="text"
+                      placeholder="gpt-6-luna, gpt-4.1-mini"
+                    />
+                  </label>
+                  <label>
+                    Prioridade (1 = mais alta)
+                    <input
+                      id="ai-prov-priority"
+                      type="number"
+                      min="1"
+                      max="100"
+                      value="1"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Timeout (ms)
+                    <input
+                      id="ai-prov-timeout"
+                      type="number"
+                      min="1000"
+                      max="60000"
+                      value="8000"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Limite de Requisições (RPM)
+                    <input
+                      id="ai-prov-rpm"
+                      type="number"
+                      min="1"
+                      max="100000"
+                      value="60"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Limite de Tokens (TPM)
+                    <input
+                      id="ai-prov-tpm"
+                      type="number"
+                      min="100"
+                      max="10000000"
+                      value="120000"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Custo Input (USD / 1M tokens)
+                    <input
+                      id="ai-prov-cost-in"
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      value="0.10"
+                    />
+                  </label>
+                  <label>
+                    Custo Output (USD / 1M tokens)
+                    <input
+                      id="ai-prov-cost-out"
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      value="0.50"
+                    />
+                  </label>
+                  <label class="checkbox-label">
+                    <input id="ai-prov-enabled" type="checkbox" checked />
+                    Status Ativo
+                  </label>
+                  <label class="checkbox-label">
+                    <input id="ai-prov-fallback" type="checkbox" />
+                    Habilitar como Fallback
+                  </label>
+                  <label class="checkbox-label">
+                    <input id="ai-prov-datasharing" type="checkbox" />
+                    Compartilhamento de Dados Autorizado (LGPD)
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button class="button" type="submit">
+                    Salvar Provedor de IA
+                  </button>
+                  <button
+                    id="ai-prov-test-btn"
+                    class="button button-quiet"
+                    type="button"
+                  >
+                    Testar Conexão do Provedor
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- 3.2 META E WHATSAPP -->
+            <div class="subpanel" id="sec-meta-ads">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">3.2 META CLOUD API &amp; MARKETING</p>
+                  <h3>Configurações Meta WhatsApp Business, Pixel e Conversions API</h3>
+                </div>
+              </div>
+              <form id="meta-config-form" class="config-form">
+                <div class="form-grid">
+                  <label>
+                    Meta App ID
+                    <input id="meta-app-id" type="text" placeholder="Ex.: 123456789012345" />
+                  </label>
+                  <label>
+                    Meta App Secret (HMAC Webhook)
+                    <input
+                      id="meta-app-secret"
+                      type="password"
+                      autocomplete="off"
+                      placeholder="Mínimo 24 caracteres (criptografado)"
+                    />
+                  </label>
+                  <label>
+                    WhatsApp Business Account ID (WABA)
+                    <input id="meta-waba-id" type="text" placeholder="Ex.: 123456789012345" />
+                  </label>
+                  <label>
+                    Phone Number ID
+                    <input id="meta-phone-id" type="text" placeholder="Ex.: 123456789012345" />
+                  </label>
+                  <label>
+                    WhatsApp Access Token
+                    <input
+                      id="meta-access-token"
+                      type="password"
+                      autocomplete="off"
+                      placeholder="Token permanente System User (criptografado)"
+                    />
+                  </label>
+                  <label>
+                    Webhook Verify Token
+                    <input
+                      id="meta-verify-token"
+                      type="password"
+                      autocomplete="off"
+                      placeholder="Mínimo 24 caracteres (criptografado)"
+                    />
+                  </label>
+                  <label>
+                    Meta Pixel ID
+                    <input id="meta-pixel-id" type="text" placeholder="Ex.: 123456789012345" />
+                  </label>
+                  <label>
+                    Meta Dataset ID (CTWA Messaging)
+                    <input id="meta-dataset-id" type="text" placeholder="Ex.: 123456789012345" />
+                  </label>
+                  <label>
+                    Conversions API Access Token
+                    <input
+                      id="meta-capi-token"
+                      type="password"
+                      autocomplete="off"
+                      placeholder="Token CAPI (criptografado)"
+                    />
+                  </label>
+                  <label>
+                    Graph API Version
+                    <input id="meta-graph-version" type="text" value="v23.0" required />
+                  </label>
+                  <label>
+                    Conversions API Version
+                    <input id="meta-capi-version" type="text" value="v27.0" required />
+                  </label>
+                  <label>
+                    Test Event Code (Events Manager)
+                    <input id="meta-test-code" type="text" placeholder="TEST12345" />
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button class="button" type="submit">
+                    Salvar Configuração Meta
+                  </button>
+                  <button
+                    class="button button-quiet meta-test-btn"
+                    type="button"
+                    data-scope="authentication"
+                  >
+                    Testar Autenticação
+                  </button>
+                  <button
+                    class="button button-quiet meta-test-btn"
+                    type="button"
+                    data-scope="connectivity"
+                  >
+                    Testar Conectividade
+                  </button>
+                  <button
+                    class="button button-quiet meta-test-btn"
+                    type="button"
+                    data-scope="permissions"
+                  >
+                    Testar Permissões
+                  </button>
+                  <button
+                    class="button button-quiet meta-test-btn"
+                    type="button"
+                    data-scope="webhook"
+                  >
+                    Testar Webhook HMAC
+                  </button>
+                  <button
+                    class="button button-quiet meta-test-btn"
+                    type="button"
+                    data-scope="test_event"
+                  >
+                    Testar Evento (Modo Teste)
+                  </button>
+                </div>
+                <p id="meta-test-feedback" class="muted" role="status"></p>
+              </form>
+            </div>
+
+            <!-- 3.3 STRIPE -->
+            <div class="subpanel" id="sec-stripe">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">3.3 PAGAMENTOS &amp; WEBHOOKS</p>
+                  <h3>Configurações Stripe (Sandbox/Test &amp; Produção/Live)</h3>
+                </div>
+              </div>
+              <form id="stripe-config-form" class="config-form">
+                <div class="form-grid">
+                  <label>
+                    Ambiente Operacional
+                    <select id="stripe-environment">
+                      <option value="sandbox">Sandbox / Test (sk_test_)</option>
+                      <option value="production">Produção / Live (sk_live_)</option>
+                    </select>
+                  </label>
+                  <label>
+                    Publishable Key
+                    <input id="stripe-pk" type="text" placeholder="pk_test_..." />
+                  </label>
+                  <label>
+                    Secret Key (criptografada)
+                    <input
+                      id="stripe-sk"
+                      type="password"
+                      autocomplete="off"
+                      placeholder="sk_test_... ou rk_test_..."
+                    />
+                  </label>
+                  <label>
+                    Webhook Secret (criptografado)
+                    <input
+                      id="stripe-whsec"
+                      type="password"
+                      autocomplete="off"
+                      placeholder="whsec_..."
+                    />
+                  </label>
+                  <label>
+                    Moeda
+                    <input id="stripe-currency" type="text" value="BRL" maxlength="3" />
+                  </label>
+                  <label>
+                    Modo de Checkout
+                    <select id="stripe-checkout-mode">
+                      <option value="payment_link">Payment Link Assinado</option>
+                      <option value="session">Checkout Session</option>
+                    </select>
+                  </label>
+                  <label>
+                    URL de Retorno (Sucesso)
+                    <input
+                      id="stripe-success-url"
+                      type="url"
+                      value="https://seudominio.com/compra-confirmada"
+                    />
+                  </label>
+                  <label>
+                    URL de Retorno (Cancelamento)
+                    <input
+                      id="stripe-cancel-url"
+                      type="url"
+                      value="https://seudominio.com/checkout-cancelado"
+                    />
+                  </label>
+                  <label class="checkbox-label">
+                    <input id="stripe-confirm-env-switch" type="checkbox" />
+                    Confirmo explicitamente eventual troca entre Sandbox e Produção
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button class="button" type="submit">
+                    Salvar Configuração Stripe (Checkout Desativado até Homologação)
+                  </button>
+                  <button
+                    id="stripe-test-btn"
+                    class="button button-quiet"
+                    type="button"
+                  >
+                    Testar Stripe (Sem Cobranças)
+                  </button>
+                </div>
+                <p id="stripe-test-feedback" class="muted" role="status"></p>
+              </form>
+            </div>
+
+            <!-- 3.4 N8N & 3.5 OUTRAS INTEGRAÇÕES -->
+            <div class="subpanel" id="sec-automations">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">3.4 &amp; 3.5 ORQUESTRAÇÃO E EXTENSÕES</p>
+                  <h3>n8n, SMTP, E-mail API, Storage S3, Google APIs, Analytics e Monitoramento</h3>
+                </div>
+              </div>
+              <form id="n8n-config-form" class="config-form">
+                <div class="form-grid">
+                  <label>
+                    Integração Alvo
+                    <select id="ext-integration-select">
+                      <option value="N8N:n8n">n8n Orquestrador Externo</option>
+                      <option value="SMTP:smtp">SMTP Transacional</option>
+                      <option value="EMAIL_SERVICE:email_service">Serviço de E-mail HTTP (Resend/SendGrid)</option>
+                      <option value="S3_STORAGE:s3_storage">Storage S3-Compatible</option>
+                      <option value="GOOGLE_APIS:google_apis">Google Cloud / Workspace APIs</option>
+                      <option value="ANALYTICS:analytics">Analytics (GA4 / PostHog)</option>
+                      <option value="MONITORING:monitoring">Monitoramento &amp; APM (Sentry / OTLP)</option>
+                    </select>
+                  </label>
+                  <label>
+                    Base URL / Endpoint (HTTPS com validação SSRF)
+                    <input
+                      id="ext-base-url"
+                      type="url"
+                      placeholder="https://n8n.seudominio.com"
+                    />
+                  </label>
+                  <label>
+                    API Key / Segredo Principal (criptografado)
+                    <input
+                      id="ext-api-key"
+                      type="password"
+                      autocomplete="off"
+                      placeholder="Chave ou token secreto"
+                    />
+                  </label>
+                  <label>
+                    Webhook URL / Identificador Secundário
+                    <input
+                      id="ext-secondary-field"
+                      type="text"
+                      placeholder="https://n8n.seudominio.com/webhook/leads"
+                    />
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button class="button" type="submit">
+                    Salvar Integração
+                  </button>
+                  <button
+                    id="ext-test-btn"
+                    class="button button-quiet"
+                    type="button"
+                  >
+                    Testar Conectividade
+                  </button>
+                </div>
+                <p id="ext-test-feedback" class="muted" role="status"></p>
+              </form>
+            </div>
+          </section>
+
+          <!-- GOVERNANÇA FINANCEIRA DE IA & KILL SWITCH (Seção 6) -->
+          <section class="panel ai-panel" id="sec-ai">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">INTELIGÊNCIA ARTIFICIAL &amp; CONTROLE DE CUSTOS</p>
+                <h2>Provedores, Consumo, Orçamentos e Kill Switch Financeiro</h2>
+              </div>
+              <div class="queue-controls">
+                <span id="ai-period" class="muted">Últimos 30 dias</span>
+                <button
+                  id="ai-killswitch-toggle"
+                  class="button button-quiet"
+                  type="button"
+                >
+                  Alternar Kill Switch Financeiro
+                </button>
+              </div>
+            </div>
+            <div id="providers" class="providers" aria-live="polite"></div>
+            <div
+              id="ai-governance-metrics"
+              class="metrics compact-metrics"
+              aria-live="polite"
+            ></div>
+            <div id="ai-usage" class="usage-summary"></div>
+            <p id="ai-feedback" class="muted" role="status"></p>
+          </section>
+
+          <section class="panel ai-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">IA COMERCIAL</p>
+                <h2>Qualificação de interessados</h2>
+              </div>
+              <span class="muted">Dados persistidos das conversas</span>
+            </div>
+            <div
+              id="qualification-metrics"
+              class="metrics compact-metrics"
+              aria-live="polite"
+            ></div>
+            <p id="qualification-feedback" class="muted" role="status"></p>
+          </section>
+
+          <!-- FILAS, WORKERS E RECONCILIAÇÃO DE ENTREGAS AMBÍGUAS (Seção 7) -->
+          <section class="panel queue-alerts-panel" id="sec-queues">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">SAÚDE OPERACIONAL DE FILAS &amp; WORKERS</p>
+                <h2>Alertas da fila WhatsApp e Reconciliação Outbox</h2>
+              </div>
+              <span id="queue-alert-count" class="muted">Verificando...</span>
+            </div>
+            <div id="queue-alerts" class="queue-alerts" aria-live="polite">
+              <p class="muted">Carregando alertas operacionais...</p>
+            </div>
+          </section>
+
+          <section class="panel queue-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">OPERAÇÃO WHATSAPP</p>
+                <h2>Fila de mensagens e Reconciliação de Entregas Ambíguas</h2>
+              </div>
+              <div class="queue-controls">
+                <label class="filter-label" for="queue-status-filter"
+                  >Status
+                  <select id="queue-status-filter">
+                    <option value="">Todos</option>
+                    <option value="PENDING">Pendentes</option>
+                    <option value="PROCESSING">Processando</option>
+                    <option value="DEAD">Falhas definitivas</option>
+                    <option value="COMPLETED">Concluídos</option>
+                  </select>
+                </label>
+                <button
+                  id="queue-refresh"
+                  class="button button-quiet"
+                  type="button"
+                >
+                  Atualizar fila
+                </button>
+              </div>
+            </div>
+            <div
+              id="queue-metrics"
+              class="metrics compact-metrics"
+              aria-live="polite"
+            ></div>
+            <p id="queue-feedback" class="muted" role="status"></p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Recebida</th>
+                    <th>Tentativas</th>
+                    <th>Último erro</th>
+                    <th>Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="queue-jobs-body">
+                  <tr>
+                    <td colspan="5">Carregando fila...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="subpanel">
+              <h4>Entregas Ambíguas no WhatsApp Outbox (Reconciliação Obrigatória Antes de Reenvio)</h4>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Outbox ID</th>
+                      <th>Origem</th>
+                      <th>Tentativas</th>
+                      <th>Lease Expirado Em</th>
+                      <th>Ação de Reconciliação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ambiguous-outbox-body">
+                    <tr>
+                      <td colspan="5">Verificando entregas ambíguas...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <p class="footnote">
+              Mensagens cujo envio à Meta ficou ambíguo nunca são reenviadas
+              automaticamente sem reconciliação explícita.
+            </p>
+          </section>
+
+          <!-- ATENDIMENTO WHATSAPP (Seção 9) -->
+          <section class="panel inbox-panel" id="sec-whatsapp">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">ATENDIMENTO WHATSAPP</p>
+                <h2>Inbox e atendimento humano</h2>
+              </div>
+              <div class="queue-controls">
+                <label class="filter-label" for="inbox-status-filter"
+                  >Status
+                  <select id="inbox-status-filter">
+                    <option value="">Todas as conversas</option>
+                    <option value="HUMAN_PENDING">Aguardando atendente</option>
+                    <option value="HUMAN_ACTIVE">Em atendimento humano</option>
+                    <option value="BOT_ACTIVE">IA ativa</option>
+                    <option value="BOT_PAUSED">IA pausada</option>
+                    <option value="CLOSED">Encerradas</option>
+                  </select>
+                </label>
+                <input
+                  id="inbox-search"
+                  type="search"
+                  maxlength="40"
+                  placeholder="Buscar telefone"
+                  aria-label="Buscar por telefone"
+                />
+                <button
+                  id="inbox-refresh"
+                  class="button button-quiet"
+                  type="button"
+                >
+                  Atualizar inbox
+                </button>
+              </div>
+            </div>
+            <p id="inbox-feedback" class="muted" role="status"></p>
+            <div class="inbox-layout">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Contato</th>
+                      <th>Status</th>
+                      <th>Última mensagem</th>
+                      <th>Atribuição</th>
+                      <th>Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inbox-conversations-body">
+                    <tr>
+                      <td colspan="5">Carregando conversas...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <section
+                class="conversation-detail"
+                aria-label="Histórico da conversa"
+              >
+                <div class="conversation-detail-heading">
+                  <h3 id="conversation-title">Selecione uma conversa</h3>
+                  <span id="conversation-status" class="muted"></span>
+                </div>
+                <div
+                  id="conversation-messages"
+                  class="conversation-messages"
+                  aria-live="polite"
+                >
+                  <p class="muted">O histórico será exibido aqui.</p>
+                </div>
+                <form id="human-reply-form" class="human-reply-form">
+                  <label for="human-reply-message">Resposta do atendente</label>
+                  <textarea
+                    id="human-reply-message"
+                    maxlength="4096"
+                    rows="3"
+                    placeholder="Digite uma resposta..."
+                    required
+                  ></textarea>
+                  <button
+                    id="human-reply-send"
+                    class="button"
+                    type="submit"
+                    disabled
+                  >
+                    Enviar pela fila
+                  </button>
+                  <small class="muted"
+                    >Disponível somente quando a conversa estiver sob
+                    atendimento humano e dentro da janela de 24 horas.</small
+                  >
+                </form>
+              </section>
+            </div>
+          </section>
+
+          <!-- CRM E LEADS (Seção 9) -->
+          <section class="panel" id="sec-crm">
+            <div class="panel-heading" id="sec-leads">
+              <div>
+                <p class="eyebrow">PIPELINE COMERCIAL &amp; CRM</p>
+                <h2>Leads recebidos e qualificação</h2>
+              </div>
+              <label class="filter-label" for="queue-filter"
+                >Fila<select id="queue-filter">
+                  <option value="">Todas</option>
+                  <option value="HUMAN_REVIEW">Revisão humana</option>
+                  <option value="READY">Prontos</option>
+                  <option value="NURTURE">Nutrição</option>
+                </select></label
+              >
+              <label class="filter-label" for="status-filter"
+                >Status
+                <select id="status-filter">
+                  <option value="">Todos</option>
+                  <option value="NEW">Novo</option>
+                  <option value="CONTACTED">Contatado</option>
+                  <option value="QUALIFIED">Qualificado</option>
+                  <option value="CONVERTED">Convertido</option>
+                  <option value="LOST">Perdido</option>
+                </select>
+              </label>
+            </div>
+            <p id="dashboard-feedback" class="feedback" role="status"></p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Contato</th>
+                    <th>Score</th>
+                    <th>Fila</th>
+                    <th>Origem</th>
+                    <th>Campanha</th>
+                    <th>Cadastro</th>
+                    <th>Status</th>
+                    <th>Marketing</th>
+                  </tr>
+                </thead>
+                <tbody id="leads-body">
+                  <tr>
+                    <td colspan="8">Carregando...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel follow-up-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">ACOMPANHAMENTO</p>
+                <h2>Follow-ups pendentes</h2>
+              </div>
+              <button
+                id="follow-ups-refresh"
+                class="button button-quiet"
+                type="button"
+              >
+                Atualizar follow-ups
+              </button>
+            </div>
+            <form id="follow-up-form" class="queue-controls">
+              <label class="filter-label" for="follow-up-lead"
+                >Lead
+                <select id="follow-up-lead" required>
+                  <option value="">Selecione um lead com canal escolhido</option>
+                </select>
+              </label>
+              <label class="filter-label" for="follow-up-date"
+                >Data e hora
+                <input id="follow-up-date" type="datetime-local" required />
+              </label>
+              <label class="filter-label" for="follow-up-note"
+                >Observação
+                <input id="follow-up-note" type="text" maxlength="500" />
+              </label>
+              <button class="button" type="submit">Agendar retorno</button>
+            </form>
+            <p id="follow-up-feedback" class="muted" role="status"></p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Lead</th>
+                    <th>Canal escolhido</th>
+                    <th>Agendado para</th>
+                    <th>Observação</th>
+                    <th>Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="follow-ups-body">
+                  <tr>
+                    <td colspan="5">Carregando follow-ups...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- CLIENTES & FINANCEIRO (Seção 9) -->
+          <section class="panel" id="sec-customers">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">BASE DE CLIENTES</p>
+                <h2>Clientes, Consentimentos e Acessos</h2>
+              </div>
+              <button
+                id="customers-refresh"
+                class="button button-quiet"
+                type="button"
+              >
+                Atualizar clientes
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Cliente</th>
+                    <th>Telefone</th>
+                    <th>Opt-in Transacional</th>
+                    <th>Marketing WhatsApp</th>
+                    <th>Meta Tracking</th>
+                    <th>Pedidos / Acessos</th>
+                  </tr>
+                </thead>
+                <tbody id="customers-body">
+                  <tr>
+                    <td colspan="6">Carregando clientes...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel" id="sec-financial">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">FINANCEIRO &amp; RECONCILIAÇÃO STRIPE</p>
+                <h2>Resumo Financeiro e Pedidos</h2>
+              </div>
+            </div>
+            <div
+              id="financial-metrics"
+              class="metrics compact-metrics"
+              aria-live="polite"
+            ></div>
+          </section>
+
+          <!-- SEGURANÇA, LGPD E CONFIGURAÇÕES GERAIS (Seção 8 e 9) -->
+          <section class="panel" id="sec-security">
+            <div class="panel-heading" id="sec-settings">
+              <div>
+                <p class="eyebrow">SEGURANÇA, PRIVACIDADE &amp; GOVERNANÇA LGPD</p>
+                <h2>Direitos do Titular, Retenção, Anonimização e Portabilidade</h2>
+              </div>
+              <button
+                id="lgpd-retention-dryrun-btn"
+                class="button button-quiet"
+                type="button"
+              >
+                Simular Expurgo de Retenção (Dry-Run)
+              </button>
+            </div>
+            <div id="lgpd-policy-summary" class="usage-summary"></div>
+            <form id="lgpd-subject-form" class="config-form">
+              <h4>Atendimento de Solicitação do Titular (Exportação / Anonimização LGPD Art. 18)</h4>
+              <div class="form-grid">
+                <label>
+                  ID do Cliente (UUID opcional)
+                  <input id="lgpd-customer-id" type="text" placeholder="UUID do cliente" />
+                </label>
+                <label>
+                  ID do Lead (UUID opcional)
+                  <input id="lgpd-lead-id" type="text" placeholder="UUID do lead" />
+                </label>
+                <label>
+                  Telefone E.164 (opcional)
+                  <input id="lgpd-phone" type="text" placeholder="+5511999999999" />
+                </label>
+                <label>
+                  Motivo / Protocolo da Solicitação
+                  <input
+                    id="lgpd-reason"
+                    type="text"
+                    placeholder="Solicitação formal do titular via canal DPO"
+                  />
+                </label>
+              </div>
+              <div class="form-actions">
+                <button
+                  id="lgpd-export-btn"
+                  class="button button-quiet"
+                  type="button"
+                >
+                  Exportar Dados do Titular (JSON)
+                </button>
+                <button
+                  id="lgpd-anonymize-btn"
+                  class="button"
+                  type="button"
+                >
+                  Anonimizar Titular (Preservando Obrigações Fiscais)
+                </button>
+              </div>
+              <p id="lgpd-feedback" class="muted" role="status"></p>
+            </form>
+          </section>
+
+          <!-- AUDITORIA E REGISTRO DE EVENTOS (Seção 9) -->
+          <section class="panel event-log-panel" id="sec-audit">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">RASTREABILIDADE &amp; AUDITORIA</p>
+                <h2>Registro imutável de eventos</h2>
+              </div>
+              <button
+                id="events-refresh"
+                class="button button-quiet"
+                type="button"
+              >
+                Atualizar eventos
+              </button>
+            </div>
+            <p id="events-feedback" class="muted" role="status"></p>
+            <div id="event-log" class="event-log" aria-live="polite">
+              <p class="muted">Carregando eventos...</p>
+            </div>
+            <button
+              id="events-more"
+              class="button button-quiet"
+              type="button"
+              hidden
+            >
+              Carregar mais
+            </button>
+            <p class="footnote">
+              Exibe ações, versões e identificadores. Valores secretos, API
+              Keys, conteúdo de mensagens e payloads privados nunca são
+              armazenados ou exibidos na trilha de auditoria.
+            </p>
+          </section>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

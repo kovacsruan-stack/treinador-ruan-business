@@ -115,6 +115,35 @@ describe('OperationsAlertsService', () => {
     expect(calls[0]?.[0].data.entityId).toBe('orders.paid_without_journey');
   });
 
+  it('waits for an active alert evaluation before module shutdown completes', async () => {
+    let releaseQuery!: () => void;
+    let notifyQueryStarted!: () => void;
+    const queryGate = new Promise<void>((resolve) => {
+      releaseQuery = resolve;
+    });
+    const queryStarted = new Promise<void>((resolve) => {
+      notifyQueryStarted = resolve;
+    });
+    prisma.order.count.mockImplementationOnce(async () => {
+      notifyQueryStarted();
+      await queryGate;
+      return 0;
+    });
+
+    const evaluation = service.evaluate();
+    await queryStarted;
+    let shutdownFinished = false;
+    const shutdown = service.onModuleDestroy().then(() => {
+      shutdownFinished = true;
+    });
+    await Promise.resolve();
+    expect(shutdownFinished).toBe(false);
+
+    releaseQuery();
+    await Promise.all([evaluation, shutdown]);
+    expect(shutdownFinished).toBe(true);
+  });
+
   it('acknowledges only known alert keys', async () => {
     await expect(service.acknowledge('unknown.key')).rejects.toThrow(
       'Identificador de alerta inválido.',

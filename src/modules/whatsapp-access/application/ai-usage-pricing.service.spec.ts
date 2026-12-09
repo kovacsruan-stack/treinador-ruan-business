@@ -103,3 +103,49 @@ describe('AiUsagePricingService', () => {
     ).toBeNull();
   });
 });
+
+it('clamps invalid token counters to prevent negative or fractional costs', () => {
+  const config = {
+    get: jest.fn((key: string) =>
+      key.endsWith('_INPUT_USD_PER_MILLION')
+        ? '1'
+        : key.endsWith('_OUTPUT_USD_PER_MILLION')
+          ? '2'
+          : undefined,
+    ),
+  };
+  const service = new AiUsagePricingService(config as unknown as ConfigService);
+
+  expect(
+    service.estimateUsd({
+      provider: 'openai',
+      model: 'gpt-4.1-mini',
+      inputTokens: 1.9,
+      cachedInputTokens: 100,
+      outputTokens: -50,
+    }),
+  ).toBe('0.00000100');
+});
+
+it('treats non-finite token counters as zero', () => {
+  const config = {
+    get: jest.fn((key: string) =>
+      key.endsWith('_INPUT_USD_PER_MILLION')
+        ? '1'
+        : key.endsWith('_OUTPUT_USD_PER_MILLION')
+          ? '2'
+          : undefined,
+    ),
+  };
+  const service = new AiUsagePricingService(config as unknown as ConfigService);
+
+  expect(
+    service.estimateUsd({
+      provider: 'openai',
+      model: 'gpt-4.1-mini',
+      inputTokens: Number.NaN,
+      cachedInputTokens: Number.POSITIVE_INFINITY,
+      outputTokens: 500,
+    }),
+  ).toBe('0.00100000');
+});

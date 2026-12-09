@@ -9,6 +9,7 @@ A landing page deve usar o WhatsApp como CTA primário, preservando contexto de 
 Para o Treino Essencial, a decisão é **triagem pós-compra**: somente após confirmação autenticada do pagamento a IA conduz a coleta de respostas; o backend seleciona um protocolo elegível de forma determinística e entrega o link MFIT já cadastrado na versão aprovada. Os links MFIT existentes devem ser preservados e auditados, nunca solicitados para novo cadastro por padrão. A IA não escolhe URLs nem concede acesso.
 
 O backend é autoridade para preço, pedido, pagamento, elegibilidade, protocolo e concessão de acesso. Webhooks, triagem, entrega e mensagens devem ser idempotentes e auditáveis. Exceções ou ausência de correspondência única geram handoff humano.
+
 ## Arquitetura atual implementada
 
 - AiProviderGateway abstrai o acesso aos provedores e mantém OpenAI como primeira opção.
@@ -28,7 +29,7 @@ As chaves são exclusivamente server-side. Nunca inserir credenciais no JavaScri
     OPENAI_MODEL=
 
     GEMINI_API_KEY=
-    GEMINI_MODEL=
+    GEMINI_MODEL=gemini-3.5-flash-lite
 
     GROQ_API_KEY=
     GROQ_MODEL=
@@ -44,6 +45,7 @@ Os fallbacks gratuitos ficam desabilitados por padrão. Para habilitá-los, é o
 Não se deve ativar o compartilhamento antes de avaliar os termos, retenção, uso de dados para melhoria de modelos e condições de tratamento de cada provedor. As cotas gratuitas são limitadas, podem mudar e não oferecem SLA de produção. Não tratar “gratuito” como capacidade garantida.
 
 Referências dos endpoints:
+
 - OpenAI Responses: https://developers.openai.com/api/docs/guides/text
 - Gemini OpenAI compatibility: https://ai.google.dev/gemini-api/docs/openai
 - Groq OpenAI compatibility: https://console.groq.com/docs/openai
@@ -87,7 +89,6 @@ A atribuição completa entre sessão anônima da landing page, clique no WhatsA
 - Validar o funil com campanhas de baixo orçamento antes de escalar.
 - Checkout continua desativado até cumprir os bloqueios de catálogo, jurídico, Stripe e entrega.
 
-
 ## CRM e atribui??o de campanhas
 
 - A Landing Page oferece um formul?rio de orienta??o opcional; nome ? obrigat?rio e e-mail ou telefone E.164 ? necess?rio.
@@ -101,12 +102,12 @@ A atribuição completa entre sessão anônima da landing page, clique no WhatsA
 
 ## Agentes especializados
 
-| Agente | Regra de roteamento | Responsabilidade |
-|---|---|---|
-| Comercial | Lead sem pedido pago | Qualificar necessidade e apresentar ofertas publicadas sem press?o |
-| Suporte | Inten??o de cobran?a/acesso | Consultar dados verific?veis e encaminhar diverg?ncias |
-| Onboarding | Comprador com pagamento nos ?ltimos 14 dias | Ativa??o, entrega e primeira utiliza??o |
-| Relacionamento/Reten??o | Comprador com pagamento h? mais de 14 dias | Ades?o, satisfa??o e continuidade sem campanhas n?o consentidas |
+| Agente                  | Regra de roteamento                         | Responsabilidade                                                   |
+| ----------------------- | ------------------------------------------- | ------------------------------------------------------------------ |
+| Comercial               | Lead sem pedido pago                        | Qualificar necessidade e apresentar ofertas publicadas sem press?o |
+| Suporte                 | Inten??o de cobran?a/acesso                 | Consultar dados verific?veis e encaminhar diverg?ncias             |
+| Onboarding              | Comprador com pagamento nos ?ltimos 14 dias | Ativa??o, entrega e primeira utiliza??o                            |
+| Relacionamento/Reten??o | Comprador com pagamento h? mais de 14 dias  | Ades?o, satisfa??o e continuidade sem campanhas n?o consentidas    |
 
 Sa?de/les?o e pedido de atendimento humano continuam sendo bloqueios/handoff anteriores ao roteamento; n?o s?o enviados a nenhum agente ou provedor.
 
@@ -119,6 +120,7 @@ Sa?de/les?o e pedido de atendimento humano continuam sendo bloqueios/handoff ant
 - Os provedores gratuitos s?o conting?ncia de capacidade, n?o garantia de disponibilidade, privacidade equivalente ou qualidade equivalente ? OpenAI. O fallback continua desligado por padr?o.
 
 Fontes oficiais:
+
 - Gemini pricing: https://ai.google.dev/gemini-api/docs/pricing
 - Groq supported models: https://console.groq.com/docs/models
 - Groq rate limits: https://console.groq.com/docs/rate-limits
@@ -133,6 +135,7 @@ Fontes oficiais:
 - Taxas s?o armazenadas como configura??o por modelo e devem ser revistas quando o modelo ou o pre?o mudar. O ledger ? uma estimativa, n?o substitui a fatura do provedor.
 
 Fontes oficiais consultadas em 25/11/2026:
+
 - OpenAI GPT-6 Luna e pre?os: https://developers.openai.com/api/docs/models/gpt-6-luna e https://developers.openai.com/api/docs/pricing
 - Gemini pricing/free tier: https://ai.google.dev/gemini-api/docs/pricing
 - Groq models e free-plan limits: https://console.groq.com/docs/models e https://console.groq.com/docs/rate-limits

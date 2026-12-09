@@ -12,21 +12,21 @@ O painel não expõe payloads de webhook, respostas de triagem, telefones, e-mai
 
 ## Indicadores e limiares atuais
 
-| Sinal | Condição | Severidade |
-|---|---|---|
-| Pagamento sem jornada | Pedido PAID sem jornada após 15 minutos | Crítica |
-| Triagem parada | `AWAITING_PROTOCOL` sem atualização por 24 horas | Atenção |
-| WhatsApp Outbox | Estado `DEAD` ou `FAILED` | Crítica |
-| WhatsApp Outbox parada | `PENDING` por 15 min ou `PROCESSING` com lease acima de 5 min | Atenção |
-| WhatsApp inbound | `DEAD` | Crítica |
-| WhatsApp inbound parada | `PENDING` por 15 min ou `PROCESSING` com lease acima de 5 min | Atenção |
-| Stripe webhook | `DEAD` | Crítica |
-| Stripe webhook parado | `PENDING`/`RETRY` por 15 min ou `PROCESSING` com lease acima de 5 min | Atenção |
-| Webhook órfão | Amostra dos últimos 100 checkouts concluídos em 30 dias sem `metadata.orderId` UUID existente | Crítica / investigar |
-| Divergência Stripe | Eventos locais de mismatch de checkout nos últimos 7 dias | Crítica / investigar |
-| Meta CAPI | Evento em `FAILED` | Crítica |
-| Meta CAPI parada | `PENDING`/`RETRY` por 15 min | Atenção |
-| HTTP | Pelo menos 20 requisições e taxa combinada 4xx/5xx acima de 5% em 5 min | Atenção |
+| Sinal                   | Condição                                                                                      | Severidade           |
+| ----------------------- | --------------------------------------------------------------------------------------------- | -------------------- |
+| Pagamento sem jornada   | Pedido PAID sem jornada após 15 minutos                                                       | Crítica              |
+| Triagem parada          | `AWAITING_PROTOCOL` sem atualização por 24 horas                                              | Atenção              |
+| WhatsApp Outbox         | Estado `DEAD` ou `FAILED`                                                                     | Crítica              |
+| WhatsApp Outbox parada  | `PENDING` por 15 min ou `PROCESSING` com lease acima de 5 min                                 | Atenção              |
+| WhatsApp inbound        | `DEAD`                                                                                        | Crítica              |
+| WhatsApp inbound parada | `PENDING` por 15 min ou `PROCESSING` com lease acima de 5 min                                 | Atenção              |
+| Stripe webhook          | `DEAD`                                                                                        | Crítica              |
+| Stripe webhook parado   | `PENDING`/`RETRY` por 15 min ou `PROCESSING` com lease acima de 5 min                         | Atenção              |
+| Webhook órfão           | Amostra dos últimos 100 checkouts concluídos em 30 dias sem `metadata.orderId` UUID existente | Crítica / investigar |
+| Divergência Stripe      | Eventos locais de mismatch de checkout nos últimos 7 dias                                     | Crítica / investigar |
+| Meta CAPI               | Evento em `FAILED`                                                                            | Crítica              |
+| Meta CAPI parada        | `PENDING`/`RETRY` por 15 min                                                                  | Atenção              |
+| HTTP                    | Pelo menos 20 requisições e taxa combinada 4xx/5xx acima de 5% em 5 min                       | Atenção              |
 
 Os indicadores de IA agregam tokens, latência média e custo estimado em 30 dias. Os indicadores HTTP usam buckets em memória de cinco minutos e são reiniciados quando o processo reinicia. Uptime e memória refletem apenas o processo atual.
 
@@ -67,4 +67,3 @@ Nesta etapa, o canal operacional autorizado é o painel administrativo local e o
 ## Topologia suportada
 
 O monitor periódico atual usa guarda de concorrência em memória por processo. Até implementar lock distribuído/leader election, operar com apenas uma réplica ativa da API. Não habilitar múltiplas réplicas para o scheduler de alertas sem essa evolução.
-

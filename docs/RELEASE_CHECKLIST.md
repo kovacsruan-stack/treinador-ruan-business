@@ -452,10 +452,7 @@ A qualificaÃ§Ã£o determinÃ­stica nÃ£o substitui homologaÃ§Ã£o do Wha
 - [x] Validação global concluída em 26/11/2026: 539 testes unitários aprovados, 16 ignorados; 5/5 E2E; Prettier, ESLint, build NestJS, Prisma validate e node --check do painel aprovados.
 - [ ] Deploy/restart da API ativa em janela operacional aprovada; os endpoints novos ainda não foram ativados no processo atual.
 
-
 - [ ] Manter uma única réplica ativa até adicionar coordenação distribuída para o monitor periódico de alertas.
-
-
 
 ### Catálogo — prévia de publicação (26/11/2026)
 
@@ -464,7 +461,6 @@ A qualificaÃ§Ã£o determinÃ­stica nÃ£o substitui homologaÃ§Ã£o do Wha
 - [x] Dry-run sem gravações; bloqueios técnicos apresentados por item.
 - [ ] Matriz, frequência semanal e mapas musculares homologados pelo responsável técnico.
 - [ ] Publicação efetiva e vínculos Essencial continuam bloqueados até aprovação explícita e janela controlada.
-
 
 ## Macrobloco 10 — CAS-001
 
@@ -477,7 +473,6 @@ A qualificaÃ§Ã£o determinÃ­stica nÃ£o substitui homologaÃ§Ã£o do Wha
 - [ ] Homologar os 15 mapas restantes, em lotes rastreáveis.
 - [ ] Aprovar separadamente volume, intensidade e regras de recuperação antes de liberar distribuição semanal.
 
-
 ## Macrobloco 10 — lote EMG/HPA
 
 - [x] Homologar mapas EMG-001 a EMG-003 (PDFs 01 a 03).
@@ -489,7 +484,6 @@ A qualificaÃ§Ã£o determinÃ­stica nÃ£o substitui homologaÃ§Ã£o do Wha
 - [x] Homologar HPA-009 a HPA-012 (PDFs 12 a 15), com evidência por sessão.
 - [x] Homologar os 16 mapas de sessão; manter taxonomia exercício-a-exercício, volume, intensidade e recuperação como gates independentes.
 - [ ] Corrigir metadados CAS-001 via migration somente em janela autorizada.
-
 
 ### Validação final dos mapas — 26/11/2026
 
@@ -518,14 +512,12 @@ A qualificaÃ§Ã£o determinÃ­stica nÃ£o substitui homologaÃ§Ã£o do Wha
 - [ ] Validar individualmente com o treinador a participação primária/secundária, principalmente nos exercícios sinalizados em `docs/EXERCISE_TAXONOMY_AUDIT.md`.
 - [ ] Definir contrato semântico de grupo primário/secundário e regras de contagem antes de integrar a taxonomia a qualquer cálculo.
 
-
 ### Auditoria da taxonomia — terceira rodada
 
 - [x] Revisar isoladores, membros superiores, CORE, cardio, mobilidade, alongamento e condicionamento.
 - [x] Registrar casos em que execução/estabilização não deve ser confundida com estímulo direto.
 - [ ] Confirmar com o treinador os casos pendentes descritos em `docs/EXERCISE_TAXONOMY_AUDIT.md`.
 - [ ] Definir se exercícios funcionais terão trilha de carga/condicionamento separada de séries de hipertrofia.
-
 
 ### Matriz individual da taxonomia
 
@@ -535,7 +527,6 @@ A qualificaÃ§Ã£o determinÃ­stica nÃ£o substitui homologaÃ§Ã£o do Wha
 - [ ] Atualizar taxonomia e testes apenas após decisão aprovada.
 - [ ] Manter volume bloqueado até aprovação e definição semântica de séries/grupos.
 
-
 ### Cobertura integral da matriz de aprovacao da taxonomia
 
 - [x] Criar matriz complementar para as 72 entradas restantes (grupo unico e categorias especificas).
@@ -544,7 +535,6 @@ A qualificaÃ§Ã£o determinÃ­stica nÃ£o substitui homologaÃ§Ã£o do Wha
 - [ ] Obter aprovacao explicita do treinador para as 50 linhas com grupos secundarios/primarios indefinidos.
 - [ ] Obter aprovacao explicita do treinador para as 72 linhas complementares.
 - [ ] Definir semantica de grupos primarios/secundarios e regras de contagem antes de qualquer integracao com volume.
-
 
 ### Cruzamento com fichas adicionais MFIT
 
@@ -557,7 +547,6 @@ A qualificaÃ§Ã£o determinÃ­stica nÃ£o substitui homologaÃ§Ã£o do Wha
 - [ ] Identificar variante exata do Levantamento Terra.
 - [ ] Obter aprovação explícita do treinador antes de alterar a taxonomia ou liberar qualquer cálculo de volume.
 
-
 ### Aprovação explícita da taxonomia — duas remadas altas (26/11/2026)
 
 - [x] Registrar aprovação do treinador para Remada Alta na Polia Baixa com Corda.
@@ -569,3 +558,71 @@ A qualificaÃ§Ã£o determinÃ­stica nÃ£o substitui homologaÃ§Ã£o do Wha
 - [ ] Validar toda a taxonomia restante individualmente; esta aprovação não homologa os demais exercícios.
 
 Observação: o grupo `SHOULDERS` não separa deltoide lateral e anterior. A ênfase anatômica está documentada em `docs/EXERCISE_TAXONOMY_AUDIT.md`; o código conserva o grupo amplo e usa `BICEPS` como único secundário para evitar duplicidade.
+
+## Atualização do gate local — 27/11/2026
+
+A validação abaixo substitui os números antigos registrados nas seções históricas deste documento:
+
+- [x] `npm run validate`: Prettier, ESLint, Jest, E2E, build NestJS e Prisma validate aprovados.
+- [x] Jest: 67 suítes aprovadas, 4 ignoradas; 654 testes aprovados e 16 ignorados.
+- [x] E2E: 6/6 testes aprovados, incluindo cabeçalhos Helmet nas páginas estáticas de checkout.
+- [x] `node --check public/assets/checkout-success.js` aprovado.
+- [x] `git diff --check` aprovado.
+- [x] Segurança do webhook Meta: timestamps inbound e callbacks de entrega acima de cinco minutos no futuro são rejeitados.
+- [x] Workers: ciclos não sobrepostos e shutdown gracioso; fila inbound com backoff/jitter e sanitização de erros.
+- [x] Checkout success: JSON validado e links externos restritos a HTTPS `wa.me`.
+
+### Estado externo preservado
+
+- [ ] Stripe Sandbox: configurar secrets/URLs localmente, vincular o Price Sandbox ao produto no banco de teste, configurar webhook e executar cenários completos.
+- [ ] Meta Sandbox: configurar app/número/template, testar inbound, envio, callbacks, opt-out e retries.
+- [ ] Entrega MFIT: fechar fluxo pós-triagem com consentimento e janela/template aplicável.
+- [ ] Revisão LGPD/jurídica, WAF/rate limiting de borda, monitoramento externo, RPO/RTO e rollback.
+- Produto TREINO-ESSENCIAL permanece DRAFT e `CHECKOUT_ENABLED=false`.
+- Nenhuma migration, escrita de banco, mensagem real, cobrança, deploy, commit ou push foi executado nesta rodada.
+
+## Stripe key-mode isolation - 27/11/2026
+
+- [x] Environment validation rejects Stripe test keys in production and live keys outside production.
+- [ ] Before release, verify the deployed `NODE_ENV` and Stripe key mode together; never enable checkout until the correct live credentials and webhook secret are installed through the approved secret-management path.
+
+## Meta CAPI and worker lifecycle - 27/11/2026
+
+- [x] Meta CAPI success requires a confirmed integer `events_received` count greater than zero.
+- [x] Upstream Meta error bodies are excluded from persisted errors and application logs.
+- [x] Meta lead-event worker re-checks consent after claim and protects cancellation from late SENT/RETRY writes.
+- [x] Meta lead-event and operations-alert workers await active cycles during shutdown.
+- [ ] Run multi-instance PostgreSQL integration tests for opt-out races and delivery idempotency before external homologation.
+
+- [x] Stripe webhook retry/dead-letter diagnostics redact Bearer credentials and token/authorization values.
+
+## Revalidação técnica - 27/11/2026
+
+- [x] Prettier e ESLint aprovados.
+- [x] Jest: 68 suítes aprovadas, 4 ignoradas; 664 testes aprovados e 16 ignorados.
+- [x] E2E: 6/6 aprovados.
+- [x] Build NestJS aprovado.
+- [x] Prisma schema validado.
+- [x] Retry do WhatsApp Outbox com backoff exponencial e jitter determinístico coberto por testes.
+- [x] Sanitização de credenciais em erros persistidos do WhatsApp ampliada e coberta por testes.
+
+## Revalidação de isolamento clínico — 27/11/2026
+
+- [x] Mensagens com sinal de saúde, mesmo com intenção mista ou classificação anterior divergente, não entram no contexto do provedor de IA.
+- [x] Campos de qualificação comercial enviados ao prompt passam por allowlist de enums; campos desconhecidos e marcadores de revisão de saúde são removidos.
+- [x] Jest: 68 suítes aprovadas, 4 ignoradas; 667 testes aprovados e 16 ignorados.
+- [x] E2E: 6/6 aprovados.
+- [x] Prettier, ESLint, build NestJS e Prisma validate aprovados.
+
+## Stripe Payment Links — implementação de engenharia
+
+- [x] Payment Link individual por pedido com idempotência, metadata e limite de uma compra concluída.
+- [x] Retorno opcional para a página existente de confirmação/triagem usando CHECKOUT_PUBLIC_URL e CHECKOUT_SESSION_ID.
+- [x] Fallback sem domínio próprio para WhatsApp com token HMAC de acesso vinculado ao pedido e telefone.
+- [x] Webhook associa Payment Link ao pedido, valida valor/moeda e mantém pedidos pendentes quando uma tentativa expira/falha.
+- [x] Testes unitários para criação, retry, retorno público, corrida de webhook, validação de pagamento e configuração sem URLs.
+- [ ] Configurar STRIPE_SECRET_KEY e STRIPE_WEBHOOK_SECRET de Sandbox.
+- [ ] Vincular o Price Sandbox ao produto no banco e aprovar/ativar o produto.
+- [ ] Configurar um subdomínio HTTPS gratuito do host em CHECKOUT_PUBLIC_URL para habilitar o formulário de triagem após o pagamento.
+- [ ] Homologar webhook worker e outbox em ambiente isolado antes de habilitar vendas.
+- [ ] Executar matriz completa de testes exclusivamente em Sandbox.

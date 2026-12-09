@@ -2,6 +2,7 @@
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -28,8 +29,29 @@ import { AiProviderGateway } from '../whatsapp-access/application/ai-provider.ga
 import { ConversationOrchestratorService } from '../whatsapp-access/application/conversation-orchestrator.service';
 import { WhatsAppOutboxService } from '../whatsapp-access/application/whatsapp-outbox.service';
 import { AdminLocalAccessGuard } from './admin-local-access.guard';
+import { AdminRbacGuard, RequireAdminRole } from './admin-rbac.guard';
 import { OperationsAlertsService } from '../operations-alerts/application/operations-alerts.service';
 import { httpMetricsRegistry } from '../../shared/infrastructure/observability/http-metrics.registry';
+import {
+  IntegrationConfigService,
+  type UpsertIntegrationInput,
+} from '../integrations/application/integration-config.service';
+import {
+  IntegrationAdapterRegistry,
+  type IntegrationCategory,
+} from '../integrations/domain/integration-adapter.registry';
+import {
+  LgpdGovernanceService,
+  type LgpdRetentionPolicyConfig,
+} from '../integrations/application/lgpd-governance.service';
+import { StudentRetentionService } from '../student-retention/application/student-retention.service';
+import type {
+  CheckInFeedbackCategory,
+  CheckInStatus,
+  CheckInType,
+} from '../student-retention/domain/student-checkin.policy';
+import { DistributedRateLimitGuard } from '../../shared/presentation/guards/distributed-rate-limit.guard';
+import { RateLimit } from '../../shared/presentation/decorators/rate-limit.decorator';
 
 const LEAD_STATUSES = [
   'NEW',
@@ -40,8 +62,22 @@ const LEAD_STATUSES = [
 ] as const;
 type LeadStatus = (typeof LEAD_STATUSES)[number];
 
+const INTEGRATION_CATEGORIES: readonly IntegrationCategory[] = [
+  'AI',
+  'META',
+  'STRIPE',
+  'N8N',
+  'SMTP',
+  'EMAIL_SERVICE',
+  'S3_STORAGE',
+  'GOOGLE_APIS',
+  'ANALYTICS',
+  'MONITORING',
+  'CUSTOM',
+];
+
 @Controller('admin')
-@UseGuards(AdminLocalAccessGuard)
+@UseGuards(AdminLocalAccessGuard, AdminRbacGuard)
 export class AdminController {
   constructor(
     private readonly prisma: PrismaService,
@@ -50,6 +86,11 @@ export class AdminController {
     private readonly whatsappOutbox: WhatsAppOutboxService,
     private readonly leadFollowUps: LeadFollowUpService,
     @Optional() private readonly operationsAlerts?: OperationsAlertsService,
+    @Optional() private readonly integrationConfigs?: IntegrationConfigService,
+    @Optional()
+    private readonly integrationAdapters?: IntegrationAdapterRegistry,
+    @Optional() private readonly lgpdGovernance?: LgpdGovernanceService,
+    @Optional() private readonly studentRetention?: StudentRetentionService,
   ) {}
 
   @Get('operations/observability')
@@ -294,17 +335,132 @@ export class AdminController {
     return { total, byStatus: groups, recent };
   }
 
+  @Get('reports/weekly')
+  async getWeeklyReport(@Query('days') daysRaw = '7'): Promise<unknown> {
+    const days = Number(daysRaw);
+    if (!Number.isInteger(days) || days < 1 || days > 90) {
+      throw new BadRequestException(
+        'The reporting window must be between 1 and 90 days.',
+      );
+    }
+
+    const sampledAt = new Date();
+    const from = new Date(sampledAt.getTime() - days * 24 * 60 * 60 * 1000);
+    const createdInPeriod = { createdAt: { gte: from } };
+    const occurredInPeriod = { occurredAt: { gte: from } };
+
+    const [
+      leadsByStatus,
+      paidOrdersByCurrency,
+      pendingOrdersCount,
+      expiredCheckouts,
+      recoveryTasks,
+      inboundMessages,
+      outboundMessages,
+      aiUsage,
+    ] = await Promise.all([
+      this.prisma.lead.groupBy({
+        by: ['status'],
+        where: createdInPeriod,
+        _count: { _all: true },
+        orderBy: { status: 'asc' },
+      }),
+      this.prisma.order.groupBy({
+        by: ['currency'],
+        where: { status: 'PAID', paidAt: { gte: from } },
+        _sum: { total: true },
+        _count: { _all: true },
+        orderBy: { currency: 'asc' },
+      }),
+      this.prisma.order.count({
+        where: { status: 'PENDING', ...createdInPeriod },
+      }),
+      this.prisma.auditLog.count({
+        where: {
+          entityType: 'ORDER',
+          action: 'CHECKOUT_SESSION_EXPIRED',
+          createdAt: { gte: from },
+        },
+      }),
+      this.prisma.auditLog.count({
+        where: {
+          action: 'CHECKOUT_RECOVERY_TASK_SCHEDULED',
+          createdAt: { gte: from },
+        },
+      }),
+      this.prisma.whatsAppConversationMessage.count({
+        where: { direction: 'INBOUND', ...occurredInPeriod },
+      }),
+      this.prisma.whatsAppConversationMessage.count({
+        where: {
+          direction: 'OUTBOUND',
+          status: { in: ['SENT', 'DELIVERED', 'READ'] },
+          ...occurredInPeriod,
+        },
+      }),
+      this.prisma.aiUsageRecord.aggregate({
+        where: createdInPeriod,
+        _sum: {
+          inputTokens: true,
+          cachedInputTokens: true,
+          outputTokens: true,
+          estimatedCostUsd: true,
+        },
+        _count: { _all: true },
+      }),
+    ]);
+
+    return {
+      mode: 'LOCAL_READ_ONLY',
+      sampledAt,
+      period: { from, to: sampledAt, days },
+      acquisition: {
+        totalLeads: leadsByStatus.reduce(
+          (total, group) => total + group._count._all,
+          0,
+        ),
+        byStatus: Object.fromEntries(
+          leadsByStatus.map((group) => [group.status, group._count._all]),
+        ),
+      },
+      sales: {
+        paidOrdersCount: paidOrdersByCurrency.reduce(
+          (total, group) => total + group._count._all,
+          0,
+        ),
+        revenueByCurrency: Object.fromEntries(
+          paidOrdersByCurrency.map((group) => [
+            group.currency,
+            group._sum.total?.toString() ?? '0.00',
+          ]),
+        ),
+        pendingOrdersCount,
+        expiredCheckouts,
+        recoveryTasksScheduled: recoveryTasks,
+      },
+      whatsapp: { inboundMessages, outboundMessages },
+      ai: {
+        requests: aiUsage._count._all,
+        inputTokens: aiUsage._sum.inputTokens ?? 0,
+        cachedInputTokens: aiUsage._sum.cachedInputTokens ?? 0,
+        outputTokens: aiUsage._sum.outputTokens ?? 0,
+        estimatedCostUsd:
+          aiUsage._sum.estimatedCostUsd?.toString() ?? '0.00000000',
+      },
+    };
+  }
+
   @Get('crm/leads')
   async listLeads(
     @Query('status') status?: string,
     @Query('queue') queue?: string,
   ): Promise<unknown> {
     if (status && !LEAD_STATUSES.includes(status as LeadStatus)) {
-      throw new BadRequestException('Filtro de status invÃ¡lido.');
+      throw new BadRequestException('Filtro de status inválido.');
     }
     const queues: LeadQueue[] = ['HUMAN_REVIEW', 'READY', 'NURTURE'];
     if (queue && !queues.includes(queue as LeadQueue)) {
-      throw new BadRequestException('Fila de distribui??o inv?lida.');
+      throw new BadRequestException('Fila de distribuição inválida.');
     }
     const leads = await this.prisma.lead.findMany({
       where: status ? { status } : undefined,
@@ -389,7 +545,7 @@ export class AdminController {
           where: { id },
           select: { id: true },
         });
-        if (!lead) throw new BadRequestException('Lead nÃ£o encontrado.');
+        if (!lead) throw new BadRequestException('Lead não encontrado.');
 
         const latest = await tx.leadConsentEvent.findFirst({
           where: {
@@ -438,8 +594,14 @@ export class AdminController {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: { status?: string },
   ): Promise<unknown> {
-    if (!body || !LEAD_STATUSES.includes(body.status as LeadStatus)) {
-      throw new BadRequestException('Status de lead invÃ¡lido.');
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      Array.isArray(body) ||
+      Object.keys(body).some((key) => key !== 'status') ||
+      !LEAD_STATUSES.includes(body.status as LeadStatus)
+    ) {
+      throw new BadRequestException('Status de lead inválido.');
     }
     return this.prisma.$transaction(
       async (tx) => {
@@ -447,7 +609,7 @@ export class AdminController {
           where: { id },
           select: { id: true, status: true },
         });
-        if (!current) throw new BadRequestException('Lead nÃ£o encontrado.');
+        if (!current) throw new BadRequestException('Lead não encontrado.');
         if (current.status === body.status) return current;
 
         const updated = await tx.lead.update({
@@ -484,7 +646,7 @@ export class AdminController {
   ): Promise<unknown> {
     const allowedStatuses = Object.values(ConversationStatus);
     if (status && !allowedStatuses.includes(status as ConversationStatus)) {
-      throw new BadRequestException('Filtro de conversa invÃ¡lido.');
+      throw new BadRequestException('Filtro de conversa inválido.');
     }
     const normalizedQuery = query?.trim().slice(0, 40);
     const phoneDigits = normalizedQuery?.replace(/\D/g, '');
@@ -525,7 +687,7 @@ export class AdminController {
       where: { id },
       select: { id: true },
     });
-    if (!exists) throw new BadRequestException('Conversa nÃ£o encontrada.');
+    if (!exists) throw new BadRequestException('Conversa não encontrada.');
     return this.prisma.whatsAppConversationMessage.findMany({
       where: { conversationId: id },
       orderBy: [{ occurredAt: 'asc' }, { createdAt: 'asc' }],
@@ -548,6 +710,11 @@ export class AdminController {
   ): Promise<unknown> {
     if (
       !body ||
+      typeof body !== 'object' ||
+      Array.isArray(body) ||
+      Object.keys(body).some(
+        (key) => !['message', 'idempotencyKey'].includes(key),
+      ) ||
       typeof body.message !== 'string' ||
       body.message.trim().length < 1 ||
       body.message.trim().length > 4096 ||
@@ -557,7 +724,7 @@ export class AdminController {
       )
     ) {
       throw new BadRequestException(
-        'Mensagem ou chave de idempotÃªncia invÃ¡lida.',
+        'Mensagem ou chave de idempotência inválida.',
       );
     }
     return this.whatsappOutbox.enqueue({
@@ -585,10 +752,10 @@ export class AdminController {
       select: { customer: { select: { whatsappMarketingOptOutAt: true } } },
     });
     if (!conversation)
-      throw new BadRequestException('Conversa nÃ£o encontrada.');
+      throw new BadRequestException('Conversa não encontrada.');
     if (conversation.customer.whatsappMarketingOptOutAt) {
       throw new BadRequestException(
-        'A automaÃ§Ã£o nÃ£o pode ser retomada: o contato solicitou interrupÃ§Ã£o de mensagens.',
+        'A automação não pode ser retomada: o contato solicitou interrupção de mensagens.',
       );
     }
     await this.conversations.resumeAutomation(id, 'local-admin');
@@ -672,7 +839,7 @@ export class AdminController {
       'queue.processing_lease',
     ]);
     if (!allowedKeys.has(key)) {
-      throw new BadRequestException('Identificador de alerta invÃ¡lido.');
+      throw new BadRequestException('Identificador de alerta inválido.');
     }
 
     const latest = await this.prisma.auditLog.findFirst({
@@ -684,7 +851,7 @@ export class AdminController {
       return { key, acknowledged: true, alreadyAcknowledged: true };
     }
     if (latest?.action !== 'WHATSAPP_QUEUE_ALERT_OPENED') {
-      throw new BadRequestException('O alerta nÃ£o estÃ¡ ativo.');
+      throw new BadRequestException('O alerta não está ativo.');
     }
 
     await this.prisma.auditLog.create({
@@ -714,7 +881,7 @@ export class AdminController {
   ): Promise<unknown> {
     const allowedStatuses = ['PENDING', 'PROCESSING', 'COMPLETED', 'DEAD'];
     if (status && !allowedStatuses.includes(status)) {
-      throw new BadRequestException('Filtro de fila invÃƒÂ¡lido.');
+      throw new BadRequestException('Filtro de fila inválido.');
     }
     const jobs = await this.prisma.whatsAppInboundJob.findMany({
       where: status ? { status } : undefined,
@@ -756,7 +923,7 @@ export class AdminController {
             message: { select: { occurredAt: true } },
           },
         });
-        if (!current) throw new BadRequestException('Job nÃƒÂ£o encontrado.');
+        if (!current) throw new BadRequestException('Job não encontrado.');
         if (current.status !== 'DEAD') {
           throw new BadRequestException(
             'Somente jobs DEAD podem ser reprocessados.',
@@ -771,7 +938,7 @@ export class AdminController {
         });
         if (laterCompleted > 0) {
           throw new BadRequestException(
-            'Este job ficou obsoleto: uma mensagem mais recente jÃ¡ foi processada.',
+            'Este job ficou obsoleto: uma mensagem mais recente já foi processada.',
           );
         }
         const updated = await tx.whatsAppInboundJob.updateMany({
@@ -811,13 +978,19 @@ export class AdminController {
 
   private sanitizeOperationalError(value: string | null): string | null {
     if (!value) return null;
-    return value
+    const normalized = Array.from(value, (character) => {
+      const code = character.charCodeAt(0);
+      return code < 32 || code === 127 ? ' ' : character;
+    }).join('');
+    return normalized
       .replace(/Bearer\s+[^\s,;]+/gi, 'Bearer [redacted]')
       .replace(
         /(api[_-]?key|token|secret|password)\s*[:=]\s*[^\s,;]+/gi,
         '$1=[redacted]',
       )
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted email]')
       .replace(/\+?\d[\d\s().-]{7,}\d/g, '[redacted phone]')
+      .replace(/\s+/g, ' ')
       .slice(0, 500);
   }
 
@@ -933,5 +1106,577 @@ export class AdminController {
       }),
     ]);
     return { from, days, totals, providers };
+  }
+
+  @Get('ai/governance')
+  getAiGovernance(): unknown {
+    return this.aiProviders.getFinancialGovernanceSnapshot();
+  }
+
+  @Patch('ai/governance/budgets')
+  @RequireAdminRole('ADMIN')
+  updateAiBudgets(
+    @Body()
+    body: {
+      dailyBudgetUsd?: number;
+      monthlyBudgetUsd?: number;
+      perCustomerDailyBudgetUsd?: number;
+      perConversationBudgetUsd?: number;
+      perConversationTokenLimit?: number;
+      perProviderDailyBudgetUsd?: Record<string, number>;
+    },
+  ): unknown {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new BadRequestException('Parâmetros de orçamento inválidos.');
+    }
+    return this.aiProviders.updateBudgetPolicy(body);
+  }
+
+  @Post('ai/governance/kill-switch')
+  @RequireAdminRole('ADMIN')
+  setAiFinancialKillSwitch(
+    @Body() body: { active?: boolean; reason?: string },
+  ): unknown {
+    if (!body || typeof body.active !== 'boolean') {
+      throw new BadRequestException(
+        'Informe o campo booleano active para o Kill Switch Financeiro.',
+      );
+    }
+    return this.aiProviders.setFinancialKillSwitch(
+      body.active,
+      body.reason,
+      'MANUAL',
+    );
+  }
+
+  @Get('ai/providers/:providerKey/health')
+  checkAiProviderHealth(@Param('providerKey') providerKey: string): unknown {
+    return this.aiProviders.checkProviderHealth(providerKey);
+  }
+
+  @Get('whatsapp/outbox/ambiguous')
+  listAmbiguousWhatsAppDeliveries(): Promise<unknown> {
+    return this.whatsappOutbox.listAmbiguousDeliveries();
+  }
+
+  @Post('whatsapp/outbox/:id/reconcile')
+  @RequireAdminRole('OPERATOR')
+  reconcileAmbiguousWhatsAppDelivery(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body()
+    body: {
+      resolution: 'CONFIRMED_SENT' | 'RETRY' | 'CANCEL';
+      providerMessageId?: string;
+      reason?: string;
+    },
+  ): Promise<unknown> {
+    return this.whatsappOutbox.reconcileAmbiguousDelivery({
+      outboxId: id,
+      resolution: body?.resolution,
+      providerMessageId: body?.providerMessageId,
+      reason: body?.reason,
+      actorId: 'local-admin',
+    });
+  }
+
+  @Get('customers')
+  async listCustomers(@Query('q') query?: string): Promise<unknown> {
+    const normalized = query?.trim().slice(0, 60);
+    return this.prisma.customer.findMany({
+      where: normalized
+        ? {
+            OR: [
+              { name: { contains: normalized, mode: 'insensitive' } },
+              { email: { contains: normalized, mode: 'insensitive' } },
+              { phoneE164: { contains: normalized.replace(/\D/g, '') } },
+            ],
+          }
+        : undefined,
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phoneE164: true,
+        whatsappOptInAt: true,
+        whatsappMarketingConsentAt: true,
+        whatsappMarketingOptOutAt: true,
+        metaMarketingConsentAt: true,
+        metaMarketingOptOutAt: true,
+        createdAt: true,
+        _count: {
+          select: {
+            orders: true,
+            protocolAccesses: true,
+          },
+        },
+      },
+    });
+  }
+
+  @Get('financial/summary')
+  async getFinancialSummary(): Promise<unknown> {
+    const [orderGroups, paidAggregate, subscriptionGroups, recentOrders] =
+      await Promise.all([
+        this.prisma.order.groupBy({
+          by: ['status'],
+          _count: { _all: true },
+        }),
+        this.prisma.order.aggregate({
+          where: { status: 'PAID' },
+          _sum: { total: true },
+          _count: { _all: true },
+        }),
+        this.prisma.stripeSubscription.groupBy({
+          by: ['status'],
+          _count: { _all: true },
+        }),
+        this.prisma.order.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: 25,
+          select: {
+            id: true,
+            provider: true,
+            status: true,
+            currency: true,
+            total: true,
+            paidAt: true,
+            createdAt: true,
+          },
+        }),
+      ]);
+
+    return {
+      ordersByStatus: Object.fromEntries(
+        orderGroups.map((g) => [g.status, g._count._all]),
+      ),
+      paidOrdersCount: paidAggregate._count._all,
+      paidRevenueTotal: paidAggregate._sum.total?.toString() ?? '0.00',
+      subscriptionsByStatus: Object.fromEntries(
+        subscriptionGroups.map((g) => [g.status, g._count._all]),
+      ),
+      recentOrders: recentOrders.map((o) => ({
+        ...o,
+        total: o.total.toString(),
+      })),
+    };
+  }
+
+  @Get('integrations/summary')
+  async getIntegrationsSummary(
+    @Query('tenantId') tenantId?: string,
+  ): Promise<unknown> {
+    if (!this.integrationConfigs) {
+      throw new NotFoundException('Módulo de integrações indisponível.');
+    }
+    return this.integrationConfigs.getInfrastructureSummary(tenantId);
+  }
+
+  @Get('integrations/adapters')
+  listIntegrationAdapters(): unknown {
+    if (!this.integrationAdapters) {
+      throw new NotFoundException('Registry de adapters indisponível.');
+    }
+    return this.integrationAdapters.listDescriptors();
+  }
+
+  @Get('integrations')
+  async listIntegrations(
+    @Query('tenantId') tenantId?: string,
+    @Query('category') category?: string,
+  ): Promise<unknown> {
+    if (!this.integrationConfigs) {
+      throw new NotFoundException('Módulo de integrações indisponível.');
+    }
+    let validatedCategory: IntegrationCategory | undefined;
+    if (category) {
+      const upper = category.trim().toUpperCase() as IntegrationCategory;
+      if (!INTEGRATION_CATEGORIES.includes(upper)) {
+        throw new BadRequestException('Categoria de integração inválida.');
+      }
+      validatedCategory = upper;
+    }
+    return this.integrationConfigs.listIntegrations(
+      tenantId,
+      validatedCategory,
+    );
+  }
+
+  @Post('integrations')
+  @RequireAdminRole('ADMIN')
+  async createOrUpdateIntegration(
+    @Body() body: UpsertIntegrationInput,
+  ): Promise<unknown> {
+    if (!this.integrationConfigs) {
+      throw new NotFoundException('Módulo de integrações indisponível.');
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new BadRequestException('Payload de integração inválido.');
+    }
+    const category = String(
+      body.category ?? '',
+    ).toUpperCase() as IntegrationCategory;
+    if (!INTEGRATION_CATEGORIES.includes(category)) {
+      throw new BadRequestException('Categoria de integração inválida.');
+    }
+    const saved = await this.integrationConfigs.upsertIntegration({
+      ...body,
+      category,
+      actorId: 'local-admin',
+    });
+
+    if (category === 'AI' && body.secrets?.apiKey) {
+      this.aiProviders.registerDynamicProvider({
+        name: saved.providerKey,
+        displayName: saved.displayName,
+        protocol:
+          saved.adapterType === 'openai-responses'
+            ? 'openai-responses'
+            : 'openai-chat-completions',
+        apiKey: body.secrets.apiKey,
+        endpoint:
+          typeof saved.config.baseUrl === 'string' ? saved.config.baseUrl : '',
+        model:
+          typeof saved.config.defaultModel === 'string'
+            ? saved.config.defaultModel
+            : '',
+        priority: saved.priority,
+        timeoutMs: Number(saved.operationalParams.timeoutMs ?? 8000),
+        rateLimitRequestsPerMinute: Number(
+          saved.operationalParams.rateLimitRequestsPerMinute ?? 60,
+        ),
+        tokenLimitPerMinute: Number(
+          saved.operationalParams.tokenLimitPerMinute ?? 120000,
+        ),
+        estimatedInputCostUsdPerMillion: Number(
+          saved.operationalParams.estimatedInputCostUsdPerMillion ?? 0,
+        ),
+        estimatedOutputCostUsdPerMillion: Number(
+          saved.operationalParams.estimatedOutputCostUsdPerMillion ?? 0,
+        ),
+        enabled: saved.isEnabled,
+        isPrimary: saved.isPrimary,
+        dataSharingApproved: Boolean(
+          saved.operationalParams.dataSharingApproved ?? true,
+        ),
+      });
+    }
+
+    return saved;
+  }
+
+  @Patch('integrations/:category/:providerKey')
+  @RequireAdminRole('ADMIN')
+  async patchIntegration(
+    @Param('category') categoryRaw: string,
+    @Param('providerKey') providerKey: string,
+    @Body() body: Partial<UpsertIntegrationInput>,
+  ): Promise<unknown> {
+    if (!this.integrationConfigs) {
+      throw new NotFoundException('Módulo de integrações indisponível.');
+    }
+    const category = categoryRaw.trim().toUpperCase() as IntegrationCategory;
+    if (!INTEGRATION_CATEGORIES.includes(category)) {
+      throw new BadRequestException('Categoria de integração inválida.');
+    }
+    return this.createOrUpdateIntegration({
+      ...(body ?? {}),
+      category,
+      providerKey,
+    });
+  }
+
+  @Delete('integrations/:category/:providerKey')
+  @RequireAdminRole('ADMIN')
+  async deleteIntegration(
+    @Param('category') categoryRaw: string,
+    @Param('providerKey') providerKey: string,
+    @Query('tenantId') tenantId?: string,
+  ): Promise<unknown> {
+    if (!this.integrationConfigs) {
+      throw new NotFoundException('Módulo de integrações indisponível.');
+    }
+    const category = categoryRaw.trim().toUpperCase() as IntegrationCategory;
+    if (!INTEGRATION_CATEGORIES.includes(category)) {
+      throw new BadRequestException('Categoria de integração inválida.');
+    }
+    if (category === 'AI') {
+      this.aiProviders.removeDynamicProvider(providerKey);
+    }
+    return this.integrationConfigs.removeIntegration(
+      tenantId,
+      category,
+      providerKey,
+      'local-admin',
+    );
+  }
+
+  @Post('integrations/:category/:providerKey/test')
+  @UseGuards(DistributedRateLimitGuard)
+  @RateLimit({ scope: 'admin-integration-test', limit: 20, windowMs: 60_000 })
+  @RequireAdminRole('OPERATOR')
+  async testIntegrationConnection(
+    @Param('category') categoryRaw: string,
+    @Param('providerKey') providerKey: string,
+    @Body()
+    body?: {
+      tenantId?: string;
+      testScope?: string;
+      dryRunOnly?: boolean;
+    },
+  ): Promise<unknown> {
+    if (!this.integrationConfigs) {
+      throw new NotFoundException('Módulo de integrações indisponível.');
+    }
+    const category = categoryRaw.trim().toUpperCase() as IntegrationCategory;
+    if (!INTEGRATION_CATEGORIES.includes(category)) {
+      throw new BadRequestException('Categoria de integração inválida.');
+    }
+    return this.integrationConfigs.testIntegration(
+      body?.tenantId,
+      category,
+      providerKey,
+      {
+        testScope: body?.testScope,
+        dryRunOnly: body?.dryRunOnly ?? true,
+        actorId: 'local-admin',
+      },
+    );
+  }
+
+  @Post('integrations/ai/:providerKey/set-primary')
+  @RequireAdminRole('ADMIN')
+  async setPrimaryAiProvider(
+    @Param('providerKey') providerKey: string,
+    @Body() body?: { tenantId?: string },
+  ): Promise<unknown> {
+    if (!this.integrationConfigs) {
+      throw new NotFoundException('Módulo de integrações indisponível.');
+    }
+    this.aiProviders.setPrimaryProvider(providerKey);
+    return this.integrationConfigs.setPrimaryAiProvider(
+      body?.tenantId,
+      providerKey,
+      'local-admin',
+    );
+  }
+
+  @Get('integrations/:category/:providerKey/revisions')
+  @RequireAdminRole('AUDITOR')
+  async listIntegrationRevisions(
+    @Param('category') categoryRaw: string,
+    @Param('providerKey') providerKey: string,
+    @Query('tenantId') tenantId?: string,
+  ): Promise<unknown> {
+    if (!this.integrationConfigs) {
+      throw new NotFoundException('Módulo de integrações indisponível.');
+    }
+    const category = categoryRaw.trim().toUpperCase() as IntegrationCategory;
+    if (!INTEGRATION_CATEGORIES.includes(category)) {
+      throw new BadRequestException('Categoria de integração inválida.');
+    }
+    return this.integrationConfigs.listRevisions(
+      tenantId,
+      category,
+      providerKey,
+    );
+  }
+
+  @Post('integrations/:category/:providerKey/rollback')
+  @RequireAdminRole('ADMIN')
+  async rollbackIntegrationVersion(
+    @Param('category') categoryRaw: string,
+    @Param('providerKey') providerKey: string,
+    @Body() body: { tenantId?: string; targetVersion?: number },
+  ): Promise<unknown> {
+    if (!this.integrationConfigs) {
+      throw new NotFoundException('Módulo de integrações indisponível.');
+    }
+    const category = categoryRaw.trim().toUpperCase() as IntegrationCategory;
+    if (!INTEGRATION_CATEGORIES.includes(category)) {
+      throw new BadRequestException('Categoria de integração inválida.');
+    }
+    const targetVersion = Number(body?.targetVersion);
+    if (!Number.isInteger(targetVersion) || targetVersion < 1) {
+      throw new BadRequestException(
+        'targetVersion deve ser um número inteiro positivo.',
+      );
+    }
+    return this.integrationConfigs.rollbackToVersion(
+      body?.tenantId,
+      category,
+      providerKey,
+      targetVersion,
+      'local-admin',
+    );
+  }
+
+  @Post('integrations/credentials/rotate')
+  @RequireAdminRole('SUPER_ADMIN')
+  async rotateTenantCredentials(
+    @Body() body?: { tenantId?: string },
+  ): Promise<unknown> {
+    if (!this.integrationConfigs) {
+      throw new NotFoundException('Módulo de integrações indisponível.');
+    }
+    return this.integrationConfigs.rotateTenantCredentials(
+      body?.tenantId,
+      'local-admin',
+    );
+  }
+
+  @Get('lgpd/policy')
+  @RequireAdminRole('AUDITOR')
+  getLgpdPolicy(): unknown {
+    if (!this.lgpdGovernance) {
+      throw new NotFoundException('Módulo de governança LGPD indisponível.');
+    }
+    return this.lgpdGovernance.getPolicySummary();
+  }
+
+  @Patch('lgpd/retention')
+  @RequireAdminRole('ADMIN')
+  updateLgpdRetention(
+    @Body() body: Partial<LgpdRetentionPolicyConfig>,
+  ): unknown {
+    if (!this.lgpdGovernance) {
+      throw new NotFoundException('Módulo de governança LGPD indisponível.');
+    }
+    return this.lgpdGovernance.updateRetentionPolicy(body ?? {});
+  }
+
+  @Post('lgpd/export')
+  @RequireAdminRole('ADMIN')
+  exportLgpdSubjectData(
+    @Body()
+    body: {
+      customerId?: string;
+      leadId?: string;
+      phoneE164?: string;
+      email?: string;
+    },
+  ): Promise<unknown> {
+    if (!this.lgpdGovernance) {
+      throw new NotFoundException('Módulo de governança LGPD indisponível.');
+    }
+    return this.lgpdGovernance.exportSubjectData({
+      ...(body ?? {}),
+      actorId: 'local-admin',
+    });
+  }
+
+  @Post('lgpd/anonymize')
+  @RequireAdminRole('SUPER_ADMIN')
+  anonymizeLgpdSubject(
+    @Body()
+    body: {
+      customerId?: string;
+      leadId?: string;
+      reason: string;
+      mode?: 'ANONYMIZE' | 'DELETE_IF_ELIGIBLE';
+    },
+  ): Promise<unknown> {
+    if (!this.lgpdGovernance) {
+      throw new NotFoundException('Módulo de governança LGPD indisponível.');
+    }
+    return this.lgpdGovernance.anonymizeOrDeleteSubject({
+      ...(body ?? {}),
+      actorId: 'local-admin',
+    });
+  }
+
+  @Post('lgpd/retention/run')
+  @RequireAdminRole('SUPER_ADMIN')
+  runLgpdRetentionCleanup(
+    @Body() body?: { dryRun?: boolean },
+  ): Promise<unknown> {
+    if (!this.lgpdGovernance) {
+      throw new NotFoundException('Módulo de governança LGPD indisponível.');
+    }
+    return this.lgpdGovernance.executeRetentionCleanup({
+      dryRun: body?.dryRun ?? true,
+      actorId: 'local-admin',
+    });
+  }
+
+  @Get('retention/metrics')
+  @RequireAdminRole('VIEWER')
+  async getRetentionMetrics(): Promise<unknown> {
+    if (!this.studentRetention) {
+      throw new NotFoundException(
+        'Módulo de pós-venda e retenção indisponível.',
+      );
+    }
+    return this.studentRetention.getRetentionMetrics();
+  }
+
+  @Get('retention/check-ins')
+  @RequireAdminRole('VIEWER')
+  async listRetentionCheckIns(
+    @Query('status') status?: CheckInStatus,
+    @Query('type') type?: CheckInType,
+    @Query('feedbackCategory') feedbackCategory?: CheckInFeedbackCategory,
+    @Query('customerId') customerId?: string,
+    @Query('orderId') orderId?: string,
+    @Query('search') search?: string,
+    @Query('fromDate') fromDate?: string,
+    @Query('toDate') toDate?: string,
+    @Query('limit') limitRaw?: string,
+    @Query('offset') offsetRaw?: string,
+  ): Promise<unknown> {
+    if (!this.studentRetention) {
+      throw new NotFoundException(
+        'Módulo de pós-venda e retenção indisponível.',
+      );
+    }
+    return this.studentRetention.listCheckIns({
+      status,
+      type,
+      feedbackCategory,
+      customerId,
+      orderId,
+      search,
+      fromDate,
+      toDate,
+      limit: limitRaw ? Number(limitRaw) : undefined,
+      offset: offsetRaw ? Number(offsetRaw) : undefined,
+    });
+  }
+
+  @Get('retention/check-ins/:id')
+  @RequireAdminRole('VIEWER')
+  async getRetentionCheckInById(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ): Promise<unknown> {
+    if (!this.studentRetention) {
+      throw new NotFoundException(
+        'Módulo de pós-venda e retenção indisponível.',
+      );
+    }
+    return this.studentRetention.getCheckInById(id);
+  }
+
+  @Patch('retention/check-ins/:id')
+  @RequireAdminRole('OPERATOR')
+  async updateRetentionCheckIn(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body()
+    body: {
+      status?: CheckInStatus;
+      scheduledFor?: string;
+      internalNotes?: string;
+      takeover?: boolean;
+    },
+  ): Promise<unknown> {
+    if (!this.studentRetention) {
+      throw new NotFoundException(
+        'Módulo de pós-venda e retenção indisponível.',
+      );
+    }
+    return this.studentRetention.updateCheckIn(id, body, {
+      actorType: 'STAFF',
+      actorId: 'admin',
+    });
   }
 }

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { hasPositiveHealthSignal } from '../domain/health-signal.policy';
 
 export type QualificationField =
   | 'goal'
@@ -118,19 +119,10 @@ export class CommercialQualificationService {
   }
 
   private captureObstacle(text: string, data: CommercialQualification): void {
-    const healthPattern = /\b(dor|lesao|machucado)\b/g;
-    for (const match of text.matchAll(healthPattern)) {
-      if (match.index === undefined) continue;
-      const prefix = text.slice(Math.max(0, match.index - 48), match.index);
-      const explicitlyDenied =
-        /(?:\bsem(?: historico de)?|\bnao (?:tenho|sinto|apresento|estou com))\s*(?:nenhuma?\s+)?(?:(?:dor|lesao|machucado)\s+ou\s*)?$/i.test(
-          prefix,
-        );
-      if (!explicitlyDenied) {
-        // Health signals always override a previously captured commercial obstacle.
-        data.obstacle = 'HEALTH_REVIEW_REQUIRED';
-        return;
-      }
+    if (hasPositiveHealthSignal(text)) {
+      // Health signals always override a previously captured commercial obstacle.
+      data.obstacle = 'HEALTH_REVIEW_REQUIRED';
+      return;
     }
 
     if (data.obstacle === 'HEALTH_REVIEW_REQUIRED' || data.obstacle) return;
