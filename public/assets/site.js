@@ -3,7 +3,8 @@ const essentialBuyCta = document.querySelector('#essential-buy-cta');
 const checkoutLaunchMessage = document.querySelector(
   '#checkout-launch-message',
 );
-const STRIPE_TEST_PAYMENT_LINK = 'https://buy.stripe.com/test_28E28sfaZ78w8Bg5mj0oM00';
+const STRIPE_TEST_PAYMENT_LINK =
+  'https://buy.stripe.com/test_28E28sfaZ78w8Bg5mj0oM00';
 const DIRECT_CHECKOUT_KEY = 'tr_direct_checkout_idempotency_v1';
 const DIRECT_CHECKOUT_PRODUCT_KEY = 'tr_direct_checkout_product_v1';
 let directCheckoutInProgress = false;
