@@ -103,10 +103,9 @@ Central index for the Treinador Ruan AI commercial core. The service coordinates
 ## Contributor and agent instructions
 
 Read the repository-specific [AGENTS.md](../AGENTS.md) before changing code, documentation, or infrastructure. It defines the project scope, validation commands, security boundaries, generated-file policy, and safe structural-change criteria.
-- [Repository structure map](REPOSITORY_MAP.md) — directory responsibilities and maintenance guidance.
-
 ## Repository structure
 
 - [Repository map](REPOSITORY_MAP.md) — overview of NestJS, database, infrastructure, and public frontend layers.
 - [Directory guide](REPOSITORY_DIRECTORY_GUIDE.md) — directory responsibilities and operational boundaries.
-- [Root file catalog](ROOT_FILE_CATALOG.md) — purpose of the main manifests and configuration files.
+- [Duplicate cleanup audit](DUPLICATE_CLEANUP.md) — files with identical hashes, potential consumers, and cleanup decisions.
+- [Root file catalog](ROOT_FILE_CATALOG.md) — purpose of root-level build, dependency, deployment, and security files.
