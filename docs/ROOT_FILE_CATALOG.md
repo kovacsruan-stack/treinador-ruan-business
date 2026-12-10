@@ -1,22 +1,41 @@
-# Catálogo de arquivos da raiz / Root file catalog
+# Catálogo de arquivos da raiz
 
-| Arquivo | Finalidade (PT-BR) | Purpose (EN) |
-|---|---|---|
-| `.gitignore` | Exclui builds, dependências, dados locais e arquivos ignorados. | Excludes builds, dependencies, local data, and ignored files. |
-| `.prettierrc` | Configura formatação Prettier. | Configures Prettier formatting. |
-| `.vercelignore` | Define arquivos excluídos do contexto Vercel. | Defines files excluded from the Vercel deployment context. |
-| `AGENTS.md` | Instruções para agentes e colaboradores. | Agent and contributor instructions. |
-| `README.md` | Apresentação principal e navegação do projeto. | Main project introduction and navigation. |
-| `README.pt-BR.md` | Apresentação em português brasileiro. | Brazilian Portuguese introduction. |
-| `README.en.md` | Apresentação em inglês. | English introduction. |
-| `SECURITY.md` | Política de segurança e reporte de vulnerabilidades. | Security policy and vulnerability reporting. |
-| `docker-compose.yml` | Orquestração de serviços para ambientes definidos no arquivo. | Orchestrates services for the environments defined in the file. |
-| `eslint.config.mjs` | Configuração de lint ESLint. | ESLint configuration. |
-| `nest-cli.json` | Configuração do NestJS CLI. | NestJS CLI configuration. |
-| `package-lock.json` | Resolução versionada das dependências npm. | Versioned npm dependency resolution. |
-| `package.json` | Scripts, dependências e metadados do projeto. | Project scripts, dependencies, and metadata. |
-| `tsconfig.build.json` | Configuração TypeScript específica do build. | TypeScript build configuration. |
-| `tsconfig.json` | Configuração base do TypeScript. | Base TypeScript configuration. |
+## Português (Brasil)
 
-## Cuidados / Notes
-Não altere lockfiles manualmente para contornar CI; regenere com a versão suportada do npm e valide `npm ci`. Não publique `.env`, tokens ou dados reais. Verifique `docker-compose.yml` e `.vercelignore` antes de mudar contexto de deploy. / Do not manually edit lockfiles to bypass CI; regenerate with the supported npm version and validate `npm ci`. Never publish `.env` files, tokens, or real data. Review `docker-compose.yml` and `.vercelignore` before changing deployment context.
+| Arquivo | Finalidade |
+|---|---|
+| `.gitignore` | Exclusões de arquivos locais/temporários. |
+| `.prettierrc` | Regras de formatação Prettier. |
+| `.vercelignore` | Exclusões do contexto de publicação Vercel. |
+| `AGENTS.md` | Instruções de engenharia e limites de automação. |
+| `README.md`, `README.pt-BR.md`, `README.en.md` | Apresentação do produto e instruções de execução. |
+| `SECURITY.md` | Política de segurança e reporte. |
+| `docker-compose.yml` | Serviços locais para desenvolvimento/homologação. |
+| `eslint.config.mjs` | Configuração de lint. |
+| `nest-cli.json` | Configuração da CLI NestJS. |
+| `package.json` | Scripts e dependências Node. |
+| `package-lock.json` | Árvore exata de dependências npm para instalação reproduzível. |
+| `tsconfig.json` | Configuração TypeScript geral. |
+| `tsconfig.build.json` | Configuração TypeScript específica do build. |
+
+## English
+
+| File | Purpose |
+|---|---|
+| `.gitignore` | Local/temporary file exclusions. |
+| `.prettierrc` | Prettier formatting rules. |
+| `.vercelignore` | Exclusions from the Vercel deployment context. |
+| `AGENTS.md` | Engineering instructions and automation boundaries. |
+| `README.md`, `README.pt-BR.md`, `README.en.md` | Product introduction and run instructions. |
+| `SECURITY.md` | Security policy and reporting guidance. |
+| `docker-compose.yml` | Local development/homologation services. |
+| `eslint.config.mjs` | Lint configuration. |
+| `nest-cli.json` | NestJS CLI configuration. |
+| `package.json` | Node scripts and dependencies. |
+| `package-lock.json` | Exact npm dependency tree for reproducible installs. |
+| `tsconfig.json` | General TypeScript configuration. |
+| `tsconfig.build.json` | Build-specific TypeScript configuration. |
+
+## Segurança e operação / Security and operations
+
+Não inclua segredos ou dados reais em exemplos. Mantenha webhooks, checkout, workers e integrações comerciais em homologação até validar credenciais, idempotência, consentimento, observabilidade, recuperação e autorização. Do not include secrets or real data in examples. Keep webhooks, checkout, workers, and commercial integrations in staging until credentials, idempotency, consent, observability, recovery, and authorization are validated.
