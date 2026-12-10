@@ -7,7 +7,7 @@ describe('MetaLeadEventsService', () => {
     customerId: 'customer-1',
     eventName: 'LeadSubmitted',
     eventId: 'event-id-1',
-    eventTime: new Date('2026-11-24T12:00:00.000Z'),
+    eventTime: new Date(Date.now() - 60 * 60 * 1000),
     ctwaClid: 'ctwa-click-id',
     leadStage: 'NEW',
     value: null,
@@ -457,5 +457,37 @@ describe('MetaLeadEventsService', () => {
 
     expect(sentA + sentB).toBe(1);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels events outside the seven-day attribution window', async () => {
+    const expiredEvent = {
+      ...event,
+      eventTime: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+    };
+    const { service, prisma } = createService();
+    prisma.metaLeadEvent.findMany.mockResolvedValue([expiredEvent]);
+    const fetchSpy = jest.spyOn(global, 'fetch');
+
+    await expect(service.processPending()).resolves.toBe(0);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    const updates = prisma.metaLeadEvent.updateMany.mock
+      .calls as unknown as Array<
+      [
+        {
+          where: { id?: string };
+          data: { status?: string; lastError?: string | null };
+        },
+      ]
+    >;
+    expect(
+      updates.some(
+        ([args]) =>
+          args.where.id === expiredEvent.id &&
+          args.data.status === 'CANCELLED' &&
+          args.data.lastError ===
+            'Evento expirado: ultrapassou a janela de atribuição de 7 dias.',
+      ),
+    ).toBe(true);
   });
 });
