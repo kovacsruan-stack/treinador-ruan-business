@@ -47,6 +47,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=low
+
+      - name: Block critical dependency advisories
+        run: npm audit --audit-level=critical
+
       - name: Generate Prisma Client
         run: npx prisma generate
 
