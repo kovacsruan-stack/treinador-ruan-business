@@ -1097,3 +1097,4 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
     );
   }
 })();
+
