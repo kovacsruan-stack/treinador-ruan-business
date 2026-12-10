@@ -243,7 +243,7 @@ describe('ProtocolVersioningService lifecycle and access safety', () => {
     expect(tx.customerProtocolAccess.upsert).not.toHaveBeenCalled();
   });
 
-  it('starts a Club track with the current published version for an unblocked subscriber', async () => {
+  it('starts a Club track with the current published and approved version for an unblocked subscriber', async () => {
     const tx = {
       product: {
         findUnique: jest.fn().mockResolvedValue({
@@ -276,6 +276,23 @@ describe('ProtocolVersioningService lifecycle and access safety', () => {
     await expect(
       service.startClubTrack('customer-1', 'HYPERTROPHY'),
     ).resolves.toEqual({ id: 'access-1', status: 'ACTIVE' });
+
+    expect(tx.productProtocolAccess.findFirst).toHaveBeenCalledWith({
+      where: { productId: 'club-1', trackKey: 'HYPERTROPHY', sequence: 1 },
+      include: {
+        series: {
+          include: {
+            versions: {
+              where: {
+                isCurrent: true,
+                status: 'PUBLISHED',
+                reviewStatus: 'APPROVED',
+              },
+            },
+          },
+        },
+      },
+    });
 
     expect(tx.customerProtocolAccess.upsert).toHaveBeenCalledWith({
       where: {

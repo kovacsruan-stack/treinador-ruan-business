@@ -424,6 +424,7 @@ export class ProtocolVersioningService {
                   where: {
                     isCurrent: true,
                     status: ProtocolVersionStatus.PUBLISHED,
+                    reviewStatus: ProtocolReviewStatus.APPROVED,
                   },
                 },
               },
