@@ -48,10 +48,10 @@ assert.deepEqual(
 );
 
 assert.match(html, /PROTOCOLO <span class="highlight-gold">ESSENCIAL<\/span>/);
-assert.match(html, /R\$ 47,90/);
-assert.match(html, /PILOTO FECHADO · BRASIL/);
+assert.match(html, /€ 29,90/);
+assert.match(html, /ONLINE · PORTUGAL E OUTROS PAÍSES/);
 assert.match(html, /FAZER A TRIAGEM NO DIRECT/);
-assert.match(html, /Olá! Quero saber do Protocolo Essencial BR\./);
+assert.match(html, /Olá! Quero saber do Protocolo Essencial\./);
 assert.match(html, /Acesso ao protocolo no MFIT por 12 meses/);
 assert.match(html, /7 dias de acompanhamento ativo no WhatsApp/);
 assert.match(html, /30 dias de suporte para acesso e utilização/);
@@ -72,7 +72,7 @@ for (const forbidden of [
   assert.doesNotMatch(js, forbidden);
 }
 
-assert.match(terms, /R\$ 47,90 em pagamento único/);
+assert.match(terms, /€ 29,90 em pagamento único/);
 assert.match(terms, /Troca e reembolso/);
 assert.match(terms, /checkout individual da Stripe/);
 assert.match(privacy, /Dados de cartão são tratados pela Stripe/);
@@ -85,7 +85,7 @@ assert.equal([...html.matchAll(/class="wa-feedback-card"/g)].length, 13);
 assert.equal([...html.matchAll(/class="google-review-card"/g)].length, 4);
 assert.equal([...html.matchAll(/class="video-open"/g)].length, 3);
 
-console.log('Landing page pilot checks passed.');
+console.log('Landing page checks passed.');
 console.log(
   JSON.stringify(
     {
