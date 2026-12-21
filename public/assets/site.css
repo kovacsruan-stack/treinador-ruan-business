@@ -4798,3 +4798,5 @@ input:focus-visible {
 }
 .video-frame{aspect-ratio:9/16!important;width:min(400px,100%);margin-inline:auto}
 .site-video{object-fit:cover;object-position:center top}
+.video-frame{aspect-ratio:16/9!important;width:100%}
+.site-video{object-fit:contain!important;background:#061110}
