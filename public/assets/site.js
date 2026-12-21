@@ -1,6 +1,32 @@
 const META_CONSENT_KEY = 'tr_marketing_consent';
 let metaPixelId = null;
 let metaPixelReady = false;
+const GA_MEASUREMENT_ID = 'G-F2GYK6YC5H';
+let gaReady = false;
+function initializeGa4() {
+  if (!hasMarketingConsent() || gaReady) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag =
+    window.gtag ||
+    function () {
+      window.dataLayer.push(arguments);
+    };
+  const sc = document.createElement('script');
+  sc.async = true;
+  sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_MEASUREMENT_ID;
+  document.head.appendChild(sc);
+  window.gtag('js', new Date());
+  window.gtag('config', GA_MEASUREMENT_ID, { anonymize_ip: true });
+  gaReady = true;
+}
+function trackGaEvent(name, params = {}) {
+  if (hasMarketingConsent() && gaReady && typeof window.gtag === 'function')
+    window.gtag('event', name, {
+      ...params,
+      country: document.documentElement.dataset.country || '',
+      currency: document.documentElement.dataset.currency || '',
+    });
+}
 
 function hasMarketingConsent() {
   try {
@@ -108,6 +134,7 @@ function saveMarketingConsent(accepted) {
   }
   hideCookieConsent();
   if (accepted) {
+    initializeGa4();
     void initializeMetaPixel();
     return;
   }
@@ -667,3 +694,54 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
   );
   items.forEach((el) => io.observe(el));
 })();
+
+// Vídeos: toque abre em tela cheia e reproduz.
+document.querySelectorAll('.site-video').forEach((video) => {
+  video.addEventListener('click', async () => {
+    try {
+      if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+      else if (video.requestFullscreen && !document.fullscreenElement)
+        await video.requestFullscreen();
+    } catch {}
+    if (video.paused) video.play().catch(() => {});
+  });
+});
+
+if (hasMarketingConsent()) initializeGa4();
+document.addEventListener('click', (event) => {
+  const a = event.target.closest('a');
+  if (!a) return;
+  if (a.classList.contains('essential-buy-cta'))
+    trackGaEvent('saiba_mais_click', { placement: 'offer' });
+  else if (a.href.includes('instagram.com/ruan.kovacs'))
+    trackGaEvent('direct_click', { placement: a.className || 'instagram' });
+  else if (a.hash === '#oferta')
+    trackGaEvent('offer_click', { placement: a.className || 'anchor' });
+});
+document
+  .querySelectorAll('.site-video')
+  .forEach((v) =>
+    v.addEventListener(
+      'play',
+      () =>
+        trackGaEvent('video_play', {
+          video_title: v.getAttribute('aria-label') || '',
+        }),
+      { once: true },
+    ),
+  );
+const offerEl = document.querySelector('#oferta');
+if (offerEl && 'IntersectionObserver' in window) {
+  let seen = false;
+  const io = new IntersectionObserver(
+    ([e]) => {
+      if (e.isIntersecting && !seen) {
+        seen = true;
+        trackGaEvent('offer_view');
+        io.disconnect();
+      }
+    },
+    { threshold: 0.35 },
+  );
+  io.observe(offerEl);
+}

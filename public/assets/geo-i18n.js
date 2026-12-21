@@ -297,8 +297,8 @@
               ? '€ 69/mês'
               : '€69/month'
             : market.currency === 'CAD'
-              ? 'CAD 99/month'
-              : 'US$79/month';
+              ? 'Terms on request'
+              : 'Terms on request';
     const note = document.querySelector('.plan-card p:not(.plan-price)');
     const ctaMessage = document.querySelector('.buy-cta-price-holder');
     const faqAnswers = document.querySelectorAll('.faq-answer p');
@@ -317,8 +317,19 @@
     }
     if (ctaMessage) {
       ctaMessage.textContent = pt
-        ? `Envie: “Olá! Quero saber do Protocolo Essencial (${market.country}).”`
-        : `Send: “Hi! I want to know about the Essential Protocol (${market.country}).”`;
+        ? 'Toque para abrir o Direct com a mensagem pronta'
+        : 'Tap to open Direct with the message ready';
+      const cta = document.querySelectorAll(
+        '.essential-buy-cta, .essential-buy-cta-link',
+      );
+      if (cta)
+        cta.href =
+          'https://ig.me/m/ruan.kovacs?text=' +
+          encodeURIComponent(
+            pt
+              ? `Olá! Quero saber do Protocolo Essencial (${market.country}).`
+              : `Hi! I want to know about the Essential Protocol (${market.country}).`,
+          );
     }
     if (faqAnswers[6]) {
       faqAnswers[6].textContent = pt
