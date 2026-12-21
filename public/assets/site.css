@@ -4769,3 +4769,24 @@ input:focus-visible {
   .footer-main nav a, .footer-main nav button { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; }
   .footer-bottom small { font-size: 13px; line-height: 1.5; }
 }
+
+/* Premium layer, no-spend. */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .55s ease, transform .55s ease; }
+.reveal.is-revealed { opacity: 1; transform: none; }
+.compare-section { padding-block: 64px; }
+.compare-section h2 { font-size: clamp(30px, 6vw, 48px); margin: 8px 0 24px; }
+.compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+.compare-card { border: 1px solid rgba(232,184,63,.35); border-radius: 22px; padding: 26px; background: linear-gradient(150deg,#10201f,#050d0d); }
+.compare-card.is-featured { border-color:#e8b83f; box-shadow:0 18px 44px rgba(0,0,0,.35),0 0 24px rgba(0,214,198,.10); }
+.compare-price { font-size: clamp(30px,5vw,42px); font-weight:800; color:#e8b83f; margin:12px 0 4px; }
+.compare-card ul { padding-left:20px; line-height:1.65; }
+@media (max-width:680px){
+ .hero { min-height: 92svh; }
+ .hero-background { object-position: 68% center; opacity:.72; }
+ .hero h1 { font-size: clamp(38px,11vw,52px); line-height:.98; }
+ .hero-actions { display:grid; gap:10px; }
+ .hero-actions .button { width:100%; justify-content:center; min-height:56px; }
+ .hero-proof { display:inline-flex; padding:8px 12px; border:1px solid rgba(232,184,63,.45); border-radius:999px; background:rgba(0,0,0,.35); }
+ .compare-grid { grid-template-columns:1fr; }
+ .compare-section { padding-block:44px; }
+}

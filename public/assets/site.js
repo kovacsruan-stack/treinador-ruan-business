@@ -649,3 +649,21 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
     );
   }
 })();
+
+// Premium reveal: subtle, respects reduced motion.
+(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const items = document.querySelectorAll('main section');
+  items.forEach((el) => el.classList.add('reveal'));
+  const io = new IntersectionObserver(
+    (entries) =>
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add('is-revealed');
+          io.unobserve(e.target);
+        }
+      }),
+    { threshold: 0.08 },
+  );
+  items.forEach((el) => io.observe(el));
+})();
