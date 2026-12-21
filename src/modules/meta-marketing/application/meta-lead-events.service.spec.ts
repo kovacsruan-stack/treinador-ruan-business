@@ -2,18 +2,21 @@ import { ConfigService } from '@nestjs/config';
 import { MetaLeadEventsService } from './meta-lead-events.service';
 
 describe('MetaLeadEventsService', () => {
+  // Relative to the test clock so the fixture never ages past the
+  // 7-day attribution window enforced by processPending().
+  const now = Date.now();
   const event = {
     id: 'event-row-1',
     customerId: 'customer-1',
     eventName: 'LeadSubmitted',
     eventId: 'event-id-1',
-    eventTime: new Date('2026-11-24T12:00:00.000Z'),
+    eventTime: new Date(now - 60 * 60 * 1000),
     ctwaClid: 'ctwa-click-id',
     leadStage: 'NEW',
     value: null,
     currency: null,
     customer: {
-      metaMarketingConsentAt: new Date('2026-11-24T10:00:00.000Z'),
+      metaMarketingConsentAt: new Date(now - 3 * 60 * 60 * 1000),
       metaMarketingOptOutAt: null,
     },
   };
@@ -250,7 +253,7 @@ describe('MetaLeadEventsService', () => {
     const { service, prisma } = createService();
     prisma.customer.findUnique.mockResolvedValue({
       metaMarketingConsentAt: null,
-      metaMarketingOptOutAt: new Date('2026-11-27T12:00:00.000Z'),
+      metaMarketingOptOutAt: new Date(),
     });
     const fetchSpy = jest.spyOn(global, 'fetch');
 
@@ -267,6 +270,32 @@ describe('MetaLeadEventsService', () => {
           args.where.id === event.id &&
           args.where.status === 'PROCESSING' &&
           args.data.status === 'CANCELLED',
+      ),
+    ).toBe(true);
+  });
+
+  it('expires events older than the 7-day attribution window', async () => {
+    const { service, prisma } = createService();
+    prisma.metaLeadEvent.findMany.mockResolvedValue([
+      {
+        ...event,
+        eventTime: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+      },
+    ]);
+    const fetchSpy = jest.spyOn(global, 'fetch');
+
+    await expect(service.processPending()).resolves.toBe(0);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    const updates = prisma.metaLeadEvent.updateMany.mock
+      .calls as unknown as Array<
+      [{ data: { status?: string; lastError?: string | null } }]
+    >;
+    expect(
+      updates.some(
+        ([args]) =>
+          args.data.status === 'CANCELLED' &&
+          args.data.lastError?.includes('janela de atribuição de 7 dias'),
       ),
     ).toBe(true);
   });
