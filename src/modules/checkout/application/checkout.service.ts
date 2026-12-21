@@ -798,6 +798,7 @@ export class CheckoutService {
     whatsappConsent: boolean;
     marketingConsent: boolean;
     leadId: string | null;
+    countryCode: string | null;
   }): string {
     const secret = this.config.get<string>('CHECKOUT_ACCESS_TOKEN_SECRET');
     if (!secret || secret.length < 32) {
