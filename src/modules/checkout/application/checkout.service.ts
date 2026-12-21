@@ -282,8 +282,8 @@ export class CheckoutService {
             });
             const contactMatches = Boolean(
               lead &&
-                ((lead.phoneE164 && lead.phoneE164 === phone) ||
-                  (lead.email && email && lead.email.toLowerCase() === email)),
+              ((lead.phoneE164 && lead.phoneE164 === phone) ||
+                (lead.email && email && lead.email.toLowerCase() === email)),
             );
             if (!lead || !contactMatches) {
               throw new BadRequestException(

@@ -13,12 +13,7 @@ import {
 type ProtocolObjective = 'WEIGHT_LOSS' | 'HYPERTROPHY' | 'CONDITIONING';
 type TrainingLocation = 'GYM' | 'HOME';
 type TrainingSplit =
-  | 'ABC'
-  | 'ABCD'
-  | 'ABCDE'
-  | 'FULL_BODY'
-  | 'UPPER_LOWER'
-  | 'ANTERIOR_POSTERIOR';
+  'ABC' | 'ABCD' | 'ABCDE' | 'FULL_BODY' | 'UPPER_LOWER' | 'ANTERIOR_POSTERIOR';
 type TrainingMethod = 'TRADITIONAL' | 'CIRCUIT' | 'SUPERSET' | 'MIXED';
 type PrescriptionProfile = 'ADAPTATION' | 'STANDARD' | 'ADVANCED_METHODS';
 

@@ -26,9 +26,7 @@ import {
 } from '../application/essential-triage.repository';
 
 @Injectable()
-export class PrismaEssentialTriageRepository
-  implements EssentialTriageRepository
-{
+export class PrismaEssentialTriageRepository implements EssentialTriageRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async submitForPaidOrder(
@@ -339,10 +337,10 @@ export class PrismaEssentialTriageRepository
         })),
         sessionMapApproved: Boolean(
           classification &&
-            sessionMap &&
-            sessionMap.trainingSplit === classification.trainingSplit &&
-            sessionMap.sessions.length === classification.sessionCount &&
-            sessionMap.sessions.every((session) => !session.reviewRequired),
+          sessionMap &&
+          sessionMap.trainingSplit === classification.trainingSplit &&
+          sessionMap.sessions.length === classification.sessionCount &&
+          sessionMap.sessions.every((session) => !session.reviewRequired),
         ),
       };
     });

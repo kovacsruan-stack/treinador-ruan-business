@@ -303,8 +303,7 @@ export class WhatsAppInboundQueueService
           key: 'queue.pending_latency',
           active: Boolean(
             oldestPending &&
-              now.getTime() - oldestPending.createdAt.getTime() >=
-                5 * 60 * 1000,
+            now.getTime() - oldestPending.createdAt.getTime() >= 5 * 60 * 1000,
           ),
           severity: 'CRITICAL',
           title: 'Mensagem aguardando processamento há mais de 5 minutos',
@@ -316,8 +315,7 @@ export class WhatsAppInboundQueueService
           key: 'queue.processing_lease',
           active: Boolean(
             oldestProcessing?.lockedAt &&
-              now.getTime() - oldestProcessing.lockedAt.getTime() >=
-                this.leaseMs,
+            now.getTime() - oldestProcessing.lockedAt.getTime() >= this.leaseMs,
           ),
           severity: 'CRITICAL',
           title: 'Job com lease de processamento expirado',

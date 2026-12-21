@@ -1,9 +1,5 @@
 export type TrainingAdjustmentProposalStatus =
-  | 'DRAFT'
-  | 'PENDING_REVIEW'
-  | 'APPROVED'
-  | 'REJECTED'
-  | 'SENT';
+  'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'SENT';
 
 export interface TrainingAdjustmentProposal {
   id: string;

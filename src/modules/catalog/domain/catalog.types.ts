@@ -94,8 +94,7 @@ export interface ProductRecord {
 export interface ProtocolRecord {
   id: string;
   technicalLevel:
-    | import('./protocol-classification').ProtocolTechnicalLevel
-    | null;
+    import('./protocol-classification').ProtocolTechnicalLevel | null;
   sessionCount: number | null;
   code: string;
   name: string;

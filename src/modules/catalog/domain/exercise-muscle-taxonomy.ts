@@ -1,10 +1,5 @@
 export type ExerciseCategory =
-  | 'RESISTANCE'
-  | 'CORE'
-  | 'CARDIO'
-  | 'MOBILITY'
-  | 'STRETCHING'
-  | 'FUNCTIONAL';
+  'RESISTANCE' | 'CORE' | 'CARDIO' | 'MOBILITY' | 'STRETCHING' | 'FUNCTIONAL';
 
 export interface ExerciseMuscleClassification {
   sourceName: string;

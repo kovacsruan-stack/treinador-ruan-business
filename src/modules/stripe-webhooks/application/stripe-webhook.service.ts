@@ -253,8 +253,7 @@ export class StripeWebhookService {
         this.readId(
           (
             (invoice as unknown as StripeObject).parent as
-              | StripeObject
-              | undefined
+              StripeObject | undefined
           )?.subscription_details
             ? (
                 ((invoice as unknown as StripeObject).parent as StripeObject)
@@ -281,9 +280,9 @@ export class StripeWebhookService {
         : Number.NaN;
       orderMatchesCharge = Boolean(
         order &&
-          Number.isSafeInteger(expectedAmountMinor) &&
-          expectedAmountMinor === charge.amount &&
-          order.currency.toUpperCase() === charge.currency.toUpperCase(),
+        Number.isSafeInteger(expectedAmountMinor) &&
+        expectedAmountMinor === charge.amount &&
+        order.currency.toUpperCase() === charge.currency.toUpperCase(),
       );
     }
 
@@ -515,8 +514,7 @@ export class StripeWebhookService {
 
     const subscriptionObject = subscription as unknown as StripeObject;
     const subscriptionItems = subscriptionObject.items as
-      | StripeObject
-      | undefined;
+      StripeObject | undefined;
     const firstItem = (
       subscriptionItems?.data as StripeObject[] | undefined
     )?.[0];
@@ -1359,9 +1357,8 @@ export class StripeWebhookService {
     });
     const hasMarketingConsent = Boolean(
       consent?.whatsappMarketingConsentAt &&
-        (!consent.whatsappMarketingOptOutAt ||
-          consent.whatsappMarketingOptOutAt <
-            consent.whatsappMarketingConsentAt),
+      (!consent.whatsappMarketingOptOutAt ||
+        consent.whatsappMarketingOptOutAt < consent.whatsappMarketingConsentAt),
     );
     const status =
       !accessBlocked && (isActive || isPaidPeriodValid)

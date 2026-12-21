@@ -2,10 +2,7 @@
 import { ConversationIntent } from '../domain/conversation-policy';
 
 export type WhatsAppAgentRole =
-  | 'COMMERCIAL'
-  | 'SUPPORT'
-  | 'ONBOARDING'
-  | 'RETENTION';
+  'COMMERCIAL' | 'SUPPORT' | 'ONBOARDING' | 'RETENTION';
 
 export type WhatsAppAgentToolName =
   | 'knowledge.read_published'

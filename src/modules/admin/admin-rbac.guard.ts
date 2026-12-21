@@ -9,11 +9,7 @@ import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 
 export type AdminRole =
-  | 'SUPER_ADMIN'
-  | 'ADMIN'
-  | 'OPERATOR'
-  | 'AUDITOR'
-  | 'VIEWER';
+  'SUPER_ADMIN' | 'ADMIN' | 'OPERATOR' | 'AUDITOR' | 'VIEWER';
 
 export const ADMIN_ROLE_LEVELS: Readonly<Record<AdminRole, number>> = {
   VIEWER: 10,

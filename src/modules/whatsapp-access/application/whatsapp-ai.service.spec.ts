@@ -788,8 +788,7 @@ describe('WhatsAppAiService', () => {
     const stored = JSON.stringify(
       // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       prisma.aiUsageRecord.create.mock.calls[0]?.[0] as
-        | { data: Record<string, unknown> }
-        | undefined,
+        { data: Record<string, unknown> } | undefined,
     );
     expect(stored).not.toContain('Como melhorar meu treino?');
   });
