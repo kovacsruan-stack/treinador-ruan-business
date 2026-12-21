@@ -319,7 +319,9 @@
       ctaMessage.textContent = pt
         ? 'Toque para abrir o Direct com a mensagem pronta'
         : 'Tap to open Direct with the message ready';
-      const cta = document.querySelector('.essential-buy-cta');
+      const cta = document.querySelectorAll(
+        '.essential-buy-cta, .essential-buy-cta-link',
+      );
       if (cta)
         cta.href =
           'https://ig.me/m/ruan.kovacs?text=' +
