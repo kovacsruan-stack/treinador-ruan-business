@@ -4624,3 +4624,111 @@ input:focus-visible {
     transition: none !important;
   }
 }
+
+/* Mobile offer layout: one readable column, price below the benefits. */
+@media (max-width: 680px) {
+  .offer-section {
+    padding-inline: 14px;
+  }
+
+  .essential-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 22px 18px;
+    border-radius: 20px;
+    align-items: stretch;
+  }
+
+  .essential-visual {
+    display: none;
+  }
+
+  .essential-content,
+  .essential-purchase {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .essential-title {
+    font-size: clamp(30px, 9vw, 38px);
+    line-height: 1.02;
+    margin-bottom: 10px;
+  }
+
+  .essential-description {
+    font-size: 16px;
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+
+  .essential-benefits {
+    gap: 10px;
+  }
+
+  .essential-benefits li {
+    align-items: flex-start;
+    font-size: 15px;
+    line-height: 1.45;
+    gap: 9px;
+  }
+
+  .essential-benefits li::before {
+    font-size: 15px;
+    margin-top: 1px;
+  }
+
+  .essential-purchase {
+    padding: 18px 16px !important;
+    border-radius: 16px !important;
+    text-align: center;
+  }
+
+  .essential-tag {
+    font-size: 12px;
+    line-height: 1.4;
+    letter-spacing: 0.12em;
+  }
+
+  .essential-purchase .plan-original-price {
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: normal;
+  }
+
+  .essential-purchase .plan-price {
+    font-size: clamp(34px, 10vw, 42px);
+    line-height: 1.05;
+    margin: 6px 0 10px;
+  }
+
+  .essential-purchase .plan-card p:not(.plan-price) {
+    font-size: 14px;
+    line-height: 1.55;
+    margin: 0;
+  }
+
+  .offer-legal {
+    font-size: 13px;
+    line-height: 1.55;
+    margin-top: 14px;
+  }
+
+  .essential-buy-cta {
+    width: 100%;
+    min-height: 58px;
+    padding: 14px 16px;
+    border-radius: 16px;
+  }
+
+  .buy-cta-title {
+    font-size: 17px;
+    letter-spacing: 0.04em;
+  }
+
+  .buy-cta-price-holder {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+}
