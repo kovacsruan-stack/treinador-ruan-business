@@ -107,7 +107,7 @@
     'Receba no MFIT': 'Receive it in MFIT',
     'Após a confirmação do pagamento, a entrega e as instruções de acesso seguem pelo WhatsApp.':
       'After payment is confirmed, delivery and access instructions are sent by WhatsApp.',
-    PROTOCOLO: 'ESSENTIAL',
+    PROTOCOLO: 'ESSENTIAL ',
     ESSENCIAL: 'PROTOCOL',
     'Um protocolo estruturado, selecionado pela sua triagem e entregue no aplicativo MFIT.':
       'A structured protocol selected through screening and delivered in the MFIT app.',
@@ -122,7 +122,7 @@
     'Não inclui consultoria individual nem revisão semanal':
       'Does not include individual coaching or weekly reviews',
     'Troca ou reembolso em até 7 dias, conforme as condições dos':
-      'Exchange or refund within 7 days, under the conditions in the',
+      '7-day exchange or refund policy, subject to the ',
     'Termos de Uso': 'Terms of Use',
     '.':
       '.',
@@ -141,18 +141,20 @@
     'MFIT por 12 meses': 'MFIT for 12 months',
     Metodologia: 'Methodology',
     Privacidade: 'Privacy',
-    'Protocolo ajustado ao seu momento': 'Protocol adjusted to your stage',
+    'Protocolo ajustado ao seu momento': 'Protocol adjusted to your current level',
     'Protocolo selecionado para seu perfil': 'Protocol selected for your profile',
     Resultados: 'Results',
-    'Revisão semanal do Ruan': 'Weekly review by Ruan',
+    'Revisão semanal do Ruan': 'Weekly check-in with Ruan',
     TRAJETÓRIA: 'JOURNEY',
     TREINADOR: 'COACH',
     'CONHEÇA MINHA': 'MY',
-    'Protocolo de treino no aplicativo, selecionado para seu objetivo, nível e rotina.': 'App-based training protocol, selected for your goal, level and routine.',
+    'Protocolo de treino no aplicativo, selecionado para seu objetivo, nível e rotina.': 'An app-based training protocol selected for your goal, level and routine.',
     'MFIT · 12 meses de acesso · pagamento único': 'MFIT · 12 months of access · one-time payment',
     'Um protocolo estruturado, selecionado para o seu perfil e entregue no aplicativo MFIT.': 'A structured protocol, selected for your profile and delivered in the MFIT app.',
     'Inclui a seleção de um protocolo estruturado para seu perfil, acesso no MFIT por 12 meses, 7 dias de acompanhamento ativo no WhatsApp e 30 dias de suporte para acesso e utilização. Não inclui consultoria individual, revisão semanal, dieta personalizada ou ajustes periódicos.': 'It includes selection of a structured protocol for your profile, 12 months of MFIT access, 7 days of active WhatsApp follow-up and 30 days of access and usage support. It does not include individual coaching, weekly reviews, a personalized diet or periodic adjustments.',
     'Treinador Ruan | Protocolo Essencial': 'Coach Ruan | Essential Protocol',
+    'No Protocolo Essencial, o treino é selecionado para seu perfil entre protocolos estruturados; ele não é prescrito do zero para cada pessoa. Ajustes individuais e revisão semanal fazem parte da Consultoria Acompanhada.': 'In the Essential Protocol, your workout is selected for your profile from structured protocols; it is not prescribed from scratch for each person. Individual adjustments and weekly reviews are part of Guided Coaching.',
+    'Depois da avaliação rápida, você recebe um checkout individual da Stripe. Com o pagamento confirmado pelo sistema, a entrega segue pelo WhatsApp com o link do MFIT e as instruções de acesso. Não é necessário enviar comprovante.': 'After the quick assessment, you receive an individual Stripe checkout. Once payment is confirmed, delivery is sent by WhatsApp with the MFIT link and access instructions. You do not need to send a receipt.',
     'SAIBA MAIS': 'LEARN MORE',
     'ESCOLHA COM CLAREZA': 'CHOOSE WITH CLARITY',
     'Essencial ou Consultoria?': 'Essential or Coaching?',
@@ -192,7 +194,7 @@
     'Feedback de acompanhamento': 'Coaching feedback',
     'Use as setas ou deslize para ver mais histórias. Toque em qualquer imagem para ampliar.':
       'Use the arrows or swipe to see more stories. Tap any image to enlarge it.',
-    AVALIAÇÕES: 'GOOGLE',
+    AVALIAÇÕES: 'GOOGLE ',
     'NO GOOGLE': 'REVIEWS',
     'Opiniões de alunos e clientes sobre o meu trabalho.':
       'Client opinions about my work, shown in their original Portuguese.',
@@ -324,8 +326,8 @@
               ? '€ 69/mês'
               : '€69/month'
             : market.currency === 'CAD'
-              ? 'Terms on request'
-              : 'Terms on request';
+              ? 'Pricing on request'
+              : 'Pricing on request';
     const note = document.querySelector('.plan-card p:not(.plan-price)');
     const ctaMessage = document.querySelector('.buy-cta-price-holder');
     const faqAnswers = document.querySelectorAll('.faq-answer p');
@@ -353,7 +355,7 @@
           encodeURIComponent(
             pt
               ? `Olá! Quero saber do Protocolo Essencial (${market.country}).`
-              : `Hi! I want to know about the Essential Protocol (${market.country}).`,
+              : `Hi! I'd like to learn more about the Essential Protocol (${market.country}).`,
           );
       });
     }
@@ -365,7 +367,7 @@
     if (faqAnswers[7]) {
       faqAnswers[7].textContent = pt
         ? `Chame no WhatsApp com a mensagem “Olá! Quero saber do Protocolo Essencial (${market.country}).” A triagem confirma país, preço e moeda antes do pagamento; somente pessoas elegíveis recebem o checkout individual.`
-        : `Message us on WhatsApp: “Hi! I want to know about the Essential Protocol (${market.country}).” Screening confirms country, price and currency before payment; only eligible people receive an individual checkout.`;
+        : `Message us on WhatsApp: “Hi! I'd like to learn more about the Essential Protocol (${market.country}).” Screening confirms country, price and currency before payment; only eligible people receive an individual checkout.`;
     }
     window.dispatchEvent(
       new CustomEvent('essential-market', { detail: market }),
