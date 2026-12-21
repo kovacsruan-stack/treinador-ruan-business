@@ -32,6 +32,11 @@ export class CreateCheckoutDto {
   @Matches(/^[A-Z0-9_-]{3,60}$/)
   productCode!: string;
 
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z]{2}$/)
+  countryCode?: string;
+
   @IsBoolean()
   whatsappConsent!: boolean;
 

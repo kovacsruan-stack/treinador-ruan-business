@@ -551,7 +551,7 @@ export class WhatsAppOutboxService {
         ? Math.trunc(staleAfterMs)
         : 5 * 60 * 1000;
     const cutoff = new Date(Date.now() - safeWindow);
-    return this.prisma.whatsAppOutbox.findMany({
+    return await this.prisma.whatsAppOutbox.findMany({
       where: {
         status: WhatsAppOutboxStatus.PROCESSING,
         lockedAt: { lt: cutoff },

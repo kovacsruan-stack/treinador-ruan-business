@@ -47,7 +47,7 @@ export class WhatsAppAdminController {
 
   @Get('conversations')
   async listConversations(): Promise<unknown> {
-    return this.prisma.whatsAppConversation.findMany({
+    return await this.prisma.whatsAppConversation.findMany({
       orderBy: [{ lastMessageAt: 'desc' }, { updatedAt: 'desc' }],
       take: 100,
       select: {
@@ -147,7 +147,7 @@ export class WhatsAppAdminController {
   }
   @Get('knowledge')
   async listKnowledge(): Promise<unknown> {
-    return this.prisma.whatsAppKnowledgeEntry.findMany({
+    return await this.prisma.whatsAppKnowledgeEntry.findMany({
       orderBy: [{ status: 'asc' }, { category: 'asc' }, { updatedAt: 'desc' }],
       take: 200,
     });
@@ -157,7 +157,7 @@ export class WhatsAppAdminController {
   async createKnowledge(@Body() body: KnowledgeEntryDto): Promise<unknown> {
     this.validateKnowledgeEntry(body);
 
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const created = await tx.whatsAppKnowledgeEntry.create({
           data: {
@@ -197,7 +197,7 @@ export class WhatsAppAdminController {
   ): Promise<unknown> {
     this.validateKnowledgeEntry(body);
 
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const current = await tx.whatsAppKnowledgeEntry.findUnique({
           where: { id },
@@ -249,7 +249,7 @@ export class WhatsAppAdminController {
       throw new BadRequestException('Status de conhecimento inválido.');
     }
 
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const current = await tx.whatsAppKnowledgeEntry.findUnique({
           where: { id },

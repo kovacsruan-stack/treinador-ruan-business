@@ -104,7 +104,7 @@ const integrationEnabled =
       if (!conversationId)
         throw new Error('Test conversation was not created.');
 
-      const mergeField = async (field: string, value: string) =>
+      const mergeField = (field: string, value: string) =>
         prisma.$transaction(
           async (tx) => {
             const lockKey = 'conversation:' + conversationId;
@@ -148,7 +148,7 @@ const integrationEnabled =
     });
 
     it('creates exactly one WhatsApp lead for concurrent first contact', async () => {
-      const createOrUpdate = async () =>
+      const createOrUpdate = () =>
         prisma.$transaction(
           async (tx) => {
             const lockKey = 'lead:' + phoneE164;

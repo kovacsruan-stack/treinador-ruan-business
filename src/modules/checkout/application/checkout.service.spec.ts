@@ -58,6 +58,7 @@ describe('CheckoutService', () => {
     email: ' CLIENTE@EXAMPLE.COM ',
     phoneE164: ' +5531999999999 ',
     productCode: 'TREINO-ESSENCIAL',
+    countryCode: 'BR',
     whatsappConsent: true,
     marketingConsent: false,
     leadId: null,
@@ -344,7 +345,7 @@ describe('CheckoutService', () => {
           whatsappConsent: true,
           marketingConsent: false,
           leadId: null,
-          leadId: null,
+          countryCode: 'BR',
         }),
       )
       .digest('hex');
@@ -386,6 +387,7 @@ describe('CheckoutService', () => {
           whatsappConsent: true,
           marketingConsent: false,
           leadId: null,
+          countryCode: 'BR',
         }),
       )
       .digest('hex');
@@ -435,6 +437,7 @@ describe('CheckoutService', () => {
           whatsappConsent: true,
           marketingConsent: false,
           leadId: null,
+          countryCode: 'BR',
         }),
       )
       .digest('hex');
@@ -476,6 +479,7 @@ describe('CheckoutService', () => {
           whatsappConsent: true,
           marketingConsent: false,
           leadId: null,
+          countryCode: 'BR',
         }),
       )
       .digest('hex');
@@ -576,21 +580,13 @@ describe('CheckoutService', () => {
     expect(mockStripeCreate).not.toHaveBeenCalled();
   });
 
-  it('rejects unavailable products and products without a Stripe price', async () => {
+  it('rejects unavailable products', async () => {
     prisma.product.findFirst.mockResolvedValueOnce(null);
 
     await expect(service.createSession(input)).rejects.toBeInstanceOf(
       BadRequestException,
     );
 
-    prisma.product.findFirst.mockResolvedValueOnce({
-      ...product,
-      stripePriceId: null,
-    });
-
-    await expect(service.createSession(input)).rejects.toBeInstanceOf(
-      ServiceUnavailableException,
-    );
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(mockStripeCreate).not.toHaveBeenCalled();
   });
@@ -632,7 +628,11 @@ describe('CheckoutService', () => {
       data: expect.objectContaining({
         customerId: 'customer-1',
         provider: 'stripe',
-        total: product.price,
+        total: '47.90',
+        currency: 'BRL',
+        market: 'BR',
+        countryCode: 'BR',
+        language: 'pt',
         // Jest matcher typings expose asymmetric matchers as any; suppress only this assertion line.
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         items: { create: expect.objectContaining({ productId: product.id }) },
@@ -805,7 +805,7 @@ describe('CheckoutService', () => {
     ];
 
     expect(paymentLinkPayload.line_items).toEqual([
-      { price: 'price_essential', quantity: 1 },
+      { price: 'price_1UlzbXJKSqr8gbEaaSDsRPTL', quantity: 1 },
     ]);
     expect(paymentLinkPayload.restrictions.completed_sessions.limit).toBe(1);
     expect(paymentLinkPayload.metadata.app).toBe('treinador-ruan-business');
@@ -883,6 +883,7 @@ describe('CheckoutService', () => {
           whatsappConsent: true,
           marketingConsent: false,
           leadId: null,
+          countryCode: 'BR',
         }),
       )
       .digest('hex');

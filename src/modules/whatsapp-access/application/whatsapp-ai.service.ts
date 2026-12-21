@@ -381,7 +381,7 @@ export class WhatsAppAiService {
     conversationId: string;
     inboundText: string;
   }): Promise<CommercialQualificationResult> {
-    return this.prisma.$transaction(async (tx) => {
+    return await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`
         SELECT pg_advisory_xact_lock(hashtextextended(${'conversation:' + input.conversationId}, 0))::text AS lock_acquired
       `;

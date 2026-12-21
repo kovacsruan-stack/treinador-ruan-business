@@ -30,7 +30,7 @@ export class LeadFollowUpService {
       throw new BadRequestException('Filtro de follow-up inválido.');
     }
 
-    return this.prisma.leadFollowUp.findMany({
+    return await this.prisma.leadFollowUp.findMany({
       where: { status: status as LeadFollowUpStatus },
       orderBy: [{ scheduledAt: 'asc' }, { createdAt: 'asc' }],
       take: 100,
@@ -177,7 +177,7 @@ export class LeadFollowUpService {
       : undefined;
     const note = this.normalizeNote(input.note);
 
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const current = await tx.leadFollowUp.findUnique({
           where: { id },

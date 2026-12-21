@@ -95,7 +95,7 @@ export class LeadAdminController {
     ) {
       throw new BadRequestException('Status de lead inválido.');
     }
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const current = await tx.lead.findUnique({
           where: { id },

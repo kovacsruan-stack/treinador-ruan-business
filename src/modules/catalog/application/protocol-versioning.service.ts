@@ -26,7 +26,7 @@ export class ProtocolVersioningService {
   constructor(private readonly prisma: PrismaService) {}
 
   async listSeries() {
-    return this.prisma.protocolSeries.findMany({
+    return await this.prisma.protocolSeries.findMany({
       orderBy: [{ trackKey: 'asc' }, { sequence: 'asc' }],
       include: {
         versions: { orderBy: { version: 'desc' } },
@@ -244,7 +244,7 @@ export class ProtocolVersioningService {
     };
   }
   async publishVersion(versionId: string) {
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const version = await tx.protocolVersion.findUnique({
           where: { id: versionId },
@@ -393,7 +393,7 @@ export class ProtocolVersioningService {
   }
 
   async startClubTrack(customerId: string, trackKey: string) {
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const club = await tx.product.findUnique({
           where: { code: 'CLUBE-TREINADOR-RUAN' },
@@ -468,7 +468,7 @@ export class ProtocolVersioningService {
   }
 
   async completeClubStage(accessId: string) {
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const access = await tx.customerProtocolAccess.findUnique({
           where: { id: accessId },
@@ -556,7 +556,7 @@ export class ProtocolVersioningService {
   }
 
   async assignPremiumProtocol(customerId: string, versionId: string) {
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const premium = await tx.product.findUnique({
           where: { code: 'CONSULTORIA-PREMIUM' },
@@ -620,7 +620,7 @@ export class ProtocolVersioningService {
   }
 
   async listCustomerAccess(customerId: string) {
-    return this.prisma.customerProtocolAccess.findMany({
+    return await this.prisma.customerProtocolAccess.findMany({
       where: { customerId },
       include: {
         series: true,

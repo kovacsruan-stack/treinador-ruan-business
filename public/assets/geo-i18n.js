@@ -124,8 +124,7 @@
     'Troca ou reembolso em até 7 dias, conforme as condições dos':
       '7-day exchange or refund policy, subject to the ',
     'Termos de Uso': 'Terms of Use',
-    '.':
-      '.',
+    '.': '.',
     '30 dias de suporte de acesso': '30 days of access support',
     '7 dias de acompanhamento ativo': '7 days of active follow-up',
     'Até 2 vídeos de execução por semana': 'Up to 2 form-check videos per week',
@@ -141,20 +140,28 @@
     'MFIT por 12 meses': 'MFIT for 12 months',
     Metodologia: 'Methodology',
     Privacidade: 'Privacy',
-    'Protocolo ajustado ao seu momento': 'Protocol adjusted to your current level',
-    'Protocolo selecionado para seu perfil': 'Protocol selected for your profile',
+    'Protocolo ajustado ao seu momento':
+      'Protocol adjusted to your current level',
+    'Protocolo selecionado para seu perfil':
+      'Protocol selected for your profile',
     Resultados: 'Results',
     'Revisão semanal do Ruan': 'Weekly check-in with Ruan',
     TRAJETÓRIA: 'JOURNEY',
     TREINADOR: 'COACH',
     'CONHEÇA MINHA': 'MY',
-    'Protocolo de treino no aplicativo, selecionado para seu objetivo, nível e rotina.': 'An app-based training protocol selected for your goal, level and routine.',
-    'MFIT · 12 meses de acesso · pagamento único': 'MFIT · 12 months of access · one-time payment',
-    'Um protocolo estruturado, selecionado para o seu perfil e entregue no aplicativo MFIT.': 'A structured protocol, selected for your profile and delivered in the MFIT app.',
-    'Inclui a seleção de um protocolo estruturado para seu perfil, acesso no MFIT por 12 meses, 7 dias de acompanhamento ativo no WhatsApp e 30 dias de suporte para acesso e utilização. Não inclui consultoria individual, revisão semanal, dieta personalizada ou ajustes periódicos.': 'It includes selection of a structured protocol for your profile, 12 months of MFIT access, 7 days of active WhatsApp follow-up and 30 days of access and usage support. It does not include individual coaching, weekly reviews, a personalized diet or periodic adjustments.',
+    'Protocolo de treino no aplicativo, selecionado para seu objetivo, nível e rotina.':
+      'An app-based training protocol selected for your goal, level and routine.',
+    'MFIT · 12 meses de acesso · pagamento único':
+      'MFIT · 12 months of access · one-time payment',
+    'Um protocolo estruturado, selecionado para o seu perfil e entregue no aplicativo MFIT.':
+      'A structured protocol, selected for your profile and delivered in the MFIT app.',
+    'Inclui a seleção de um protocolo estruturado para seu perfil, acesso no MFIT por 12 meses, 7 dias de acompanhamento ativo no WhatsApp e 30 dias de suporte para acesso e utilização. Não inclui consultoria individual, revisão semanal, dieta personalizada ou ajustes periódicos.':
+      'It includes selection of a structured protocol for your profile, 12 months of MFIT access, 7 days of active WhatsApp follow-up and 30 days of access and usage support. It does not include individual coaching, weekly reviews, a personalized diet or periodic adjustments.',
     'Treinador Ruan | Protocolo Essencial': 'Coach Ruan | Essential Protocol',
-    'No Protocolo Essencial, o treino é selecionado para seu perfil entre protocolos estruturados; ele não é prescrito do zero para cada pessoa. Ajustes individuais e revisão semanal fazem parte da Consultoria Acompanhada.': 'In the Essential Protocol, your workout is selected for your profile from structured protocols; it is not prescribed from scratch for each person. Individual adjustments and weekly reviews are part of Guided Coaching.',
-    'Depois da avaliação rápida, você recebe um checkout individual da Stripe. Com o pagamento confirmado pelo sistema, a entrega segue pelo WhatsApp com o link do MFIT e as instruções de acesso. Não é necessário enviar comprovante.': 'After the quick assessment, you receive an individual Stripe checkout. Once payment is confirmed, delivery is sent by WhatsApp with the MFIT link and access instructions. You do not need to send a receipt.',
+    'No Protocolo Essencial, o treino é selecionado para seu perfil entre protocolos estruturados; ele não é prescrito do zero para cada pessoa. Ajustes individuais e revisão semanal fazem parte da Consultoria Acompanhada.':
+      'In the Essential Protocol, your workout is selected for your profile from structured protocols; it is not prescribed from scratch for each person. Individual adjustments and weekly reviews are part of Guided Coaching.',
+    'Depois da avaliação rápida, você recebe um checkout individual da Stripe. Com o pagamento confirmado pelo sistema, a entrega segue pelo WhatsApp com o link do MFIT e as instruções de acesso. Não é necessário enviar comprovante.':
+      'After the quick assessment, you receive an individual Stripe checkout. Once payment is confirmed, delivery is sent by WhatsApp with the MFIT link and access instructions. You do not need to send a receipt.',
     'SAIBA MAIS': 'LEARN MORE',
     'ESCOLHA COM CLAREZA': 'CHOOSE WITH CLARITY',
     'Essencial ou Consultoria?': 'Essential or Coaching?',
@@ -334,9 +341,7 @@
 
     if (tag) tag.textContent = `ONLINE · ${name}`;
     if (planLabel) {
-      planLabel.textContent = pt
-        ? `PAGAMENTO ÚNICO`
-        : `ONE-TIME PAYMENT`;
+      planLabel.textContent = pt ? `PAGAMENTO ÚNICO` : `ONE-TIME PAYMENT`;
     }
     if (price) price.textContent = market.price;
     if (note) {
@@ -345,7 +350,8 @@
         : 'One-time payment, no monthly fee. Protocol selected for your goal, level and routine.';
     }
     if (ctaMessage) {
-      ctaMessage.textContent = ''; ctaMessage.hidden = true;
+      ctaMessage.textContent = '';
+      ctaMessage.hidden = true;
       const cta = document.querySelectorAll(
         '.essential-buy-cta, .essential-buy-cta-link',
       );

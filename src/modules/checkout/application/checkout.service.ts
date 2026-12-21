@@ -21,6 +21,11 @@ import Stripe from 'stripe';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import { CreateCheckoutDto } from '../presentation/dto/create-checkout.dto';
 import { signCheckoutAccessToken } from './checkout-access-token';
+import {
+  marketLanguage,
+  priceForCountry,
+  resolveMarket,
+} from '../../catalog/domain/market-pricing';
 import { IntegrationConfigService } from '../../integrations/application/integration-config.service';
 
 const PROVIDER = 'stripe';
@@ -187,6 +192,7 @@ export class CheckoutService {
       whatsappConsent: input.whatsappConsent,
       marketingConsent: input.marketingConsent === true,
       leadId: input.leadId ?? null,
+      countryCode: input.countryCode?.toUpperCase() ?? null,
     });
 
     const product = await this.prisma.product.findFirst({
@@ -198,12 +204,15 @@ export class CheckoutService {
         'O lançamento inicial aceita somente pagamento único.',
       );
     }
-    if (!product.stripePriceId) {
-      throw new ServiceUnavailableException(
-        'O plano ainda não possui um preço Stripe vinculado.',
-      );
-    }
-
+    const marketPrice = priceForCountry('TREINO-ESSENCIAL', input.countryCode);
+    const market = resolveMarket(input.countryCode);
+    const language = marketLanguage(input.countryCode);
+    const pricedProduct = {
+      ...product,
+      price: marketPrice.amount as never,
+      currency: marketPrice.currency,
+      stripePriceId: marketPrice.stripePriceId,
+    };
     let order = await this.findCheckoutOrder(idempotencyKey);
     if (order) this.assertSameCheckoutRequest(order, fingerprint);
 
@@ -293,8 +302,11 @@ export class CheckoutService {
               providerOrderId: `pending_${orderId}`,
               checkoutRequestKey: idempotencyKey,
               checkoutRequestFingerprint: fingerprint,
-              currency: product.currency,
-              total: product.price,
+              currency: pricedProduct.currency,
+              market,
+              countryCode: input.countryCode?.toUpperCase() ?? null,
+              language,
+              total: pricedProduct.price,
               metaMarketingConsent: input.marketingTrackingConsent === true,
               metaFbp:
                 input.marketingTrackingConsent === true
@@ -314,7 +326,7 @@ export class CheckoutService {
                   productId: product.id,
                   productCodeSnapshot: product.code,
                   productNameSnapshot: product.name,
-                  unitPriceSnapshot: product.price,
+                  unitPriceSnapshot: pricedProduct.price,
                   quantity: 1,
                 },
               },
@@ -418,13 +430,21 @@ export class CheckoutService {
     }
 
     if (checkoutMode === 'payment_link') {
-      return this.createPaymentLink(order, product, idempotencyKey, stripe);
+      return this.createPaymentLink(
+        order,
+        pricedProduct,
+        idempotencyKey,
+        stripe,
+      );
     }
 
     const metadata = {
       orderId: order.id,
       localCustomerId: order.customerId,
       productCode: product.code,
+      market,
+      countryCode: input.countryCode?.toUpperCase() ?? '',
+      language,
     };
 
     let session: Stripe.Checkout.Session;
@@ -442,7 +462,7 @@ export class CheckoutService {
           line_items: [
             {
               quantity: 1,
-              price: product.stripePriceId,
+              price: pricedProduct.stripePriceId,
             },
           ],
           payment_intent_data: { metadata },
@@ -746,7 +766,7 @@ export class CheckoutService {
   private async findCheckoutOrder(
     idempotencyKey: string,
   ): Promise<CheckoutOrderReference | null> {
-    return this.prisma.order.findUnique({
+    return await this.prisma.order.findUnique({
       where: { checkoutRequestKey: idempotencyKey },
       select: {
         id: true,
@@ -778,6 +798,7 @@ export class CheckoutService {
     whatsappConsent: boolean;
     marketingConsent: boolean;
     leadId: string | null;
+    countryCode: string | null;
   }): string {
     const secret = this.config.get<string>('CHECKOUT_ACCESS_TOKEN_SECRET');
     if (!secret || secret.length < 32) {
