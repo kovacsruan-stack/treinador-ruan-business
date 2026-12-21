@@ -94,7 +94,7 @@ assert.ok(css.includes('@media (max-width: 680px)'));
 assert.ok(css.includes(':focus-visible'));
 assert.equal([...html.matchAll(/class="wa-feedback-card"/g)].length, 13);
 assert.equal([...html.matchAll(/class="google-review-card"/g)].length, 4);
-assert.equal([...html.matchAll(/class="video-open"/g)].length, 3);
+assert.equal([...html.matchAll(/site-video/g)].length, 3);
 
 console.log('Landing page checks passed.');
 console.log(
