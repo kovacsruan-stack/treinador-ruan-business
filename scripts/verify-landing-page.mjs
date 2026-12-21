@@ -60,7 +60,7 @@ assert.match(geoApi, /x-vercel-ip-country/);
 assert.doesNotMatch(geoJs, /URLSearchParams/);
 assert.match(html, /SAIBA MAIS/);
 assert.doesNotMatch(html, /FAZER A TRIAGEM/);
-assert.match(html, /ig\.me\/m\/ruan\.kovacs\?text=/);
+assert.match(html, /wa\.me\/5538999682082\?text=/);
 assert.match(html, /Acesso ao protocolo no MFIT por 12 meses/);
 assert.match(html, /7 dias de acompanhamento ativo no WhatsApp/);
 assert.match(html, /30 dias de suporte para acesso e utilização/);
