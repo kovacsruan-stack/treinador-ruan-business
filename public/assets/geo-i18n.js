@@ -124,8 +124,8 @@
     'Troca ou reembolso em até 7 dias, conforme as condições dos':
       'Exchange or refund within 7 days, under the conditions in the',
     'Termos de Uso': 'Terms of Use',
-    '. Menores de idade e pessoas com dor, lesão, limitação ou restrição médica não entram na compra automática.':
-      '. Minors and people with pain, injury, limitations or medical restrictions are not eligible for automatic purchase.',
+    '.':
+      '.',
     'SAIBA MAIS': 'LEARN MORE',
     'ESCOLHA COM CLAREZA': 'CHOOSE WITH CLARITY',
     'Essencial ou Consultoria?': 'Essential or Coaching?',
@@ -306,14 +306,14 @@
     if (tag) tag.textContent = `ONLINE · ${name}`;
     if (planLabel) {
       planLabel.textContent = pt
-        ? `${name} · PAGAMENTO ÚNICO`
-        : `${name} · ONE-TIME PAYMENT`;
+        ? `PAGAMENTO ÚNICO`
+        : `ONE-TIME PAYMENT`;
     }
     if (price) price.textContent = market.price;
     if (note) {
       note.textContent = pt
-        ? 'Preço exibido conforme o país detectado pelo IP e confirmado na triagem, antes do checkout. A compra só é liberada se houver um protocolo compatível com o seu perfil.'
-        : 'Price shown for the country detected from your IP and confirmed during screening, before checkout. Purchase is only enabled if a protocol fits your profile.';
+        ? 'Pagamento único, sem mensalidade. Protocolo selecionado para seu objetivo, nível e rotina.'
+        : 'One-time payment, no monthly fee. Protocol selected for your goal, level and routine.';
     }
     if (ctaMessage) {
       ctaMessage.textContent = pt
