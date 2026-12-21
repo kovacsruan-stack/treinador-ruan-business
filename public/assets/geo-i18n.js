@@ -343,20 +343,19 @@
         : 'One-time payment, no monthly fee. Protocol selected for your goal, level and routine.';
     }
     if (ctaMessage) {
-      ctaMessage.textContent = pt
-        ? 'Toque para abrir o Direct com a mensagem pronta'
-        : 'Tap to open Direct with the message ready';
+      ctaMessage.textContent = ''; ctaMessage.hidden = true;
       const cta = document.querySelectorAll(
         '.essential-buy-cta, .essential-buy-cta-link',
       );
-      if (cta)
-        cta.href =
+      cta.forEach((el) => {
+        el.href =
           'https://wa.me/5538999682082?text=' +
           encodeURIComponent(
             pt
               ? `Olá! Quero saber do Protocolo Essencial (${market.country}).`
               : `Hi! I want to know about the Essential Protocol (${market.country}).`,
           );
+      });
     }
     if (faqAnswers[6]) {
       faqAnswers[6].textContent = pt
@@ -365,8 +364,8 @@
     }
     if (faqAnswers[7]) {
       faqAnswers[7].textContent = pt
-        ? `Chame no Direct do @ruan.kovacs com a mensagem “Olá! Quero saber do Protocolo Essencial (${market.country}).” A triagem confirma país, preço e moeda antes do pagamento; somente pessoas elegíveis recebem o checkout individual.`
-        : `Message @ruan.kovacs on Instagram: “Hi! I want to know about the Essential Protocol (${market.country}).” Screening confirms country, price and currency before payment; only eligible people receive an individual checkout.`;
+        ? `Chame no WhatsApp com a mensagem “Olá! Quero saber do Protocolo Essencial (${market.country}).” A triagem confirma país, preço e moeda antes do pagamento; somente pessoas elegíveis recebem o checkout individual.`
+        : `Message us on WhatsApp: “Hi! I want to know about the Essential Protocol (${market.country}).” Screening confirms country, price and currency before payment; only eligible people receive an individual checkout.`;
     }
     window.dispatchEvent(
       new CustomEvent('essential-market', { detail: market }),
