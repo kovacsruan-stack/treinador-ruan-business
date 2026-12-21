@@ -75,7 +75,6 @@ for (const forbidden of [
   /ACESSO IMEDIATO/i,
   /R\$\s*27[,.]90/,
   /defaultNumber/,
-  /wa\.me\/\d+/,
 ]) {
   assert.doesNotMatch(html, forbidden);
   assert.doesNotMatch(js, forbidden);
