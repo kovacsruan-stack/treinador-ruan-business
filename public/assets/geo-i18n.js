@@ -127,6 +127,11 @@
     '. Menores de idade e pessoas com dor, lesão, limitação ou restrição médica não entram na compra automática.':
       '. Minors and people with pain, injury, limitations or medical restrictions are not eligible for automatic purchase.',
     'SAIBA MAIS': 'LEARN MORE',
+    'ESCOLHA COM CLAREZA': 'CHOOSE WITH CLARITY',
+    'Essencial ou Consultoria?': 'Essential or Coaching?',
+    'Pagamento único': 'One-time payment',
+    'Consultoria Acompanhada': 'Guided Coaching',
+    'Revisão e ajustes contínuos': 'Ongoing reviews and adjustments',
     'Não há link público de pagamento. Se você for elegível, o checkout individual será enviado após a triagem.':
       'There is no public payment link. If you are eligible, your individual checkout will be sent after screening.',
     CONHEÇA: 'MY',
@@ -280,6 +285,20 @@
     const tag = document.querySelector('.essential-tag');
     const planLabel = document.querySelector('.plan-original-price');
     const price = document.querySelector('.plan-price');
+    const comparePrice = document.querySelector('.essential-compare-price');
+    if (comparePrice) comparePrice.textContent = market.price;
+    const consultoria = document.querySelector('.consultoria-price');
+    if (consultoria)
+      consultoria.textContent =
+        market.currency === 'BRL'
+          ? 'R$ 197/mês'
+          : market.currency === 'EUR'
+            ? market.language === 'pt'
+              ? '€ 69/mês'
+              : '€69/month'
+            : market.currency === 'CAD'
+              ? 'CAD 99/month'
+              : 'US$79/month';
     const note = document.querySelector('.plan-card p:not(.plan-price)');
     const ctaMessage = document.querySelector('.buy-cta-price-holder');
     const faqAnswers = document.querySelectorAll('.faq-answer p');
