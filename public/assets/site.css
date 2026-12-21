@@ -4796,3 +4796,5 @@ input:focus-visible {
  .hero h1{font-size:clamp(29px,8vw,36px)!important;line-height:1.02!important;letter-spacing:-.02em;overflow-wrap:break-word}
  .hero-copy{max-width:100%}
 }
+.video-frame{aspect-ratio:9/16!important;width:min(400px,100%);margin-inline:auto}
+.site-video{object-fit:cover;object-position:center top}
