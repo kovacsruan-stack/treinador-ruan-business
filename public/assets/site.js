@@ -1,3 +1,7 @@
+const META_CONSENT_KEY = 'tr_marketing_consent';
+let metaPixelId = null;
+let metaPixelReady = false;
+
 function hasMarketingConsent() {
   try {
     return window.localStorage.getItem(META_CONSENT_KEY) === 'accepted';
@@ -220,7 +224,12 @@ if (mobileMenuToggle && primaryNavigation) {
     primaryNavigation.classList.add('is-open');
     mobileMenuToggle.classList.add('is-open');
     mobileMenuToggle.setAttribute('aria-expanded', 'true');
-    mobileMenuToggle.setAttribute('aria-label', 'Fechar menu');
+    mobileMenuToggle.setAttribute(
+      'aria-label',
+      document.documentElement.lang.startsWith('en')
+        ? 'Close menu'
+        : 'Fechar menu',
+    );
     document.body.style.overflow = 'hidden';
   };
 
@@ -230,7 +239,12 @@ if (mobileMenuToggle && primaryNavigation) {
     primaryNavigation.classList.remove('is-open');
     mobileMenuToggle.classList.remove('is-open');
     mobileMenuToggle.setAttribute('aria-expanded', 'false');
-    mobileMenuToggle.setAttribute('aria-label', 'Abrir menu');
+    mobileMenuToggle.setAttribute(
+      'aria-label',
+      document.documentElement.lang.startsWith('en')
+        ? 'Open menu'
+        : 'Abrir menu',
+    );
     document.body.style.overflow = '';
   };
 
@@ -392,7 +406,9 @@ if (waViewport && waTrack && waPagination && waPrev && waNext) {
     dot.className = 'wa-carousel-dot';
     dot.setAttribute(
       'aria-label',
-      `Ir para depoimento ${index + 1} de ${waCards.length}`,
+      document.documentElement.lang.startsWith('en')
+        ? `Go to testimonial ${index + 1} of ${waCards.length}`
+        : `Ir para depoimento ${index + 1} de ${waCards.length}`,
     );
     dot.addEventListener('click', (event) => {
       event.preventDefault();
@@ -484,7 +500,11 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
 
   const openLightbox = (src, alt) => {
     enlargedImg.src = src;
-    enlargedImg.alt = alt || 'Feedback ampliado';
+    enlargedImg.alt =
+      alt ||
+      (document.documentElement.lang.startsWith('en')
+        ? 'Enlarged feedback'
+        : 'Feedback ampliado');
     prevImgBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     imageLightbox.showModal();
@@ -601,7 +621,11 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
         trackMetaEvent('ViewContent', {
           content_name: 'Protocolo Essencial',
           content_type: 'product',
-          content_ids: ['PROTOCOLO-ESSENCIAL-BR'],
+          content_ids: [
+            'PROTOCOLO-ESSENCIAL-' +
+              (document.documentElement.dataset.country || 'INTL'),
+          ],
+          currency: document.documentElement.dataset.currency || 'USD',
         });
         offerObserver.disconnect();
       },

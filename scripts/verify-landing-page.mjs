@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 const root = process.cwd();
 const html = readFileSync(resolve(root, 'public/index.html'), 'utf8');
 const js = readFileSync(resolve(root, 'public/assets/site.js'), 'utf8');
+const geoJs = readFileSync(resolve(root, 'public/assets/geo-i18n.js'), 'utf8');
+const geoApi = readFileSync(resolve(root, 'api/geo.js'), 'utf8');
 const css = readFileSync(resolve(root, 'public/assets/site.css'), 'utf8');
 const terms = readFileSync(resolve(root, 'public/terms.html'), 'utf8');
 const privacy = readFileSync(resolve(root, 'public/privacy.html'), 'utf8');
@@ -48,8 +50,13 @@ assert.deepEqual(
 );
 
 assert.match(html, /PROTOCOLO <span class="highlight-gold">ESSENCIAL<\/span>/);
-assert.match(html, /€ 29,90/);
-assert.match(html, /ONLINE · PORTUGAL E OUTROS PAÍSES/);
+assert.match(html, /geo-i18n\.js/);
+assert.match(geoJs, /R\$ 47,90/);
+assert.match(geoJs, /€ 29,90/);
+assert.match(geoJs, /US\$29\.90/);
+assert.match(geoJs, /CAD 39\.90/);
+assert.match(geoJs, /'DE'/);
+assert.match(geoApi, /x-vercel-ip-country/);
 assert.match(html, /FAZER A TRIAGEM NO DIRECT/);
 assert.match(html, /Olá! Quero saber do Protocolo Essencial\./);
 assert.match(html, /Acesso ao protocolo no MFIT por 12 meses/);
@@ -72,7 +79,9 @@ for (const forbidden of [
   assert.doesNotMatch(js, forbidden);
 }
 
-assert.match(terms, /€ 29,90 em pagamento único/);
+assert.match(terms, /Brasil R\$ 47,90/);
+assert.match(terms, /Estados Unidos US\$ 29,90/);
+assert.match(terms, /Canadá CAD 39,90/);
 assert.match(terms, /Troca e reembolso/);
 assert.match(terms, /checkout individual da Stripe/);
 assert.match(privacy, /Dados de cartão são tratados pela Stripe/);
@@ -96,6 +105,7 @@ console.log(
       videos: 3,
       publicCheckout: false,
       stripeTestLink: false,
+      geoIpLocalization: true,
     },
     null,
     2,
