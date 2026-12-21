@@ -64,8 +64,8 @@
     'Treinamentos inteligentes para ganho de força, definição e saúde, desenvolvidos por Ruan Kovacs, Personal Trainer.':
       'Smart training for strength, definition and health, developed by Ruan Kovacs, Personal Trainer.',
     'Conhecer o Protocolo Essencial': 'See the Essential Protocol',
-    'Fazer a triagem': 'Start screening',
-    'Seleção por triagem': 'Selected through screening',
+    'Saiba mais': 'Learn more',
+    'Seleção para seu perfil': 'Selected for your profile',
     'Método estruturado': 'Structured method',
     'Saúde e performance': 'Health and performance',
     'Histórias de alunos': 'Client stories',
@@ -98,7 +98,7 @@
     'Três passos para começar.': 'Three steps to get started.',
     'Um processo simples, com informações claras em cada etapa.':
       'A simple process, with clear information at every step.',
-    'Faça a triagem': 'Complete screening',
+    'Saiba mais': 'Learn more',
     'No Direct, você informa objetivo, local, experiência, frequência e qualquer dor, lesão ou limitação.':
       'On Instagram Direct, share your goal, training location, experience, frequency and any pain, injury or limitation.',
     'Confirme a elegibilidade': 'Confirm eligibility',
@@ -126,7 +126,7 @@
     'Termos de Uso': 'Terms of Use',
     '. Menores de idade e pessoas com dor, lesão, limitação ou restrição médica não entram na compra automática.':
       '. Minors and people with pain, injury, limitations or medical restrictions are not eligible for automatic purchase.',
-    'FAZER A TRIAGEM NO DIRECT': 'START SCREENING ON INSTAGRAM',
+    'SAIBA MAIS': 'LEARN MORE',
     'Não há link público de pagamento. Se você for elegível, o checkout individual será enviado após a triagem.':
       'There is no public payment link. If you are eligible, your individual checkout will be sent after screening.',
     CONHEÇA: 'MY',
@@ -194,7 +194,7 @@
     'SUA EVOLUÇÃO': 'YOUR PROGRESS',
     'COMEÇA COM': 'STARTS WITH',
     'UMA DECISÃO.': 'ONE DECISION.',
-    'Comece pela triagem.': 'Start with screening.',
+    'Saiba mais.': 'Learn more.',
     'Se houver um protocolo compatível com seu objetivo e rotina, você recebe as condições e o checkout individual.':
       'If a protocol fits your goal and routine, you will receive the terms and your individual checkout.',
     'Chamar @ruan.kovacs no Direct': 'Message @ruan.kovacs on Instagram',
@@ -317,14 +317,6 @@
   }
 
   async function detectMarket() {
-    const override = new URLSearchParams(window.location.search)
-      .get('country')
-      ?.trim()
-      .toUpperCase();
-    if (override && /^[A-Z]{2}$/.test(override)) {
-      applyMarket(marketFor(override));
-      return;
-    }
     try {
       const response = await fetch('/api/geo', {
         headers: { Accept: 'application/json' },
