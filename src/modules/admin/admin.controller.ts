@@ -539,7 +539,7 @@ export class AdminController {
   async revokeLeadMarketingConsent(
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<unknown> {
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const lead = await tx.lead.findUnique({
           where: { id },
@@ -603,7 +603,7 @@ export class AdminController {
     ) {
       throw new BadRequestException('Status de lead inválido.');
     }
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const current = await tx.lead.findUnique({
           where: { id },
@@ -650,7 +650,7 @@ export class AdminController {
     }
     const normalizedQuery = query?.trim().slice(0, 40);
     const phoneDigits = normalizedQuery?.replace(/\D/g, '');
-    return this.prisma.whatsAppConversation.findMany({
+    return await this.prisma.whatsAppConversation.findMany({
       where: {
         ...(status ? { status: status as ConversationStatus } : {}),
         ...(phoneDigits
@@ -911,7 +911,7 @@ export class AdminController {
   async replayDeadWhatsAppJob(
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<unknown> {
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const current = await tx.whatsAppInboundJob.findUnique({
           where: { id },
@@ -1182,7 +1182,7 @@ export class AdminController {
   @Get('customers')
   async listCustomers(@Query('q') query?: string): Promise<unknown> {
     const normalized = query?.trim().slice(0, 60);
-    return this.prisma.customer.findMany({
+    return await this.prisma.customer.findMany({
       where: normalized
         ? {
             OR: [

@@ -195,7 +195,7 @@ export class PrismaEssentialTriageRepository implements EssentialTriageRepositor
     orderId: string,
     protocolCode: string,
   ): Promise<EssentialTriageSubmissionRecord> {
-    return this.prisma
+    return await this.prisma
       .$transaction(
         async (tx) => {
           const order = await tx.order.findUnique({

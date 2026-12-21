@@ -437,7 +437,7 @@ export class LgpdGovernanceService {
       .digest('hex')
       .slice(0, 24);
 
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         let preservedFiscalOrders = 0;
         let canceledFollowUps = 0;

@@ -373,7 +373,7 @@ export class WhatsAppInboundQueueService
   }
 
   private async claimNext(): Promise<ClaimedInboundJob | null> {
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const rows = await tx.$queryRaw<ClaimedInboundJob[]>(Prisma.sql`
         WITH candidate AS (

@@ -766,7 +766,7 @@ export class CheckoutService {
   private async findCheckoutOrder(
     idempotencyKey: string,
   ): Promise<CheckoutOrderReference | null> {
-    return this.prisma.order.findUnique({
+    return await this.prisma.order.findUnique({
       where: { checkoutRequestKey: idempotencyKey },
       select: {
         id: true,

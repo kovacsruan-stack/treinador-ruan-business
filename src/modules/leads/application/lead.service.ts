@@ -39,7 +39,7 @@ export class LeadService {
     const data = this.validate(input);
     const capturedAt = new Date();
 
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
         const lead = await tx.lead.upsert({
           where: { submissionKey: data.submissionKey },
