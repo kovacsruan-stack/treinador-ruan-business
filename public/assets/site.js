@@ -745,17 +745,3 @@ if (offerEl && 'IntersectionObserver' in window) {
   );
   io.observe(offerEl);
 }
-// Instagram não pré-preenche ig.me no iOS: copia a mensagem antes de abrir.
-document.querySelectorAll('.essential-buy-cta, .essential-buy-cta-link').forEach((cta) => {
-  cta.addEventListener('click', () => {
-    const country = document.documentElement.dataset.country || 'BR';
-    const pt = document.documentElement.lang.startsWith('pt');
-    const message = pt ? `Olá! Quero saber do Protocolo Essencial (${country}).` : `Hi! I want to know about the Essential Protocol (${country}).`;
-    if (navigator.clipboard) navigator.clipboard.writeText(message).catch(() => {});
-    const toast = document.createElement('div');
-    toast.textContent = pt ? 'Mensagem copiada. Cole no Direct e envie.' : 'Message copied. Paste it in Direct and send.';
-    toast.style.cssText = 'position:fixed;left:16px;right:16px;bottom:96px;z-index:9999;background:#0aa79a;color:#fff;padding:14px 16px;border-radius:14px;text-align:center;font-weight:700';
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 5000);
-  });
-});

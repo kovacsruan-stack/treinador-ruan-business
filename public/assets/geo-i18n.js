@@ -324,7 +324,7 @@
       );
       if (cta)
         cta.href =
-          'https://ig.me/m/ruan.kovacs?text=' +
+          'https://wa.me/5538999682082?text=' +
           encodeURIComponent(
             pt
               ? `Olá! Quero saber do Protocolo Essencial (${market.country}).`
