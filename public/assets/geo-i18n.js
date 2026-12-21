@@ -124,8 +124,8 @@
     'Troca ou reembolso em até 7 dias, conforme as condições dos':
       'Exchange or refund within 7 days, under the conditions in the',
     'Termos de Uso': 'Terms of Use',
-    '. Menores de idade e pessoas com dor, lesão, limitação ou restrição médica não entram na compra automática.':
-      '. Minors and people with pain, injury, limitations or medical restrictions are not eligible for automatic purchase.',
+    '.':
+      '.',
     'SAIBA MAIS': 'LEARN MORE',
     'ESCOLHA COM CLAREZA': 'CHOOSE WITH CLARITY',
     'Essencial ou Consultoria?': 'Essential or Coaching?',
@@ -187,8 +187,8 @@
     'Depois da triagem, você recebe um checkout individual da Stripe. Com o pagamento confirmado pelo sistema, a entrega segue pelo WhatsApp com o link do MFIT e as instruções de acesso. Não é necessário enviar comprovante.':
       'After screening, you receive an individual Stripe checkout. Once the system confirms payment, delivery is sent by WhatsApp with the MFIT link and access instructions. You do not need to send a receipt.',
     'Posso treinar mesmo sendo iniciante?': 'Can I join as a beginner?',
-    'Pode, se a triagem indicar um protocolo compatível. Menores de idade e pessoas com dor, lesão, limitação ou restrição médica não entram na compra automática e precisam de avaliação do Ruan antes de qualquer venda.':
-      'Yes, if screening identifies a compatible protocol. Minors and people with pain, injury, limitations or medical restrictions cannot buy automatically and need Ruan to review their case before any sale.',
+    'Pode, se a avaliação indicar um protocolo compatível com seu objetivo e rotina.':
+      'Yes, if the assessment identifies a protocol that fits your goal and routine.',
     'Como funcionam os ajustes dos treinos?':
       'How do workout adjustments work?',
     'No acompanhamento individual, os ajustes são definidos com base no feedback e na evolução registrada. O Protocolo Essencial é um protocolo estruturado de entrada e não inclui, por si só, acompanhamento contínuo ou ajustes individuais periódicos.':
@@ -306,14 +306,14 @@
     if (tag) tag.textContent = `ONLINE · ${name}`;
     if (planLabel) {
       planLabel.textContent = pt
-        ? `${name} · PAGAMENTO ÚNICO`
-        : `${name} · ONE-TIME PAYMENT`;
+        ? `PAGAMENTO ÚNICO`
+        : `ONE-TIME PAYMENT`;
     }
     if (price) price.textContent = market.price;
     if (note) {
       note.textContent = pt
-        ? 'Preço exibido conforme o país detectado pelo IP e confirmado na triagem, antes do checkout. A compra só é liberada se houver um protocolo compatível com o seu perfil.'
-        : 'Price shown for the country detected from your IP and confirmed during screening, before checkout. Purchase is only enabled if a protocol fits your profile.';
+        ? 'Pagamento único, sem mensalidade. Protocolo selecionado para seu objetivo, nível e rotina.'
+        : 'One-time payment, no monthly fee. Protocol selected for your goal, level and routine.';
     }
     if (ctaMessage) {
       ctaMessage.textContent = pt
