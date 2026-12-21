@@ -326,8 +326,8 @@
               ? '€ 69/mês'
               : '€69/month'
             : market.currency === 'CAD'
-              ? 'Pricing on request'
-              : 'Pricing on request';
+              ? 'CAD 119/month'
+              : 'US$89/month';
     const note = document.querySelector('.plan-card p:not(.plan-price)');
     const ctaMessage = document.querySelector('.buy-cta-price-holder');
     const faqAnswers = document.querySelectorAll('.faq-answer p');
