@@ -110,7 +110,9 @@ export function collectRouteGuards(
   for (const moduleRef of container.values()) {
     for (const wrapper of moduleRef.controllers.values()) {
       const metatype = wrapper.metatype as
-        (abstract new (...args: never[]) => unknown) | null | undefined;
+        | (abstract new (...args: never[]) => unknown)
+        | null
+        | undefined;
       if (typeof metatype !== 'function') continue;
 
       const basePaths = asPathList(
@@ -126,7 +128,8 @@ export function collectRouteGuards(
         const handler = prototype[property];
         if (typeof handler !== 'function') continue;
         const method = Reflect.getMetadata(METHOD_METADATA, handler) as
-          RequestMethod | undefined;
+          | RequestMethod
+          | undefined;
         if (method === undefined) continue;
 
         const handlerGuards = guardNames(

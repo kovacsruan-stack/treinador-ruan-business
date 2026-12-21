@@ -1429,7 +1429,7 @@ export class IntegrationConfigService {
       },
       isEnabled: Boolean(
         readEnv('META_WHATSAPP_ACCESS_TOKEN') &&
-        readEnv('META_WHATSAPP_PHONE_NUMBER_ID'),
+          readEnv('META_WHATSAPP_PHONE_NUMBER_ID'),
       ),
       isPrimary: true,
       priority: 1,

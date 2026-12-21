@@ -1,5 +1,8 @@
 export type ConsentChannel =
-  'EMAIL' | 'WHATSAPP' | 'META_PIXEL' | 'UNSPECIFIED';
+  | 'EMAIL'
+  | 'WHATSAPP'
+  | 'META_PIXEL'
+  | 'UNSPECIFIED';
 export type ConsentAction = 'GRANTED' | 'REVOKED';
 
 export interface ConsentEvent {

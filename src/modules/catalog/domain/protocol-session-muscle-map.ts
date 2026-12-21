@@ -668,9 +668,10 @@ export function hasCompleteProtocolSessionMapping(
   const protocol = getProtocolSessionMuscleMap(protocolCode);
   return Boolean(
     protocol &&
-    protocol.sessions.length === expectedSessionCount &&
-    protocol.sessions.every(
-      (session) => session.primaryGroups.length > 0 && !session.reviewRequired,
-    ),
+      protocol.sessions.length === expectedSessionCount &&
+      protocol.sessions.every(
+        (session) =>
+          session.primaryGroups.length > 0 && !session.reviewRequired,
+      ),
   );
 }

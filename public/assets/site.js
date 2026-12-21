@@ -718,18 +718,16 @@ document.addEventListener('click', (event) => {
   else if (a.hash === '#oferta')
     trackGaEvent('offer_click', { placement: a.className || 'anchor' });
 });
-document
-  .querySelectorAll('.site-video')
-  .forEach((v) =>
-    v.addEventListener(
-      'play',
-      () =>
-        trackGaEvent('video_play', {
-          video_title: v.getAttribute('aria-label') || '',
-        }),
-      { once: true },
-    ),
-  );
+document.querySelectorAll('.site-video').forEach((v) =>
+  v.addEventListener(
+    'play',
+    () =>
+      trackGaEvent('video_play', {
+        video_title: v.getAttribute('aria-label') || '',
+      }),
+    { once: true },
+  ),
+);
 const offerEl = document.querySelector('#oferta');
 if (offerEl && 'IntersectionObserver' in window) {
   let seen = false;

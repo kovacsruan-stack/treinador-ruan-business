@@ -46,8 +46,8 @@ export function resolveWhatsAppAccess(input: {
 }): WhatsAppAccessDecision {
   const hasConsent = Boolean(
     input.marketingConsentAt &&
-    (!input.marketingOptOutAt ||
-      input.marketingOptOutAt < input.marketingConsentAt),
+      (!input.marketingOptOutAt ||
+        input.marketingOptOutAt < input.marketingConsentAt),
   );
 
   if (input.subscriptionActive) {
