@@ -550,27 +550,24 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
 // CTA flutuante: mantém acesso rápido sem competir com o botão da oferta.
 (() => {
   const stickyCta = document.querySelector('.mobile-sticky-cta');
-  const offerSection = document.querySelector('#oferta');
-  if (!stickyCta || !offerSection) return;
-
-  // O estado inicial permanece visível em navegadores sem IntersectionObserver.
-  if (!('IntersectionObserver' in window)) {
-    stickyCta.classList.add('is-visible');
-    return;
-  }
-
-  const offerObserver = new IntersectionObserver(
-    ([entry]) => {
-      stickyCta.classList.toggle('is-visible', !entry.isIntersecting);
-    },
-    {
-      root: null,
-      threshold: 0.08,
-      rootMargin: '-8% 0px -18% 0px',
-    },
+  const hiddenSections = document.querySelectorAll(
+    '#inicio, #oferta, .final-cta-section, .site-footer',
   );
-
-  offerObserver.observe(offerSection);
+  if (!stickyCta || !hiddenSections.length) return;
+  stickyCta.classList.remove('is-visible');
+  if (!('IntersectionObserver' in window)) return;
+  const visible = new Set();
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      });
+      stickyCta.classList.toggle('is-visible', visible.size === 0);
+    },
+    { threshold: 0.08, rootMargin: '-8% 0px -18% 0px' },
+  );
+  hiddenSections.forEach((section) => observer.observe(section));
 })();
 
 // Mensuração do funil da landing page. Todos os eventos Meta respeitam
@@ -593,7 +590,7 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
   const ctaNames = new Map([
     ['.hero-actions .button-primary', 'hero_offer'],
     ['.mobile-sticky-cta-action', 'mobile_sticky_offer'],
-    ['.essential-buy-cta', 'essential_triage'],
+    ['.essential-buy-cta', 'essential_saiba_mais'],
   ]);
 
   document.addEventListener('click', (event) => {

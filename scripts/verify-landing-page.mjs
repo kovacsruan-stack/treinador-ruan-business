@@ -57,6 +57,7 @@ assert.match(geoJs, /US\$29\.90/);
 assert.match(geoJs, /CAD 39\.90/);
 assert.match(geoJs, /'DE'/);
 assert.match(geoApi, /x-vercel-ip-country/);
+assert.doesNotMatch(geoJs, /URLSearchParams/);
 assert.match(html, /SAIBA MAIS/);
 assert.doesNotMatch(html, /FAZER A TRIAGEM/);
 assert.match(html, /Olá! Quero saber do Protocolo Essencial\./);

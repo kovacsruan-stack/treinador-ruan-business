@@ -317,14 +317,6 @@
   }
 
   async function detectMarket() {
-    const override = new URLSearchParams(window.location.search)
-      .get('country')
-      ?.trim()
-      .toUpperCase();
-    if (override && /^[A-Z]{2}$/.test(override)) {
-      applyMarket(marketFor(override));
-      return;
-    }
     try {
       const response = await fetch('/api/geo', {
         headers: { Accept: 'application/json' },
