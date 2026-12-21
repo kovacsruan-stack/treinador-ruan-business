@@ -1,10 +1,19 @@
-export default function handler(request, response) {
-  const country = String(request.headers['x-vercel-ip-country'] || '')
+export const config = { runtime: 'edge' };
+
+export default function handler(request) {
+  const rawCountry =
+    typeof request.headers?.get === 'function'
+      ? request.headers.get('x-vercel-ip-country')
+      : request.headers?.['x-vercel-ip-country'];
+  const country = String(rawCountry || '')
     .trim()
     .toUpperCase();
+  const body = { country: /^[A-Z]{2}$/.test(country) ? country : null };
 
-  response.setHeader('Cache-Control', 'private, no-store');
-  response.status(200).json({
-    country: /^[A-Z]{2}$/.test(country) ? country : null,
-  });
+  if (typeof Response !== 'undefined') {
+    return Response.json(body, {
+      headers: { 'Cache-Control': 'private, no-store' },
+    });
+  }
+  return body;
 }
