@@ -4809,3 +4809,4 @@ input:focus-visible {
   .hero h1{max-width:100%;font-size:clamp(28px,9.2vw,38px)!important;overflow-wrap:normal}
 }
 @media (max-width:680px){.hero-inner{padding-top:40px;padding-bottom:44px}}
+@media (max-width:680px){.hero h1{font-size:clamp(28px,8.6vw,36px)!important}}
