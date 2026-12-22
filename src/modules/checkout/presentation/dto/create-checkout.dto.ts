@@ -46,6 +46,10 @@ export class CreateCheckoutDto {
 
   @IsOptional()
   @IsBoolean()
+  applyUpgradeCoupon?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
   marketingTrackingConsent?: boolean;
 
   @IsOptional()

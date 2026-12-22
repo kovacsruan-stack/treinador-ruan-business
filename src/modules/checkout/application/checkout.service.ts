@@ -33,6 +33,8 @@ const CHECKOUT_SESSION_TTL_SECONDS = 24 * 60 * 60;
 const UUID_V4_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STRIPE_IDEMPOTENCY_RECOVERY_WINDOW_MS = 25 * 60 * 60 * 1000;
+const CONSULTORIA_CAPACITY = 20;
+const CONSULTORIA_PENDING_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface CheckoutTrackingContext {
   clientUserAgent: string | null;
@@ -153,11 +155,17 @@ export class CheckoutService {
     }
     await this.assertWebhookProcessingReady();
     const stripe = await this.getStripeClient();
-    if (input.productCode !== 'TREINO-ESSENCIAL') {
+    if (
+      input.productCode !== 'TREINO-ESSENCIAL' &&
+      input.productCode !== 'CONSULTORIA-ACOMPANHADA'
+    ) {
       throw new BadRequestException(
         'Produto indisponível para esta etapa do lançamento.',
       );
     }
+    const isConsultoria = input.productCode === 'CONSULTORIA-ACOMPANHADA';
+    const applyUpgradeCoupon =
+      isConsultoria && input.applyUpgradeCoupon === true;
 
     const idempotencyKey = requestIdempotencyKey.trim().toLowerCase();
     if (!UUID_V4_PATTERN.test(idempotencyKey)) {
@@ -193,18 +201,28 @@ export class CheckoutService {
       marketingConsent: input.marketingConsent === true,
       leadId: input.leadId ?? null,
       countryCode: input.countryCode?.toUpperCase() ?? null,
+      applyUpgradeCoupon,
     });
 
     const product = await this.prisma.product.findFirst({
       where: { code: input.productCode, status: ProductStatus.ACTIVE },
     });
     if (!product) throw new BadRequestException('Plano indisponível.');
-    if (product.billingType !== ProductBillingType.ONE_TIME) {
-      throw new BadRequestException(
-        'O lançamento inicial aceita somente pagamento único.',
+    const expectedBilling = isConsultoria
+      ? ProductBillingType.RECURRING
+      : ProductBillingType.ONE_TIME;
+    if (product.billingType !== expectedBilling) {
+      throw new BadRequestException('Produto indisponível para esta etapa.');
+    }
+    if (isConsultoria && checkoutMode === 'payment_link') {
+      throw new ServiceUnavailableException(
+        'Consultoria exige checkout em modo sessão.',
       );
     }
-    const marketPrice = priceForCountry('TREINO-ESSENCIAL', input.countryCode);
+    const marketPrice = priceForCountry(
+      isConsultoria ? 'CONSULTORIA-ACOMPANHADA' : 'TREINO-ESSENCIAL',
+      input.countryCode,
+    );
     const market = resolveMarket(input.countryCode);
     const language = marketLanguage(input.countryCode);
     const pricedProduct = {
@@ -213,9 +231,25 @@ export class CheckoutService {
       currency: marketPrice.currency,
       stripePriceId: marketPrice.stripePriceId,
     };
+    const listAmount = Number(marketPrice.amount);
+    const discountAmount = applyUpgradeCoupon
+      ? Number(priceForCountry('TREINO-ESSENCIAL', input.countryCode).amount)
+      : 0;
+    const firstMonthTotal = (listAmount - discountAmount).toFixed(2);
+    if (applyUpgradeCoupon && !marketPrice.upgradeCouponId) {
+      throw new ServiceUnavailableException(
+        'Cupom de upgrade não configurado.',
+      );
+    }
     let order = await this.findCheckoutOrder(idempotencyKey);
     if (order) this.assertSameCheckoutRequest(order, fingerprint);
 
+    if (!order && isConsultoria) {
+      await this.assertConsultoriaCapacity();
+      if (applyUpgradeCoupon) {
+        await this.assertUpgradeCouponEligible(phone, market);
+      }
+    }
     if (!order) {
       const orderId = randomUUID();
       try {
@@ -306,7 +340,10 @@ export class CheckoutService {
               market,
               countryCode: input.countryCode?.toUpperCase() ?? null,
               language,
-              total: pricedProduct.price,
+              total: firstMonthTotal,
+              listAmount: listAmount.toFixed(2),
+              discountAmount: discountAmount.toFixed(2),
+              couponId: applyUpgradeCoupon ? marketPrice.upgradeCouponId : null,
               metaMarketingConsent: input.marketingTrackingConsent === true,
               metaFbp:
                 input.marketingTrackingConsent === true
@@ -326,7 +363,7 @@ export class CheckoutService {
                   productId: product.id,
                   productCodeSnapshot: product.code,
                   productNameSnapshot: product.name,
-                  unitPriceSnapshot: pricedProduct.price,
+                  unitPriceSnapshot: firstMonthTotal,
                   quantity: 1,
                 },
               },
@@ -451,7 +488,10 @@ export class CheckoutService {
     try {
       session = await stripe.checkout.sessions.create(
         {
-          mode: 'payment',
+          mode: isConsultoria ? 'subscription' : 'payment',
+          ...(applyUpgradeCoupon
+            ? { discounts: [{ coupon: marketPrice.upgradeCouponId! }] }
+            : {}),
           expires_at:
             Math.floor(Date.now() / 1000) + CHECKOUT_SESSION_TTL_SECONDS,
           success_url: `${successUrl!}${successUrl!.includes('?') ? '&' : '?'}session_id={CHECKOUT_SESSION_ID}`,
@@ -465,7 +505,9 @@ export class CheckoutService {
               price: pricedProduct.stripePriceId,
             },
           ],
-          payment_intent_data: { metadata },
+          ...(isConsultoria
+            ? { subscription_data: { metadata } }
+            : { payment_intent_data: { metadata } }),
           metadata,
         },
         { idempotencyKey: `checkout-session:${idempotencyKey}` },
@@ -512,6 +554,7 @@ export class CheckoutService {
   async createDirectSession(
     input: {
       productCode: string;
+      countryCode?: string;
       marketingTrackingConsent?: boolean;
       metaFbp?: string;
       metaFbc?: string;
@@ -565,7 +608,6 @@ export class CheckoutService {
       where: { code: input.productCode, status: ProductStatus.ACTIVE },
       select: {
         code: true,
-        stripePriceId: true,
         billingType: true,
       },
     });
@@ -577,11 +619,7 @@ export class CheckoutService {
     ) {
       throw new BadRequestException('Produto indisponível para esta etapa.');
     }
-    if (!product.stripePriceId) {
-      throw new ServiceUnavailableException(
-        'O plano ainda não possui um preço Stripe vinculado.',
-      );
-    }
+    const directPrice = priceForCountry('TREINO-ESSENCIAL', input.countryCode);
 
     const successUrl = this.requireUrl('CHECKOUT_SUCCESS_URL');
     const cancelUrl = new URL(this.requireUrl('CHECKOUT_CANCEL_URL'));
@@ -605,11 +643,14 @@ export class CheckoutService {
     try {
       session = await stripe.checkout.sessions.create(
         {
-          mode: 'payment',
+          mode: isConsultoria ? 'subscription' : 'payment',
+          ...(applyUpgradeCoupon
+            ? { discounts: [{ coupon: marketPrice.upgradeCouponId! }] }
+            : {}),
           customer_creation: 'always',
           phone_number_collection: { enabled: true },
           name_collection: { individual: { enabled: true } },
-          line_items: [{ quantity: 1, price: product.stripePriceId }],
+          line_items: [{ quantity: 1, price: directPrice.stripePriceId }],
           success_url: `${successUrl}${successUrl.includes('?') ? '&' : '?'}session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: cancelUrl.toString(),
           metadata,
@@ -763,6 +804,80 @@ export class CheckoutService {
     return { checkoutUrl: paymentLink.url, orderReference: order.id };
   }
 
+  private async assertConsultoriaCapacity(): Promise<void> {
+    const priceIds = ['BR', 'PT', 'DE', 'US', 'CA', null].map(
+      (c) => priceForCountry('CONSULTORIA-ACOMPANHADA', c).stripePriceId,
+    );
+    const [active, pending] = await Promise.all([
+      this.prisma.stripeSubscription.count({
+        where: {
+          stripePriceId: { in: [...new Set(priceIds)] },
+          status: { in: ['active', 'trialing', 'past_due'] },
+        },
+      }),
+      this.prisma.order.count({
+        where: {
+          status: 'PENDING',
+          createdAt: {
+            gt: new Date(Date.now() - CONSULTORIA_PENDING_WINDOW_MS),
+          },
+          items: { some: { productCodeSnapshot: 'CONSULTORIA-ACOMPANHADA' } },
+        },
+      }),
+    ]);
+    if (active + pending >= CONSULTORIA_CAPACITY) {
+      throw new ConflictException(
+        'Capacidade da Consultoria lotada no momento. Entre para a lista de espera.',
+      );
+    }
+  }
+
+  private async assertUpgradeCouponEligible(
+    phone: string,
+    market: string,
+  ): Promise<void> {
+    const windowDays = Number(
+      this.config.get<string>('CONSULTORIA_UPGRADE_WINDOW_DAYS') ?? '30',
+    );
+    const since = new Date(
+      Date.now() -
+        (Number.isFinite(windowDays) && windowDays > 0 ? windowDays : 30) *
+          86400000,
+    );
+    const customer = await this.prisma.customer.findUnique({
+      where: { phoneE164: phone },
+      select: { id: true },
+    });
+    const eligible = customer
+      ? await this.prisma.order.findFirst({
+          where: {
+            customerId: customer.id,
+            status: 'PAID',
+            market,
+            paidAt: { gte: since },
+            items: { some: { productCodeSnapshot: 'TREINO-ESSENCIAL' } },
+          },
+          select: { id: true },
+        })
+      : null;
+    const alreadyUsed = customer
+      ? await this.prisma.order.findFirst({
+          where: {
+            customerId: customer.id,
+            status: 'PAID',
+            couponId: { not: null },
+            items: { some: { productCodeSnapshot: 'CONSULTORIA-ACOMPANHADA' } },
+          },
+          select: { id: true },
+        })
+      : null;
+    if (!eligible || alreadyUsed) {
+      throw new BadRequestException(
+        'Cupom de upgrade válido somente para quem pagou o Protocolo Essencial neste mercado dentro da janela de upgrade, uma única vez.',
+      );
+    }
+  }
+
   private async findCheckoutOrder(
     idempotencyKey: string,
   ): Promise<CheckoutOrderReference | null> {
@@ -799,6 +914,7 @@ export class CheckoutService {
     marketingConsent: boolean;
     leadId: string | null;
     countryCode: string | null;
+    applyUpgradeCoupon?: boolean;
   }): string {
     const secret = this.config.get<string>('CHECKOUT_ACCESS_TOKEN_SECRET');
     if (!secret || secret.length < 32) {
