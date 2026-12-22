@@ -1,28 +1,25 @@
 INSERT INTO "products" (
-  "id", "code", "name", "description", "accessType", "billingType",
-  "billingInterval", "basePrice", "currency", "isActive",
-  "createdAt", "updatedAt"
+  "id", "code", "name", "description", "price", "billing_type",
+  "billing_interval", "currency", "status", "created_at", "updated_at"
 ) VALUES (
   '00000000-0000-4000-8000-000000000197',
   'CONSULTORIA-ACOMPANHADA',
   'Consultoria Acompanhada',
   'Acompanhamento mensal individual com treino personalizado, ajustes contínuos e suporte direto.',
-  'PREMIUM_MANUAL',
+  197.00,
   'RECURRING',
   'MONTHLY',
-  197.00,
   'BRL',
-  true,
+  'ACTIVE',
   CURRENT_TIMESTAMP,
   CURRENT_TIMESTAMP
 )
 ON CONFLICT ("code") DO UPDATE SET
   "name" = EXCLUDED."name",
   "description" = EXCLUDED."description",
-  "accessType" = EXCLUDED."accessType",
-  "billingType" = EXCLUDED."billingType",
-  "billingInterval" = EXCLUDED."billingInterval",
-  "basePrice" = EXCLUDED."basePrice",
+  "price" = EXCLUDED."price",
+  "billing_type" = EXCLUDED."billing_type",
+  "billing_interval" = EXCLUDED."billing_interval",
   "currency" = EXCLUDED."currency",
-  "isActive" = true,
-  "updatedAt" = CURRENT_TIMESTAMP;
+  "status" = 'ACTIVE',
+  "updated_at" = CURRENT_TIMESTAMP;
