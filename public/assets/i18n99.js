@@ -584,3 +584,587 @@ Object.assign(window.I18N, {
   'Trabalhe conosco': 'Work with us',
   'Work conosco': 'Work with us',
 });
+Object.assign(window.I18N, {
+  'Plano de semana simples': 'Simple week plan',
+  'Organize treinos e refeições da semana sem complicar.': 'Simple week plan',
+  'Lista de compras proteica': 'High-protein shopping list',
+  'Compre o essencial para receitas práticas da semana.':
+    'High-protein shopping list',
+  'Treino em casa de 20 minutos': '20-minute home workout',
+  'Sessão curta, sem equipamento, para dias corridos.':
+    '20-minute home workout',
+  'Mobilidade da manhã': 'Morning mobility',
+  'Sequência leve para começar o dia se mexendo.': 'Morning mobility',
+  'Sono e recuperação': 'Sleep and recovery',
+  'Hábitos simples para descansar e evoluir.': 'Sleep and recovery',
+  'Hidratação diária': 'Daily hydration',
+  'Guia prático para beber água ao longo do dia.': 'Daily hydration',
+  'Café da manhã rápido': 'Quick breakfast guide',
+  'Ideias próprias para manhãs sem tempo.': 'Quick breakfast guide',
+  'Lanches proteicos': 'High-protein snacks',
+  'Opções práticas entre refeições.': 'High-protein snacks',
+  'Guia de jantar leve': 'Light dinner guide',
+  'Monte jantares leves e satisfatórios.': 'Light dinner guide',
+  'Progressão de carga': 'Load progression',
+  'Avance com segurança semana a semana.': 'Load progression',
+  'Diário de constância': 'Consistency journal',
+  'Registre treino, sono e energia em 1 minuto.': 'Consistency journal',
+  'Prato principal': 'Main dish',
+  'Frango com arroz integral e brócolis 1':
+    'Chicken with brown rice and broccoli 1',
+  'Receita própria prato principal, prática e proteica, pronta em 15 minutos.':
+    'Our own main dish recipe, practical and high in protein, ready in 15 minutes.',
+  '150g de peito de frango': '150g chicken breast',
+  '1 xícara de arroz integral cozido': '1 cup cooked brown rice',
+  '1 xícara de brócolis': '1 cup broccoli',
+  'Prepare frango e tempere com sal e pimenta.':
+    'Prepare the chicken and season with salt and pepper.',
+  'Cozinhe arroz integral conforme a embalagem.':
+    'Cook the brown rice according to the package.',
+  'Refogue brócolis no azeite por 3 minutos.':
+    'Sauté the broccoli in olive oil for 3 minutes.',
+  'Atum com aveia e pimentão 2': 'Tuna with oats and bell pepper 2',
+  'Receita própria prato principal, prática e proteica, pronta em 20 minutos.':
+    'Our own main dish recipe, practical and high in protein, ready in 20 minutes.',
+  '1 lata de atum': '1 can of tuna',
+  '1/2 xícara de aveia': '1/2 cup oats',
+  '1 xícara de pimentão': '1 cup bell pepper',
+  'Prepare atum e tempere com sal e pimenta.':
+    'Prepare the tuna and season with salt and pepper.',
+  'Cozinhe aveia conforme a embalagem.':
+    'Cook the oats according to the package.',
+  'Refogue pimentão no azeite por 3 minutos.':
+    'Sauté the bell pepper in olive oil for 3 minutes.',
+  'Ovos com tapioca e abobrinha 3': 'Eggs with tapioca and zucchini 3',
+  'Receita própria prato principal, prática e proteica, pronta em 25 minutos.':
+    'Our own main dish recipe, practical and high in protein, ready in 25 minutes.',
+  '3 ovos': '3 eggs',
+  '4 colheres de goma de tapioca': '4 tablespoons tapioca starch',
+  '1 xícara de abobrinha': '1 cup zucchini',
+  'Prepare ovos e tempere com sal e pimenta.':
+    'Prepare the eggs and season with salt and pepper.',
+  'Cozinhe tapioca conforme a embalagem.':
+    'Cook the tapioca according to the package.',
+  'Refogue abobrinha no azeite por 3 minutos.':
+    'Sauté the zucchini in olive oil for 3 minutes.',
+  'Carne Moída com batata-doce e vagem 4':
+    'Ground Beef with sweet potato and green beans 4',
+  'Receita própria prato principal, prática e proteica, pronta em 30 minutos.':
+    'Our own main dish recipe, practical and high in protein, ready in 30 minutes.',
+  '150g de carne moída magra': '150g lean ground beef',
+  '1 batata-doce média': '1 medium sweet potato',
+  '1 xícara de vagem': '1 cup green beans',
+  'Prepare carne moída e tempere com sal e pimenta.':
+    'Prepare the ground beef and season with salt and pepper.',
+  'Cozinhe batata-doce conforme a embalagem.':
+    'Cook the sweet potato according to the package.',
+  'Refogue vagem no azeite por 3 minutos.':
+    'Sauté the green beans in olive oil for 3 minutes.',
+  'Salmão com pão integral e espinafre 5':
+    'Salmon with whole-wheat bread and spinach 5',
+  '1 filé de salmão': '1 salmon fillet',
+  '2 fatias de pão integral': '2 slices whole-wheat bread',
+  '1 xícara de espinafre': '1 cup spinach',
+  'Prepare salmão e tempere com sal e pimenta.':
+    'Prepare the salmon and season with salt and pepper.',
+  'Cozinhe pão integral conforme a embalagem.':
+    'Cook the whole-wheat bread according to the package.',
+  'Refogue espinafre no azeite por 3 minutos.':
+    'Sauté the spinach in olive oil for 3 minutes.',
+  'Iogurte Grego com folhas verdes e cenoura 6':
+    'Greek Yogurt with leafy greens and carrot 6',
+  '170g de iogurte grego': '170g Greek yogurt',
+  '2 xícaras de folhas verdes': '2 cups leafy greens',
+  '1 xícara de cenoura': '1 cup carrot',
+  'Prepare iogurte grego e tempere com sal e pimenta.':
+    'Prepare the Greek yogurt and season with salt and pepper.',
+  'Cozinhe folhas verdes conforme a embalagem.':
+    'Cook the leafy greens according to the package.',
+  'Refogue cenoura no azeite por 3 minutos.':
+    'Sauté the carrot in olive oil for 3 minutes.',
+  'Queijo Cottage com macarrão integral e couve-flor 7':
+    'Cottage Cheese with whole-wheat pasta and cauliflower 7',
+  '150g de queijo cottage': '150g cottage cheese',
+  '150g de macarrão integral cozido': '150g cooked whole-wheat pasta',
+  '1 xícara de couve-flor': '1 cup cauliflower',
+  'Prepare queijo cottage e tempere com sal e pimenta.':
+    'Prepare the cottage cheese and season with salt and pepper.',
+  'Cozinhe macarrão integral conforme a embalagem.':
+    'Cook the whole-wheat pasta according to the package.',
+  'Refogue couve-flor no azeite por 3 minutos.':
+    'Sauté the cauliflower in olive oil for 3 minutes.',
+  'Tofu com quinoa e tomate 8': 'Tofu with quinoa and tomato 8',
+  '150g de tofu firme': '150g firm tofu',
+  '1 xícara de quinoa cozida': '1 cup cooked quinoa',
+  '1 xícara de tomate': '1 cup tomato',
+  'Prepare tofu e tempere com sal e pimenta.':
+    'Prepare the tofu and season with salt and pepper.',
+  'Cozinhe quinoa conforme a embalagem.':
+    'Cook the quinoa according to the package.',
+  'Refogue tomate no azeite por 3 minutos.':
+    'Sauté the tomato in olive oil for 3 minutes.',
+  'Lentilha com arroz integral e brócolis 9':
+    'Lentils with brown rice and broccoli 9',
+  '1 xícara de lentilha cozida': '1 cup cooked lentils',
+  'Prepare lentilha e tempere com sal e pimenta.':
+    'Prepare the lentils and season with salt and pepper.',
+  'Grão-De-Bico com aveia e pimentão 10':
+    'Chickpeas with oats and bell pepper 10',
+  '1 xícara de grão-de-bico cozido': '1 cup cooked chickpeas',
+  'Prepare grão-de-bico e tempere com sal e pimenta.':
+    'Prepare the chickpeas and season with salt and pepper.',
+  'Frango com tapioca e abobrinha 11': 'Chicken with tapioca and zucchini 11',
+  'Atum com batata-doce e vagem 12':
+    'Tuna with sweet potato and green beans 12',
+  'Ovos com pão integral e espinafre 13':
+    'Eggs with whole-wheat bread and spinach 13',
+  'Carne Moída com folhas verdes e cenoura 14':
+    'Ground Beef with leafy greens and carrot 14',
+  'Salmão com macarrão integral e couve-flor 15':
+    'Salmon with whole-wheat pasta and cauliflower 15',
+  'Iogurte Grego com quinoa e tomate 16':
+    'Greek Yogurt with quinoa and tomato 16',
+  'Queijo Cottage com arroz integral e brócolis 17':
+    'Cottage Cheese with brown rice and broccoli 17',
+  'Tofu com aveia e pimentão 18': 'Tofu with oats and bell pepper 18',
+  'Lentilha com tapioca e abobrinha 19': 'Lentils with tapioca and zucchini 19',
+  'Grão-De-Bico com batata-doce e vagem 20':
+    'Chickpeas with sweet potato and green beans 20',
+  'Café da manhã': 'Breakfast',
+  'Café da manhã de atum com batata-doce 21':
+    'Tuna breakfast with sweet potato 21',
+  'Receita própria café da manhã, prática e proteica, pronta em 15 minutos.':
+    'Our own breakfast recipe, practical and high in protein, ready in 15 minutes.',
+  'Café da manhã de ovos com pão integral 22':
+    'Eggs breakfast with whole-wheat bread 22',
+  'Receita própria café da manhã, prática e proteica, pronta em 20 minutos.':
+    'Our own breakfast recipe, practical and high in protein, ready in 20 minutes.',
+  'Café da manhã de carne moída com folhas verdes 23':
+    'Ground Beef breakfast with leafy greens 23',
+  'Receita própria café da manhã, prática e proteica, pronta em 25 minutos.':
+    'Our own breakfast recipe, practical and high in protein, ready in 25 minutes.',
+  'Café da manhã de salmão com macarrão integral 24':
+    'Salmon breakfast with whole-wheat pasta 24',
+  'Receita própria café da manhã, prática e proteica, pronta em 30 minutos.':
+    'Our own breakfast recipe, practical and high in protein, ready in 30 minutes.',
+  'Café da manhã de iogurte grego com quinoa 25':
+    'Greek Yogurt breakfast with quinoa 25',
+  'Café da manhã de queijo cottage com arroz integral 26':
+    'Cottage Cheese breakfast with brown rice 26',
+  'Café da manhã de tofu com aveia 27': 'Tofu breakfast with oats 27',
+  'Café da manhã de lentilha com tapioca 28':
+    'Lentils breakfast with tapioca 28',
+  'Café da manhã de grão-de-bico com batata-doce 29':
+    'Chickpeas breakfast with sweet potato 29',
+  'Café da manhã de frango com pão integral 30':
+    'Chicken breakfast with whole-wheat bread 30',
+  'Café da manhã de atum com folhas verdes 31':
+    'Tuna breakfast with leafy greens 31',
+  'Café da manhã de ovos com macarrão integral 32':
+    'Eggs breakfast with whole-wheat pasta 32',
+  'Café da manhã de carne moída com quinoa 33':
+    'Ground Beef breakfast with quinoa 33',
+  'Café da manhã de salmão com arroz integral 34':
+    'Salmon breakfast with brown rice 34',
+  'Café da manhã de iogurte grego com aveia 35':
+    'Greek Yogurt breakfast with oats 35',
+  'Café da manhã de queijo cottage com tapioca 36':
+    'Cottage Cheese breakfast with tapioca 36',
+  'Café da manhã de tofu com batata-doce 37':
+    'Tofu breakfast with sweet potato 37',
+  'Café da manhã de lentilha com pão integral 38':
+    'Lentils breakfast with whole-wheat bread 38',
+  'Café da manhã de grão-de-bico com folhas verdes 39':
+    'Chickpeas breakfast with leafy greens 39',
+  'Café da manhã de frango com macarrão integral 40':
+    'Chicken breakfast with whole-wheat pasta 40',
+  'Até 30 minutos': 'Under 30 minutes',
+  'Ovos com macarrão integral e abobrinha 41':
+    'Eggs with whole-wheat pasta and zucchini 41',
+  'Receita própria até 30 minutos, prática e proteica, pronta em 15 minutos.':
+    'Our own under 30 minutes recipe, practical and high in protein, ready in 15 minutes.',
+  'Carne Moída com quinoa e vagem 42':
+    'Ground Beef with quinoa and green beans 42',
+  'Receita própria até 30 minutos, prática e proteica, pronta em 20 minutos.':
+    'Our own under 30 minutes recipe, practical and high in protein, ready in 20 minutes.',
+  'Salmão com arroz integral e espinafre 43':
+    'Salmon with brown rice and spinach 43',
+  'Receita própria até 30 minutos, prática e proteica, pronta em 25 minutos.':
+    'Our own under 30 minutes recipe, practical and high in protein, ready in 25 minutes.',
+  'Iogurte Grego com aveia e cenoura 44':
+    'Greek Yogurt with oats and carrot 44',
+  'Receita própria até 30 minutos, prática e proteica, pronta em 30 minutos.':
+    'Our own under 30 minutes recipe, practical and high in protein, ready in 30 minutes.',
+  'Queijo Cottage com tapioca e couve-flor 45':
+    'Cottage Cheese with tapioca and cauliflower 45',
+  'Tofu com batata-doce e tomate 46': 'Tofu with sweet potato and tomato 46',
+  'Lentilha com pão integral e brócolis 47':
+    'Lentils with whole-wheat bread and broccoli 47',
+  'Grão-De-Bico com folhas verdes e pimentão 48':
+    'Chickpeas with leafy greens and bell pepper 48',
+  'Frango com macarrão integral e abobrinha 49':
+    'Chicken with whole-wheat pasta and zucchini 49',
+  'Atum com quinoa e vagem 50': 'Tuna with quinoa and green beans 50',
+  'Ovos com arroz integral e espinafre 51':
+    'Eggs with brown rice and spinach 51',
+  'Carne Moída com aveia e cenoura 52': 'Ground Beef with oats and carrot 52',
+  'Salmão com tapioca e couve-flor 53':
+    'Salmon with tapioca and cauliflower 53',
+  'Iogurte Grego com batata-doce e tomate 54':
+    'Greek Yogurt with sweet potato and tomato 54',
+  'Queijo Cottage com pão integral e brócolis 55':
+    'Cottage Cheese with whole-wheat bread and broccoli 55',
+  'Tofu com folhas verdes e pimentão 56':
+    'Tofu with leafy greens and bell pepper 56',
+  'Lentilha com macarrão integral e abobrinha 57':
+    'Lentils with whole-wheat pasta and zucchini 57',
+  'Grão-De-Bico com quinoa e vagem 58':
+    'Chickpeas with quinoa and green beans 58',
+  'Frango com arroz integral e espinafre 59':
+    'Chicken with brown rice and spinach 59',
+  'Atum com aveia e cenoura 60': 'Tuna with oats and carrot 60',
+  Família: 'Family',
+  'Carne Moída com aveia e tomate 61': 'Ground Beef with oats and tomato 61',
+  'Receita própria família, prática e proteica, pronta em 15 minutos.':
+    'Our own family recipe, practical and high in protein, ready in 15 minutes.',
+  'Salmão com tapioca e brócolis 62': 'Salmon with tapioca and broccoli 62',
+  'Receita própria família, prática e proteica, pronta em 20 minutos.':
+    'Our own family recipe, practical and high in protein, ready in 20 minutes.',
+  'Iogurte Grego com batata-doce e pimentão 63':
+    'Greek Yogurt with sweet potato and bell pepper 63',
+  'Receita própria família, prática e proteica, pronta em 25 minutos.':
+    'Our own family recipe, practical and high in protein, ready in 25 minutes.',
+  'Queijo Cottage com pão integral e abobrinha 64':
+    'Cottage Cheese with whole-wheat bread and zucchini 64',
+  'Receita própria família, prática e proteica, pronta em 30 minutos.':
+    'Our own family recipe, practical and high in protein, ready in 30 minutes.',
+  'Tofu com folhas verdes e vagem 65':
+    'Tofu with leafy greens and green beans 65',
+  'Lentilha com macarrão integral e espinafre 66':
+    'Lentils with whole-wheat pasta and spinach 66',
+  'Grão-De-Bico com quinoa e cenoura 67': 'Chickpeas with quinoa and carrot 67',
+  'Frango com arroz integral e couve-flor 68':
+    'Chicken with brown rice and cauliflower 68',
+  'Atum com aveia e tomate 69': 'Tuna with oats and tomato 69',
+  'Ovos com tapioca e brócolis 70': 'Eggs with tapioca and broccoli 70',
+  'Carne Moída com batata-doce e pimentão 71':
+    'Ground Beef with sweet potato and bell pepper 71',
+  'Salmão com pão integral e abobrinha 72':
+    'Salmon with whole-wheat bread and zucchini 72',
+  'Iogurte Grego com folhas verdes e vagem 73':
+    'Greek Yogurt with leafy greens and green beans 73',
+  'Queijo Cottage com macarrão integral e espinafre 74':
+    'Cottage Cheese with whole-wheat pasta and spinach 74',
+  'Tofu com quinoa e cenoura 75': 'Tofu with quinoa and carrot 75',
+  'Lentilha com arroz integral e couve-flor 76':
+    'Lentils with brown rice and cauliflower 76',
+  'Grão-De-Bico com aveia e tomate 77': 'Chickpeas with oats and tomato 77',
+  'Frango com tapioca e brócolis 78': 'Chicken with tapioca and broccoli 78',
+  'Atum com batata-doce e pimentão 79':
+    'Tuna with sweet potato and bell pepper 79',
+  'Ovos com pão integral e abobrinha 80':
+    'Eggs with whole-wheat bread and zucchini 80',
+  Vegetariana: 'Vegetarian',
+  'Salmão com pão integral e espinafre 81':
+    'Salmon with whole-wheat bread and spinach 81',
+  'Receita própria vegetariana, prática e proteica, pronta em 15 minutos.':
+    'Our own vegetarian recipe, practical and high in protein, ready in 15 minutes.',
+  'Iogurte Grego com folhas verdes e cenoura 82':
+    'Greek Yogurt with leafy greens and carrot 82',
+  'Receita própria vegetariana, prática e proteica, pronta em 20 minutos.':
+    'Our own vegetarian recipe, practical and high in protein, ready in 20 minutes.',
+  'Queijo Cottage com macarrão integral e couve-flor 83':
+    'Cottage Cheese with whole-wheat pasta and cauliflower 83',
+  'Receita própria vegetariana, prática e proteica, pronta em 25 minutos.':
+    'Our own vegetarian recipe, practical and high in protein, ready in 25 minutes.',
+  'Tofu com quinoa e tomate 84': 'Tofu with quinoa and tomato 84',
+  'Receita própria vegetariana, prática e proteica, pronta em 30 minutos.':
+    'Our own vegetarian recipe, practical and high in protein, ready in 30 minutes.',
+  'Lentilha com arroz integral e brócolis 85':
+    'Lentils with brown rice and broccoli 85',
+  'Grão-De-Bico com aveia e pimentão 86':
+    'Chickpeas with oats and bell pepper 86',
+  'Frango com tapioca e abobrinha 87': 'Chicken with tapioca and zucchini 87',
+  'Atum com batata-doce e vagem 88':
+    'Tuna with sweet potato and green beans 88',
+  'Ovos com pão integral e espinafre 89':
+    'Eggs with whole-wheat bread and spinach 89',
+  'Carne Moída com folhas verdes e cenoura 90':
+    'Ground Beef with leafy greens and carrot 90',
+  'Salmão com macarrão integral e couve-flor 91':
+    'Salmon with whole-wheat pasta and cauliflower 91',
+  'Iogurte Grego com quinoa e tomate 92':
+    'Greek Yogurt with quinoa and tomato 92',
+  'Queijo Cottage com arroz integral e brócolis 93':
+    'Cottage Cheese with brown rice and broccoli 93',
+  'Tofu com aveia e pimentão 94': 'Tofu with oats and bell pepper 94',
+  'Lentilha com tapioca e abobrinha 95': 'Lentils with tapioca and zucchini 95',
+  'Grão-De-Bico com batata-doce e vagem 96':
+    'Chickpeas with sweet potato and green beans 96',
+  'Frango com pão integral e espinafre 97':
+    'Chicken with whole-wheat bread and spinach 97',
+  'Atum com folhas verdes e cenoura 98': 'Tuna with leafy greens and carrot 98',
+  'Ovos com macarrão integral e couve-flor 99':
+    'Eggs with whole-wheat pasta and cauliflower 99',
+  'Carne Moída com quinoa e tomate 100':
+    'Ground Beef with quinoa and tomato 100',
+  Fakeaway: 'Fakeaway',
+  'Iogurte Grego com quinoa e pimentão 101':
+    'Greek Yogurt with quinoa and bell pepper 101',
+  'Receita própria fakeaway, prática e proteica, pronta em 15 minutos.':
+    'Our own fakeaway recipe, practical and high in protein, ready in 15 minutes.',
+  'Queijo Cottage com arroz integral e abobrinha 102':
+    'Cottage Cheese with brown rice and zucchini 102',
+  'Receita própria fakeaway, prática e proteica, pronta em 20 minutos.':
+    'Our own fakeaway recipe, practical and high in protein, ready in 20 minutes.',
+  'Tofu com aveia e vagem 103': 'Tofu with oats and green beans 103',
+  'Receita própria fakeaway, prática e proteica, pronta em 25 minutos.':
+    'Our own fakeaway recipe, practical and high in protein, ready in 25 minutes.',
+  'Lentilha com tapioca e espinafre 104':
+    'Lentils with tapioca and spinach 104',
+  'Receita própria fakeaway, prática e proteica, pronta em 30 minutos.':
+    'Our own fakeaway recipe, practical and high in protein, ready in 30 minutes.',
+  'Grão-De-Bico com batata-doce e cenoura 105':
+    'Chickpeas with sweet potato and carrot 105',
+  'Frango com pão integral e couve-flor 106':
+    'Chicken with whole-wheat bread and cauliflower 106',
+  'Atum com folhas verdes e tomate 107':
+    'Tuna with leafy greens and tomato 107',
+  'Ovos com macarrão integral e brócolis 108':
+    'Eggs with whole-wheat pasta and broccoli 108',
+  'Carne Moída com quinoa e pimentão 109':
+    'Ground Beef with quinoa and bell pepper 109',
+  'Salmão com arroz integral e abobrinha 110':
+    'Salmon with brown rice and zucchini 110',
+  'Iogurte Grego com aveia e vagem 111':
+    'Greek Yogurt with oats and green beans 111',
+  'Queijo Cottage com tapioca e espinafre 112':
+    'Cottage Cheese with tapioca and spinach 112',
+  'Tofu com batata-doce e cenoura 113': 'Tofu with sweet potato and carrot 113',
+  'Lentilha com pão integral e couve-flor 114':
+    'Lentils with whole-wheat bread and cauliflower 114',
+  'Grão-De-Bico com folhas verdes e tomate 115':
+    'Chickpeas with leafy greens and tomato 115',
+  'Frango com macarrão integral e brócolis 116':
+    'Chicken with whole-wheat pasta and broccoli 116',
+  'Atum com quinoa e pimentão 117': 'Tuna with quinoa and bell pepper 117',
+  'Ovos com arroz integral e abobrinha 118':
+    'Eggs with brown rice and zucchini 118',
+  'Carne Moída com aveia e vagem 119':
+    'Ground Beef with oats and green beans 119',
+  'Salmão com tapioca e espinafre 120': 'Salmon with tapioca and spinach 120',
+  '15 minutos': '15 minutes',
+  'Queijo Cottage com tapioca e couve-flor 121':
+    'Cottage Cheese with tapioca and cauliflower 121',
+  'Receita própria 15 minutos, prática e proteica, pronta em 15 minutos.':
+    'Our own 15 minutes recipe, practical and high in protein, ready in 15 minutes.',
+  'Tofu com batata-doce e tomate 122': 'Tofu with sweet potato and tomato 122',
+  'Lentilha com pão integral e brócolis 123':
+    'Lentils with whole-wheat bread and broccoli 123',
+  'Grão-De-Bico com folhas verdes e pimentão 124':
+    'Chickpeas with leafy greens and bell pepper 124',
+  'Frango com macarrão integral e abobrinha 125':
+    'Chicken with whole-wheat pasta and zucchini 125',
+  'Atum com quinoa e vagem 126': 'Tuna with quinoa and green beans 126',
+  'Ovos com arroz integral e espinafre 127':
+    'Eggs with brown rice and spinach 127',
+  'Carne Moída com aveia e cenoura 128': 'Ground Beef with oats and carrot 128',
+  'Salmão com tapioca e couve-flor 129':
+    'Salmon with tapioca and cauliflower 129',
+  'Iogurte Grego com batata-doce e tomate 130':
+    'Greek Yogurt with sweet potato and tomato 130',
+  'Queijo Cottage com pão integral e brócolis 131':
+    'Cottage Cheese with whole-wheat bread and broccoli 131',
+  'Tofu com folhas verdes e pimentão 132':
+    'Tofu with leafy greens and bell pepper 132',
+  'Lentilha com macarrão integral e abobrinha 133':
+    'Lentils with whole-wheat pasta and zucchini 133',
+  'Grão-De-Bico com quinoa e vagem 134':
+    'Chickpeas with quinoa and green beans 134',
+  'Frango com arroz integral e espinafre 135':
+    'Chicken with brown rice and spinach 135',
+  'Atum com aveia e cenoura 136': 'Tuna with oats and carrot 136',
+  'Ovos com tapioca e couve-flor 137': 'Eggs with tapioca and cauliflower 137',
+  'Carne Moída com batata-doce e tomate 138':
+    'Ground Beef with sweet potato and tomato 138',
+  'Salmão com pão integral e brócolis 139':
+    'Salmon with whole-wheat bread and broccoli 139',
+  'Iogurte Grego com folhas verdes e pimentão 140':
+    'Greek Yogurt with leafy greens and bell pepper 140',
+  'One pan': 'One pan',
+  'Tofu com folhas verdes e vagem 141':
+    'Tofu with leafy greens and green beans 141',
+  'Receita própria one pan, prática e proteica, pronta em 15 minutos.':
+    'Our own one pan recipe, practical and high in protein, ready in 15 minutes.',
+  'Lentilha com macarrão integral e espinafre 142':
+    'Lentils with whole-wheat pasta and spinach 142',
+  'Receita própria one pan, prática e proteica, pronta em 20 minutos.':
+    'Our own one pan recipe, practical and high in protein, ready in 20 minutes.',
+  'Grão-De-Bico com quinoa e cenoura 143':
+    'Chickpeas with quinoa and carrot 143',
+  'Receita própria one pan, prática e proteica, pronta em 25 minutos.':
+    'Our own one pan recipe, practical and high in protein, ready in 25 minutes.',
+  'Frango com arroz integral e couve-flor 144':
+    'Chicken with brown rice and cauliflower 144',
+  'Receita própria one pan, prática e proteica, pronta em 30 minutos.':
+    'Our own one pan recipe, practical and high in protein, ready in 30 minutes.',
+  'Atum com aveia e tomate 145': 'Tuna with oats and tomato 145',
+  'Ovos com tapioca e brócolis 146': 'Eggs with tapioca and broccoli 146',
+  'Carne Moída com batata-doce e pimentão 147':
+    'Ground Beef with sweet potato and bell pepper 147',
+  'Salmão com pão integral e abobrinha 148':
+    'Salmon with whole-wheat bread and zucchini 148',
+  'Iogurte Grego com folhas verdes e vagem 149':
+    'Greek Yogurt with leafy greens and green beans 149',
+  'Queijo Cottage com macarrão integral e espinafre 150':
+    'Cottage Cheese with whole-wheat pasta and spinach 150',
+  'Tofu com quinoa e cenoura 151': 'Tofu with quinoa and carrot 151',
+  'Lentilha com arroz integral e couve-flor 152':
+    'Lentils with brown rice and cauliflower 152',
+  'Grão-De-Bico com aveia e tomate 153': 'Chickpeas with oats and tomato 153',
+  'Frango com tapioca e brócolis 154': 'Chicken with tapioca and broccoli 154',
+  'Atum com batata-doce e pimentão 155':
+    'Tuna with sweet potato and bell pepper 155',
+  'Ovos com pão integral e abobrinha 156':
+    'Eggs with whole-wheat bread and zucchini 156',
+  'Carne Moída com folhas verdes e vagem 157':
+    'Ground Beef with leafy greens and green beans 157',
+  'Salmão com macarrão integral e espinafre 158':
+    'Salmon with whole-wheat pasta and spinach 158',
+  'Iogurte Grego com quinoa e cenoura 159':
+    'Greek Yogurt with quinoa and carrot 159',
+  'Queijo Cottage com arroz integral e couve-flor 160':
+    'Cottage Cheese with brown rice and cauliflower 160',
+  Smoothies: 'Smoothies',
+  'Smoothie de lentilha com brócolis 161': 'Lentils smoothie with broccoli 161',
+  'Receita própria smoothies, prática e proteica, pronta em 15 minutos.':
+    'Our own smoothies recipe, practical and high in protein, ready in 15 minutes.',
+  'Smoothie de grão-de-bico com pimentão 162':
+    'Chickpeas smoothie with bell pepper 162',
+  'Receita própria smoothies, prática e proteica, pronta em 20 minutos.':
+    'Our own smoothies recipe, practical and high in protein, ready in 20 minutes.',
+  'Smoothie de frango com abobrinha 163': 'Chicken smoothie with zucchini 163',
+  'Receita própria smoothies, prática e proteica, pronta em 25 minutos.':
+    'Our own smoothies recipe, practical and high in protein, ready in 25 minutes.',
+  'Smoothie de atum com vagem 164': 'Tuna smoothie with green beans 164',
+  'Receita própria smoothies, prática e proteica, pronta em 30 minutos.':
+    'Our own smoothies recipe, practical and high in protein, ready in 30 minutes.',
+  'Smoothie de ovos com espinafre 165': 'Eggs smoothie with spinach 165',
+  'Smoothie de carne moída com cenoura 166':
+    'Ground Beef smoothie with carrot 166',
+  'Smoothie de salmão com couve-flor 167':
+    'Salmon smoothie with cauliflower 167',
+  'Smoothie de iogurte grego com tomate 168':
+    'Greek Yogurt smoothie with tomato 168',
+  'Smoothie de queijo cottage com brócolis 169':
+    'Cottage Cheese smoothie with broccoli 169',
+  'Smoothie de tofu com pimentão 170': 'Tofu smoothie with bell pepper 170',
+  'Smoothie de lentilha com abobrinha 171':
+    'Lentils smoothie with zucchini 171',
+  'Smoothie de grão-de-bico com vagem 172':
+    'Chickpeas smoothie with green beans 172',
+  'Smoothie de frango com espinafre 173': 'Chicken smoothie with spinach 173',
+  'Smoothie de atum com cenoura 174': 'Tuna smoothie with carrot 174',
+  'Smoothie de ovos com couve-flor 175': 'Eggs smoothie with cauliflower 175',
+  'Smoothie de carne moída com tomate 176':
+    'Ground Beef smoothie with tomato 176',
+  'Smoothie de salmão com brócolis 177': 'Salmon smoothie with broccoli 177',
+  'Smoothie de iogurte grego com pimentão 178':
+    'Greek Yogurt smoothie with bell pepper 178',
+  'Smoothie de queijo cottage com abobrinha 179':
+    'Cottage Cheese smoothie with zucchini 179',
+  'Smoothie de tofu com vagem 180': 'Tofu smoothie with green beans 180',
+  Sopas: 'Soups',
+  'Sopa de grão-de-bico com cenoura 181': 'Chickpeas soup with carrot 181',
+  'Receita própria sopas, prática e proteica, pronta em 15 minutos.':
+    'Our own soups recipe, practical and high in protein, ready in 15 minutes.',
+  'Sopa de frango com couve-flor 182': 'Chicken soup with cauliflower 182',
+  'Receita própria sopas, prática e proteica, pronta em 20 minutos.':
+    'Our own soups recipe, practical and high in protein, ready in 20 minutes.',
+  'Sopa de atum com tomate 183': 'Tuna soup with tomato 183',
+  'Receita própria sopas, prática e proteica, pronta em 25 minutos.':
+    'Our own soups recipe, practical and high in protein, ready in 25 minutes.',
+  'Sopa de ovos com brócolis 184': 'Eggs soup with broccoli 184',
+  'Receita própria sopas, prática e proteica, pronta em 30 minutos.':
+    'Our own soups recipe, practical and high in protein, ready in 30 minutes.',
+  'Sopa de carne moída com pimentão 185':
+    'Ground Beef soup with bell pepper 185',
+  'Sopa de salmão com abobrinha 186': 'Salmon soup with zucchini 186',
+  'Sopa de iogurte grego com vagem 187':
+    'Greek Yogurt soup with green beans 187',
+  'Sopa de queijo cottage com espinafre 188':
+    'Cottage Cheese soup with spinach 188',
+  'Sopa de tofu com cenoura 189': 'Tofu soup with carrot 189',
+  'Sopa de lentilha com couve-flor 190': 'Lentils soup with cauliflower 190',
+  'Sopa de grão-de-bico com tomate 191': 'Chickpeas soup with tomato 191',
+  'Sopa de frango com brócolis 192': 'Chicken soup with broccoli 192',
+  'Sopa de atum com pimentão 193': 'Tuna soup with bell pepper 193',
+  'Sopa de ovos com abobrinha 194': 'Eggs soup with zucchini 194',
+  'Sopa de carne moída com vagem 195': 'Ground Beef soup with green beans 195',
+  'Sopa de salmão com espinafre 196': 'Salmon soup with spinach 196',
+  'Sopa de iogurte grego com cenoura 197': 'Greek Yogurt soup with carrot 197',
+  'Sopa de queijo cottage com couve-flor 198':
+    'Cottage Cheese soup with cauliflower 198',
+  'Sopa de tofu com tomate 199': 'Tofu soup with tomato 199',
+  'Sopa de lentilha com brócolis 200': 'Lentils soup with broccoli 200',
+  '200 receitas próprias em 10 coleções, com busca, filtro e paginação.':
+    '200 original recipes in 10 collections, with search, filters and pagination.',
+  '17 bônus gratuitos': '17 free bonuses',
+  'Começar grátis': 'Start free',
+});
+Object.assign(window.I18N, {
+  '12 dias de fitness': '12 days of fitness',
+  'Guia gratuito próprio: 12 dias de fitness, passo a passo simples para baixar e seguir.':
+    'Our own free guide: 12 days of fitness, a simple step-by-step to download and follow.',
+  'Receitas de panela lenta': 'Slow cooker recipes',
+  'Guia gratuito próprio: receitas de panela lenta, passo a passo simples para baixar e seguir.':
+    'Our own free guide: slow cooker recipes, a simple step-by-step to download and follow.',
+  'Pratos quentes de inverno': 'Winter warmers',
+  'Guia gratuito próprio: pratos quentes de inverno, passo a passo simples para baixar e seguir.':
+    'Our own free guide: winter warmers, a simple step-by-step to download and follow.',
+  'Desafio 7 dias sem açúcar': '7-day sugar-free challenge',
+  'Guia gratuito próprio: desafio 7 dias sem açúcar, passo a passo simples para baixar e seguir.':
+    'Our own free guide: 7-day sugar-free challenge, a simple step-by-step to download and follow.',
+  'Guia iniciante de 5 dias': '5-day beginner guide',
+  'Guia gratuito próprio: guia iniciante de 5 dias, passo a passo simples para baixar e seguir.':
+    'Our own free guide: 5-day beginner guide, a simple step-by-step to download and follow.',
+  'Refeições econômicas 1': 'Budget meals 1',
+  'Guia gratuito próprio: refeições econômicas 1, passo a passo simples para baixar e seguir.':
+    'Our own free guide: budget meals 1, a simple step-by-step to download and follow.',
+  'Marmitas da semana': 'Batch-cook meals',
+  'Guia gratuito próprio: marmitas da semana, passo a passo simples para baixar e seguir.':
+    'Our own free guide: batch-cook meals, a simple step-by-step to download and follow.',
+  'Primeira corrida': 'First mile run',
+  'Guia gratuito próprio: primeira corrida, passo a passo simples para baixar e seguir.':
+    'Our own free guide: first mile run, a simple step-by-step to download and follow.',
+  'Sopas simples': 'Simple soups',
+  'Guia gratuito próprio: sopas simples, passo a passo simples para baixar e seguir.':
+    'Our own free guide: simple soups, a simple step-by-step to download and follow.',
+  'Organização de refeições': 'Meal prep',
+  'Guia gratuito próprio: organização de refeições, passo a passo simples para baixar e seguir.':
+    'Our own free guide: meal prep, a simple step-by-step to download and follow.',
+  'Saúde intestinal para iniciantes': 'Gut health beginner guide',
+  'Guia gratuito próprio: saúde intestinal para iniciantes, passo a passo simples para baixar e seguir.':
+    'Our own free guide: gut health beginner guide, a simple step-by-step to download and follow.',
+  'Refeições econômicas 2': 'Budget meals 2',
+  'Guia gratuito próprio: refeições econômicas 2, passo a passo simples para baixar e seguir.':
+    'Our own free guide: budget meals 2, a simple step-by-step to download and follow.',
+  'Refeições para estudantes': 'Student meals',
+  'Guia gratuito próprio: refeições para estudantes, passo a passo simples para baixar e seguir.':
+    'Our own free guide: student meals, a simple step-by-step to download and follow.',
+  'Planner semanal': 'Weekly planner',
+  'Guia gratuito próprio: planner semanal, passo a passo simples para baixar e seguir.':
+    'Our own free guide: weekly planner, a simple step-by-step to download and follow.',
+  'Atividades para crianças': 'Kids activity pack',
+  'Guia gratuito próprio: atividades para crianças, passo a passo simples para baixar e seguir.':
+    'Our own free guide: kids activity pack, a simple step-by-step to download and follow.',
+  'Reset de 7 dias': '7-day reset',
+  'Guia gratuito próprio: reset de 7 dias, passo a passo simples para baixar e seguir.':
+    'Our own free guide: 7-day reset, a simple step-by-step to download and follow.',
+  'Comidas de verão': 'Summer eats',
+  'Guia gratuito próprio: comidas de verão, passo a passo simples para baixar e seguir.':
+    'Our own free guide: summer eats, a simple step-by-step to download and follow.',
+  'Recursos grátis': 'Free resources',
+  '17 bônus gratuitos próprios, com download e versão em inglês.':
+    '17 original free bonuses, with download and English version.',
+});
