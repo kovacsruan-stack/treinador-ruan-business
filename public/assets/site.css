@@ -4810,3 +4810,17 @@ input:focus-visible {
 }
 @media (max-width:680px){.hero-inner{padding-top:40px;padding-bottom:44px}}
 @media (max-width:680px){.hero h1{font-size:clamp(28px,8.6vw,36px)!important}}
+/* Hero mobile: texto em coluna esquerda estreita e rosto inteiro a direita, sem letras sobre olhos, boca ou barba. */
+@media (max-width:680px){
+  .hero{min-height:auto!important;overflow:hidden!important}
+  .hero-background{inset:auto!important;top:76px!important;right:-25vw!important;bottom:auto!important;left:auto!important;width:185vw!important;height:auto!important;max-width:none!important;object-fit:contain!important;object-position:center!important;opacity:1!important}
+  .hero-overlay{background:linear-gradient(90deg,rgba(3,10,10,.94) 0%,rgba(3,10,10,.78) 46%,rgba(3,10,10,.18) 72%,rgba(3,10,10,.05) 100%),linear-gradient(180deg,rgba(3,10,10,.10) 0%,rgba(3,10,10,.12) 46%,rgba(3,10,10,.92) 82%,#03100f 100%)!important}
+  .hero-inner{padding-top:36px!important;padding-bottom:40px!important}
+  .hero-copy{max-width:57%!important}
+  .hero .eyebrow,.hero-eyebrow{font-size:10px!important;line-height:1.5!important;letter-spacing:.12em!important}
+  .hero h1{max-width:100%!important;font-size:clamp(19px,6vw,38px)!important;line-height:1.08!important;letter-spacing:-.02em!important;overflow-wrap:normal!important;word-break:normal!important}
+  .hero-lead,.hero-subtitle,.hero-copy>p{font-size:15px!important;line-height:1.5!important}
+  .hero-actions,.hero-proof{width:min(340px,calc(100vw - 40px))!important;max-width:calc(100vw - 40px)!important}
+  .hero-actions .button{width:100%!important;min-height:56px!important;justify-content:center!important;text-align:center!important}
+  .hero-proof{box-sizing:border-box!important;line-height:1.4!important}
+}
