@@ -28,58 +28,50 @@
       if (event.key === "Escape") closeMenu();
     });
   }
-  // Provas sociais reais recuperadas do site antigo (commit 6e2985a):
-  // prints de WhatsApp e avaliações do Google já publicados, sem edição
-  // dos textos, nomes ou imagens.
+  // Provas reais do site antigo (commit 6e2985a), sem inventar:
+  // prints de WhatsApp e avaliações do Google já publicados.
   const whats = [
-    ["whatsapp-feedback-aluna1.jpg", "Depoimento em print de WhatsApp", "WhatsApp"],
-    ["whatsapp-feedback-michele.jpg", "Print de WhatsApp da Michele", "Michele"],
-    [
-      "whatsapp-feedback-evolucao.jpg",
-      "Print de WhatsApp sobre evolução",
-      "Evolução",
-    ],
-    [
-      "alunos/relato-feedback-whatsapp-10.jpg",
-      "Print de WhatsApp de relato de feedback",
-      "Relato de feedback",
-    ],
-    ["alunos/transformacao-01.jpg", "Resultado de aluno 1", "Resultado"],
-    ["alunos/transformacao-02.jpg", "Resultado de aluno 2", "Resultado"],
-    ["alunos/transformacao-03.jpg", "Resultado de aluno 3", "Resultado"],
-    ["alunos/transformacao-04.jpg", "Resultado de aluno 4", "Resultado"],
-    ["alunos/transformacao-05.jpg", "Resultado de aluno 5", "Resultado"],
-    ["alunos/transformacao-06.jpg", "Resultado de aluno 6", "Resultado"],
-    ["alunos/transformacao-07.jpg", "Resultado de aluno 7", "Resultado"],
-    ["alunos/transformacao-08.jpg", "Resultado de aluno 8", "Resultado"],
-    ["alunos/transformacao-09.jpg", "Resultado de aluno 9", "Resultado"],
+    "whatsapp-feedback-michele.jpg|Feedback da Michele no WhatsApp|Disposição e rotina",
+    "whatsapp-feedback-evolucao.jpg|Feedback de evolução no WhatsApp|Evolução em um mês",
+    "whatsapp-feedback-aluna1.jpg|Depoimento de aluna no WhatsApp|Superação e constância",
+    "alunos/relato-transformacao-01.jpg|Relato de transformação de aluno 1|Transformação e confiança",
+    "alunos/relato-transformacao-02.jpg|Relato de transformação de aluno 2|Hábitos que sustentam o resultado",
+    "alunos/relato-transformacao-03.jpg|Relato de transformação de aluno 3|Progresso no processo",
+    "alunos/relato-transformacao-04.jpg|Relato de transformação de aluno 4|Constância na rotina",
+    "alunos/relato-transformacao-05.jpg|Relato de transformação de aluno 5|Evolução acompanhada",
+    "alunos/relato-transformacao-06.jpg|Relato de transformação de aluno 6|Resultado construído",
+    "alunos/relato-transformacao-07.jpg|Relato de transformação de aluno 7|Mais disposição",
+    "alunos/relato-transformacao-08.jpg|Relato de transformação de aluno 8|Confiança no processo",
+    "alunos/relato-transformacao-09.jpg|Relato de transformação de aluno 9|Mudança de hábitos",
+    "alunos/relato-feedback-whatsapp-10.jpg|Relato de feedback no WhatsApp|Feedback de acompanhamento",
   ];
   const google = [
     [
-      "avatar-elaine.jpg",
-      "Elaine Cristina Martins de Oliveira",
-      "O Ruan é um excelente profissional, super atencioso e sempre " +
-        "preocupado em oferecer o melhor treino de acordo com as nossas " +
-        "necessidades e objetivo. Eu super recomendo o trabalho dele!",
+      "avatar-elaine-cristina.jpg",
+      "Elaine Cristina",
+      "Excelente profissional, que se preocupa com seu aluno, " +
+        "incentiva, cobra, nos dá uma orientação excelente, " +
+        "respeitando os limites de cada aluno, mas sempre " +
+        "impulsionando a um patamar acima. Super recomendo!",
     ],
     [
-      "avatar-paulo.jpg",
-      "Paulo Roberto Ribeiro da Cruz",
-      "Excelente profissional! Recomendo fortemente para todos que " +
-        "procuram acompanhamento de qualidade. Sempre atencioso, " +
-        "motiva a alcançar os objetivos e transmite muita confiança " +
-        "durante todo o processo. Nota 10!",
+      "avatar-paulo-marcelo.jpg",
+      "Paulo Marcelo",
+      "Excelente profissional! O Ruan é atencioso, motiva a " +
+        "alcançar os objetivos e transmite muita confiança " +
+        "durante todo o processo.",
     ],
     [
-      "avatar-robson.jpg",
-      "Robson Martins",
-      "Ruan é muito comprometido, atencioso e com certeza vai te " +
-        "ajudar a chegar no seu objetivo. Os treinos são sempre bem " +
-        "estruturados e desafiadores. Parabéns pelo trabalho!",
+      "avatar-robson-oliveira.jpg",
+      "Robson Oliveira",
+      "O Ruan é um excelente profissional, super atencioso e " +
+        "sempre preocupado em oferecer o melhor treino de acordo " +
+        "com as nossas necessidades e objetivo. Eu super " +
+        "recomendo o trabalho dele!",
     ],
     [
-      "avatar-andreza.jpg",
-      "Andreza Santos",
+      "avatar-andreza-lomelino.jpg",
+      "Andreza Lomelino",
       "Ótimo profissional, atencioso, dedicado, monta treinos " +
         "personalizados e está sempre disposto a ajudar. Super " +
         "recomendo!",
@@ -105,12 +97,14 @@
   if (gallery) {
     gallery.className = "provas-grid";
     gallery.innerHTML = whats
-      .map(
-        ([src, alt, caption]) =>
+      .map((item) => {
+        const [src, alt, caption] = item.split("|");
+        return (
           `<figure class="wa-feedback-card">` +
           `<img src="assets/${src}" alt="${alt}" loading="lazy" />` +
-          `<figcaption>${caption}</figcaption></figure>`,
-      )
+          `<figcaption>${caption}</figcaption></figure>`
+        );
+      })
       .join("");
   }
   const reviews = document.createElement("div");
