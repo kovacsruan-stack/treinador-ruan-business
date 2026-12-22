@@ -4893,3 +4893,4 @@ input:focus-visible {
 
 
 @media (max-width:680px){.hero .hero-copy .hero-proof{display:flex!important;visibility:visible!important;opacity:1!important}.hero .hero-copy .hero-actions .button:last-child{display:inline-flex!important;visibility:visible!important;opacity:1!important}}
+@media (max-width:680px){.hero{height:auto!important;max-height:none!important;justify-content:flex-start!important}.hero .hero-inner,.hero .hero-copy{position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;transform:none!important;height:auto!important;max-height:none!important;overflow:visible!important}.hero .hero-actions,.hero .hero-proof{position:static!important;transform:none!important;height:auto!important;max-height:none!important;overflow:visible!important}}
