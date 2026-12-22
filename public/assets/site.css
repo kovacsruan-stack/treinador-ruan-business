@@ -4869,3 +4869,4 @@ input:focus-visible {
   .hero-actions .button:first-child{flex:1!important;min-height:54px!important;font-size:14px!important;white-space:nowrap!important}
   .hero-actions .button:last-child{display:none!important}
 }
+@media (max-width:680px){.hero-background{object-position:79% 6%!important}}
