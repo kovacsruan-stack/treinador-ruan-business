@@ -1,6 +1,8 @@
 name: apply-consultoria-patch
 on:
-  workflow_dispatch:
+  push:
+    branches: [feat/checkout-consultoria-recorrente]
+    paths: ['.github/workflows/apply-consultoria-patch.yml']
 permissions:
   contents: write
 jobs:
