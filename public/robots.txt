@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://treinador-ruan-business-git-fix-hom-b15b0d-ruan-kovacs-projetos.vercel.app/sitemap.xml
+Sitemap: https://treinador-ruan-business.vercel.app/sitemap.xml
