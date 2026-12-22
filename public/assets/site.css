@@ -4827,7 +4827,7 @@ input:focus-visible {
 /* Hero mobile empilhado: foto inteira em cima, texto em largura total abaixo. Desktop inalterado. */
 @media (max-width:680px){
 .hero{display:flex!important;flex-direction:column!important;min-height:0!important;height:auto!important;padding:0!important;background:var(--bg)!important}
-.hero-background{position:relative!important;inset:auto!important;order:1;flex:none;width:100%!important;height:auto!important;aspect-ratio:4/3;object-fit:contain!important;object-position:center!important;opacity:1!important;display:block!important}
+.hero-background{position:relative!important;inset:auto!important;order:1;flex:none;width:100%!important;height:auto!important;aspect-ratio:16/9;object-fit:contain!important;object-position:center!important;opacity:1!important;display:block!important}
 .hero-overlay{display:none!important}
 .hero-inner{order:2;position:relative!important;width:100%!important;max-width:none!important;margin:0!important;padding:28px 20px 38px!important;display:block!important}
 .hero-copy{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;text-align:left!important}
