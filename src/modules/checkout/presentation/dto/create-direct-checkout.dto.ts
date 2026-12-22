@@ -12,6 +12,11 @@ export class CreateDirectCheckoutDto {
   productCode!: string;
 
   @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z]{2}$/)
+  countryCode?: string;
+
+  @IsOptional()
   @IsBoolean()
   marketingTrackingConsent?: boolean;
 

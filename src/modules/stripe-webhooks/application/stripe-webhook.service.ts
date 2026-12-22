@@ -20,6 +20,7 @@ import { WhatsAppAccessStatus } from '../../whatsapp-access/domain/whatsapp-acce
 import { IntegrationConfigService } from '../../integrations/application/integration-config.service';
 import { LeadFollowUpService } from '../../leads/application/lead-follow-up.service';
 import { StudentRetentionService } from '../../student-retention/application/student-retention.service';
+import { priceForCountry } from '../../catalog/domain/market-pricing';
 
 type StripeObject = Record<string, unknown>;
 
@@ -1225,7 +1226,8 @@ export class StripeWebhookService {
     const source =
       product.code === 'CLUBE-TREINADOR-RUAN'
         ? ProtocolAccessSource.CLUB_TRAIL
-        : product.code === 'CONSULTORIA-PREMIUM'
+        : product.code === 'CONSULTORIA-PREMIUM' ||
+            product.code === 'CONSULTORIA-ACOMPANHADA'
           ? ProtocolAccessSource.PREMIUM_MANUAL
           : null;
     if (!source) return;
@@ -1271,10 +1273,24 @@ export class StripeWebhookService {
   ): Promise<void> {
     if (!stripePriceId) return;
 
-    const product = await tx.product.findFirst({
+    let product = await tx.product.findFirst({
       where: { stripePriceId, billingType: ProductBillingType.RECURRING },
       select: { id: true, code: true },
     });
+    if (!product) {
+      const consultoriaPriceIds = ['BR', 'PT', 'DE', 'US', 'CA', null].map(
+        (c) => priceForCountry('CONSULTORIA-ACOMPANHADA', c).stripePriceId,
+      );
+      if (consultoriaPriceIds.includes(stripePriceId)) {
+        product = await tx.product.findFirst({
+          where: {
+            code: 'CONSULTORIA-ACOMPANHADA',
+            billingType: ProductBillingType.RECURRING,
+          },
+          select: { id: true, code: true },
+        });
+      }
+    }
     if (!product) return;
 
     const subscription = await tx.stripeSubscription.findUnique({
@@ -1293,7 +1309,8 @@ export class StripeWebhookService {
     const source =
       product.code === 'CLUBE-TREINADOR-RUAN'
         ? ProtocolAccessSource.CLUB_TRAIL
-        : product.code === 'CONSULTORIA-PREMIUM'
+        : product.code === 'CONSULTORIA-PREMIUM' ||
+            product.code === 'CONSULTORIA-ACOMPANHADA'
           ? ProtocolAccessSource.PREMIUM_MANUAL
           : null;
     if (!source) return;

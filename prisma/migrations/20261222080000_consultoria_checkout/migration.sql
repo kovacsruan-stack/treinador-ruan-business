@@ -1,0 +1,1 @@
+ALTER TABLE "orders" ADD COLUMN "list_amount" DECIMAL(12,2), ADD COLUMN "discount_amount" DECIMAL(12,2) NOT NULL DEFAULT 0, ADD COLUMN "coupon_id" VARCHAR(120);
