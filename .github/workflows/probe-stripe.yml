@@ -1,0 +1,29 @@
+name: probe-stripe
+on:
+  push:
+    branches: [feat/checkout-consultoria-recorrente]
+    paths: ['.github/workflows/probe-stripe.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Criar sessoes de teste
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error
+          BASE='https://treinador-ruan-api-homologacao.onrender.com/api/v1/checkout/sessions'
+          def post(label, payload, key):
+              req=urllib.request.Request(BASE, data=json.dumps(payload).encode(), method='POST', headers={'Content-Type':'application/json','Idempotency-Key':key})
+              try:
+                  with urllib.request.urlopen(req, timeout=120) as r:
+                      print(label, r.status, r.read().decode())
+              except urllib.error.HTTPError as e:
+                  print(label, e.code, e.read().decode())
+          def p(name,email,phone,code,coupon):
+              return {'name':name,'email':email,'phoneE164':phone,'productCode':code,'countryCode':'BR','whatsappConsent':False,'applyUpgradeCoupon':coupon}
+          a=p('Teste Consultoria Sem Cupom','consultoria-sem-cupom-0847@example.com','+5511999000847','CONSULTORIA-ACOMPANHADA',False)
+          post('A_SEM_CUPOM',a,'11111111-2222-4333-8444-555555555501')
+          post('A_IDEMPOTENCIA',a,'11111111-2222-4333-8444-555555555501')
+          post('C_CUPOM_NEGADO',p('Teste Cupom Negado','cupom-negado-0849@example.com','+5511999000849','CONSULTORIA-ACOMPANHADA',True),'11111111-2222-4333-8444-555555555503')
+          post('B_ESSENCIAL',p('Teste Upgrade Essencial','upgrade-essencial-0848@example.com','+5511999000848','TREINO-ESSENCIAL',False),'11111111-2222-4333-8444-555555555502')
+          PY
