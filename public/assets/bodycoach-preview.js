@@ -61,7 +61,7 @@
     gallery.innerHTML = whats
       .map((item) => {
         const [src, alt, caption] = item.split('|');
-        return `<figure class="wa-feedback-card"><img src="assets/${src}" alt="${alt}" loading="lazy" /><figcaption>${caption}</figcaption></figure>`;
+        return `<figure class="wa-feedback-card"><img src="/assets/${src}" alt="${alt}" loading="lazy" /><figcaption>${caption}</figcaption></figure>`;
       })
       .join('');
   }
