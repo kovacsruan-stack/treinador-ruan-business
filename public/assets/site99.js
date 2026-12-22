@@ -1,0 +1,176 @@
+(function () {
+  var D = window.I18N || {};
+  function lang() {
+    var q = new URLSearchParams(location.search).get('lang');
+    if (q) return q;
+    return localStorage.getItem('lang') || '';
+  }
+  function applyLang(l) {
+    if (l !== 'en') return;
+    document.documentElement.lang = 'en';
+    document.querySelectorAll('[data-en]').forEach(function (e) {
+      e.textContent = e.getAttribute('data-en');
+    });
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    var n;
+    while ((n = w.nextNode())) {
+      var t = n.nodeValue.trim();
+      if (D[t]) n.nodeValue = n.nodeValue.replace(t, D[t]);
+      else {
+        var v = t;
+        Object.keys(D)
+          .sort(function (a, b) {
+            return b.length - a.length;
+          })
+          .forEach(function (k) {
+            if (k.length > 3 && v.indexOf(k) >= 0) v = v.split(k).join(D[k]);
+          });
+        if (v !== t) n.nodeValue = n.nodeValue.replace(t, v);
+      }
+    }
+    document.title = D[document.title] || document.title;
+  }
+  var prices = {
+    BR: [
+      'R$ 47,90',
+      'R$ 197/mês',
+      'pt',
+      'Olá Ruan! Quero começar o Protocolo Essencial.',
+    ],
+    PT: [
+      '€29,90',
+      '€69/mês',
+      'pt',
+      'Olá Ruan! Quero começar o Protocolo Essencial.',
+    ],
+    DE: [
+      '€29.90',
+      '€69/month',
+      'en',
+      'Hi Ruan! I want to start the Essential Protocol.',
+    ],
+    US: [
+      'US$29.90',
+      'US$89/month',
+      'en',
+      'Hi Ruan! I want to start the Essential Protocol.',
+    ],
+    CA: [
+      'CAD 39.90',
+      'CAD 119/month',
+      'en',
+      'Hi Ruan! I want to start the Essential Protocol.',
+    ],
+  };
+  function apply(cc) {
+    var p = prices[cc] || prices.US;
+    document
+      .querySelectorAll('[data-price=essencial]')
+      .forEach((e) => (e.textContent = p[0]));
+    document
+      .querySelectorAll('[data-price=consultoria]')
+      .forEach((e) => (e.textContent = p[1]));
+    document
+      .querySelectorAll('a.wa')
+      .forEach(
+        (a) =>
+          (a.href =
+            'https://wa.me/5538999682082?text=' + encodeURIComponent(p[3])),
+      );
+    applyLang(lang() || p[2]);
+  }
+  fetch('/api/geo')
+    .then((r) => r.json())
+    .then((d) =>
+      apply(
+        ((d && (d.country || d.countryCode || d.cc)) || 'US').toUpperCase(),
+      ),
+    )
+    .catch(() => apply('BR'));
+  var consent = localStorage.getItem('ga-consent'),
+    box = document.getElementById('consent');
+  function loadGA() {
+    if (window.__ga) return;
+    window.__ga = 1;
+    var s = document.createElement('script');
+    s.async = 1;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=G-F2GYK6YC5H';
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () {
+      dataLayer.push(arguments);
+    };
+    gtag('js', new Date());
+    gtag('config', 'G-F2GYK6YC5H', { anonymize_ip: true });
+    gtag('event', 'page_view', { page_path: location.pathname });
+  }
+  function ev(n, p) {
+    if (window.gtag) gtag('event', n, p || {});
+  }
+  if (consent === 'yes') loadGA();
+  else if (!consent && box) box.style.display = 'block';
+  var y = document.getElementById('cyes'),
+    no = document.getElementById('cno');
+  if (y)
+    y.onclick = () => {
+      localStorage.setItem('ga-consent', 'yes');
+      box.style.display = 'none';
+      loadGA();
+    };
+  if (no)
+    no.onclick = () => {
+      localStorage.setItem('ga-consent', 'no');
+      box.style.display = 'none';
+    };
+  document.addEventListener('click', (e) => {
+    var a = e.target.closest('a,button,summary');
+    if (!a) return;
+    ev(a.getAttribute('data-ev') || 'click', {
+      link_text: (a.textContent || '').trim().slice(0, 60),
+      link_url: a.href || '',
+      page_path: location.pathname,
+    });
+    if (a.href && a.href.includes('wa.me')) ev('whatsapp_click');
+  });
+  var seen = {},
+    io = new IntersectionObserver(
+      (es) =>
+        es.forEach((en) => {
+          if (en.isIntersecting && en.target.id && !seen[en.target.id]) {
+            seen[en.target.id] = 1;
+            ev('section_view', { section_id: en.target.id });
+          }
+        }),
+      { threshold: 0.3 },
+    );
+  document.querySelectorAll('section[id]').forEach((s) => io.observe(s));
+  document.querySelectorAll('details').forEach((d) =>
+    d.addEventListener('toggle', () => {
+      if (d.open) ev('faq_open');
+    }),
+  );
+  var v = document.querySelector('video');
+  if (v) {
+    ['play', 'pause'].forEach((x) =>
+      v.addEventListener(x, () => ev('video_' + x)),
+    );
+    v.addEventListener('volumechange', () =>
+      ev('video_sound', { muted: v.muted }),
+    );
+  }
+  var done = {};
+  addEventListener(
+    'scroll',
+    () => {
+      var h = document.documentElement,
+        p = Math.round(((h.scrollTop + innerHeight) / h.scrollHeight) * 100);
+      [25, 50, 75, 100].forEach((d) => {
+        if (p >= d && !done[d]) {
+          done[d] = 1;
+          ev('scroll_depth', { percent: d });
+        }
+      });
+    },
+    { passive: true },
+  );
+})();
