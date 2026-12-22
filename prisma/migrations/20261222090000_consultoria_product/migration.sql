@@ -1,7 +1,7 @@
 INSERT INTO "products" (
-  "id", "code", "name", "description", "access_type", "billing_type",
-  "billing_interval", "base_price", "currency", "is_active",
-  "created_at", "updated_at"
+  "id", "code", "name", "description", "accessType", "billingType",
+  "billingInterval", "basePrice", "currency", "isActive",
+  "createdAt", "updatedAt"
 ) VALUES (
   '00000000-0000-4000-8000-000000000197',
   'CONSULTORIA-ACOMPANHADA',
@@ -19,10 +19,10 @@ INSERT INTO "products" (
 ON CONFLICT ("code") DO UPDATE SET
   "name" = EXCLUDED."name",
   "description" = EXCLUDED."description",
-  "access_type" = EXCLUDED."access_type",
-  "billing_type" = EXCLUDED."billing_type",
-  "billing_interval" = EXCLUDED."billing_interval",
-  "base_price" = EXCLUDED."base_price",
+  "accessType" = EXCLUDED."accessType",
+  "billingType" = EXCLUDED."billingType",
+  "billingInterval" = EXCLUDED."billingInterval",
+  "basePrice" = EXCLUDED."basePrice",
   "currency" = EXCLUDED."currency",
-  "is_active" = true,
-  "updated_at" = CURRENT_TIMESTAMP;
+  "isActive" = true,
+  "updatedAt" = CURRENT_TIMESTAMP;
