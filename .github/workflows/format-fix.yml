@@ -1,0 +1,33 @@
+name: format-fix
+on:
+  push:
+    branches: [feat/checkout-consultoria-recorrente]
+    paths: ['.github/workflows/format-fix.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/checkout-consultoria-recorrente
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Formatar validar e commitar
+        run: |
+          npx prettier --write "src/**/*.ts"
+          npm run lint
+          npm test -- --runInBand
+          npm run build
+          rm .github/workflows/format-fix.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "style(checkout): formatar com prettier"
+          git push origin HEAD:feat/checkout-consultoria-recorrente
