@@ -50,3 +50,56 @@ describe('market pricing', () => {
     expect(marketLanguage('DE')).toBe('en');
   });
 });
+describe('price IDs por ambiente', () => {
+  const keys = [
+    'STRIPE_PRICE_CONSULTORIA_ACOMPANHADA_BR',
+    'STRIPE_COUPON_CONSULTORIA_ACOMPANHADA_BR',
+    'STRIPE_PRICE_TREINO_ESSENCIAL_US',
+    'STRIPE_PRICE_TREINO_ESSENCIAL_BR',
+  ];
+  const clearEnvs = () => keys.forEach((key) => delete process.env[key]);
+  beforeEach(clearEnvs);
+  afterEach(clearEnvs);
+
+  it('override troca price e cupom da Consultoria BR', () => {
+    process.env.STRIPE_PRICE_CONSULTORIA_ACOMPANHADA_BR =
+      'price_test_consultoria_br';
+    process.env.STRIPE_COUPON_CONSULTORIA_ACOMPANHADA_BR =
+      'coupon_test_consultoria_br';
+    expect(priceForCountry('CONSULTORIA-ACOMPANHADA', 'BR')).toMatchObject({
+      stripePriceId: 'price_test_consultoria_br',
+      upgradeCouponId: 'coupon_test_consultoria_br',
+      currency: 'BRL',
+      amount: '197.00',
+    });
+  });
+
+  it('override troca price do Essencial US mantendo amount e moeda', () => {
+    process.env.STRIPE_PRICE_TREINO_ESSENCIAL_US = 'price_test_essencial_us';
+    expect(priceForCountry('TREINO-ESSENCIAL', 'US')).toMatchObject({
+      stripePriceId: 'price_test_essencial_us',
+      currency: 'USD',
+      amount: '29.90',
+    });
+  });
+
+  it('mercado sem override mantem IDs live', () => {
+    process.env.STRIPE_PRICE_CONSULTORIA_ACOMPANHADA_BR =
+      'price_test_consultoria_br';
+    expect(priceForCountry('CONSULTORIA-ACOMPANHADA', 'PT')).toMatchObject({
+      stripePriceId: 'price_1Um3NoJXhI1cJX6q2y3j6MhP',
+      upgradeCouponId: 'uUQhKQcG',
+      currency: 'EUR',
+      amount: '69.00',
+    });
+  });
+
+  it('override invalido sem prefixo price_ cai no fallback live', () => {
+    process.env.STRIPE_PRICE_TREINO_ESSENCIAL_BR = 'invalido';
+    expect(priceForCountry('TREINO-ESSENCIAL', 'BR')).toMatchObject({
+      stripePriceId: 'price_1Uj4jOJXhI1cJX6qOQp1y7sT',
+      currency: 'BRL',
+      amount: '47.90',
+    });
+  });
+});
