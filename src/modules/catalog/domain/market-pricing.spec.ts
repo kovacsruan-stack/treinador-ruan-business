@@ -87,8 +87,8 @@ describe('price IDs por ambiente', () => {
     process.env.STRIPE_PRICE_CONSULTORIA_ACOMPANHADA_BR =
       'price_test_consultoria_br';
     expect(priceForCountry('CONSULTORIA-ACOMPANHADA', 'PT')).toMatchObject({
-      stripePriceId: 'price_1Um3NoJXhI1cJX6q2y3j6MhP',
-      upgradeCouponId: 'uUQhKQcG',
+      stripePriceId: 'price_1Um3MQJKSqr8gbEaazfanwBH',
+      upgradeCouponId: 'stYMeYb3',
       currency: 'EUR',
       amount: '69.00',
     });
@@ -97,7 +97,7 @@ describe('price IDs por ambiente', () => {
   it('override invalido sem prefixo price_ cai no fallback live', () => {
     process.env.STRIPE_PRICE_TREINO_ESSENCIAL_BR = 'invalido';
     expect(priceForCountry('TREINO-ESSENCIAL', 'BR')).toMatchObject({
-      stripePriceId: 'price_1Uj4jOJXhI1cJX6qOQp1y7sT',
+      stripePriceId: 'price_1UlzbXJKSqr8gbEaaSDsRPTL',
       currency: 'BRL',
       amount: '47.90',
     });
