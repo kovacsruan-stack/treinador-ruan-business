@@ -201,7 +201,7 @@ export class CheckoutService {
       marketingConsent: input.marketingConsent === true,
       leadId: input.leadId ?? null,
       countryCode: input.countryCode?.toUpperCase() ?? null,
-      applyUpgradeCoupon,
+      ...(applyUpgradeCoupon ? { applyUpgradeCoupon } : {}),
     });
 
     const product = await this.prisma.product.findFirst({
