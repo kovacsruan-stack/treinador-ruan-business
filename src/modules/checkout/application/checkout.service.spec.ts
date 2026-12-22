@@ -978,10 +978,10 @@ describe('CheckoutService', () => {
     );
     expect(payload.payment_intent_data).toBeUndefined();
     const orderData = (
-        tx.order.create.mock.calls as unknown as Array<
-          [{ data: Record<string, unknown> }]
-        >
-      )[0][0].data;
+      tx.order.create.mock.calls as unknown as Array<
+        [{ data: Record<string, unknown> }]
+      >
+    )[0][0].data;
     expect(orderData.total).toBe('149.10');
     expect(orderData.listAmount).toBe('197.00');
     expect(orderData.discountAmount).toBe('47.90');
