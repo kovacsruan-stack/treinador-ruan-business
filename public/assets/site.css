@@ -4805,6 +4805,7 @@ input:focus-visible {
   .hero{min-height:auto}
   .hero-background{opacity:.96;object-position:68% 20%}
   .hero-overlay{background:linear-gradient(180deg,rgba(0,0,0,.16) 0%,rgba(0,0,0,.30) 42%,rgba(0,0,0,.80) 82%,#000 100%),linear-gradient(90deg,rgba(0,0,0,.58),rgba(0,0,0,.06) 74%)}
-  .hero-inner{padding-top:100px;padding-bottom:52px}
+   
   .hero h1{max-width:100%;font-size:clamp(28px,9.2vw,38px)!important;overflow-wrap:normal}
 }
+@media (max-width:680px){.hero-inner{padding-top:40px;padding-bottom:44px}}
