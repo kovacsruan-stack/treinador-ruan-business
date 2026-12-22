@@ -20,7 +20,7 @@ jobs:
               except urllib.error.HTTPError as e:
                   print(label, e.code, e.read().decode())
           def p(name,email,phone,code,coupon):
-              return {'name':name,'email':email,'phoneE164':phone,'productCode':code,'countryCode':'BR','whatsappConsent':False,'applyUpgradeCoupon':coupon}
+              return {'name':name,'email':email,'phoneE164':phone,'productCode':code,'countryCode':'BR','whatsappConsent':True,'applyUpgradeCoupon':coupon}
           a=p('Teste Consultoria Sem Cupom','consultoria-sem-cupom-0847@example.com','+5511999000847','CONSULTORIA-ACOMPANHADA',False)
           post('A_SEM_CUPOM',a,'11111111-2222-4333-8444-555555555501')
           post('A_IDEMPOTENCIA',a,'11111111-2222-4333-8444-555555555501')
