@@ -4824,3 +4824,18 @@ input:focus-visible {
   .hero-actions .button{width:100%!important;min-height:56px!important;justify-content:center!important;text-align:center!important}
   .hero-proof{box-sizing:border-box!important;line-height:1.4!important}
 }
+/* Hero mobile empilhado: foto inteira em cima, texto em largura total abaixo. Desktop inalterado. */
+@media (max-width:680px){
+.hero{display:flex!important;flex-direction:column!important;min-height:0!important;height:auto!important;padding:0!important;background:var(--bg)!important}
+.hero-background{position:relative!important;inset:auto!important;order:1;flex:none;width:100%!important;height:auto!important;aspect-ratio:16/9;object-fit:contain!important;object-position:center!important;opacity:1!important;display:block!important}
+.hero-overlay{display:none!important}
+.hero-inner{order:2;position:relative!important;width:100%!important;max-width:none!important;margin:0!important;padding:28px 20px 38px!important;display:block!important}
+.hero-copy{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;text-align:left!important}
+.hero .eyebrow,.hero-eyebrow{font-size:11px!important;line-height:1.5!important;letter-spacing:.14em!important}
+.hero-title-group{max-width:100%!important}
+.hero h1{max-width:100%!important;font-size:clamp(32px,9vw,42px)!important;line-height:1.08!important;letter-spacing:-.02em!important;overflow-wrap:break-word!important}
+.hero-lead,.hero-subtitle,.hero-copy>p{max-width:100%!important;font-size:17px!important;line-height:1.55!important}
+.hero-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;width:100%!important;max-width:100%!important}
+.hero-actions .button{width:100%!important;min-height:56px!important;justify-content:center!important;text-align:center!important;white-space:normal!important}
+.hero-proof{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-start!important;gap:6px 10px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;line-height:1.45!important;text-align:left!important}
+}
