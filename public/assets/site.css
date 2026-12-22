@@ -4857,3 +4857,15 @@ input:focus-visible {
   .hero-actions .button:last-child{flex:.75!important;background:rgba(6,21,20,.42)!important;backdrop-filter:blur(8px)}
   .hero-proof{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-start!important;gap:6px 10px!important;width:100%!important;max-width:100%!important;margin:14px 0 0!important;font-size:11px!important;line-height:1.4!important;letter-spacing:.04em!important;color:rgba(244,246,241,.68)!important}
 }
+/* Refinamento após preview 390px: rosto inteiro e menor, gradiente mais forte, headline menor, CTA único. */
+@media (max-width:680px){
+  .hero-background{height:76%!important;object-position:64% 6%!important}
+  .hero-overlay{background:linear-gradient(180deg,rgba(4,18,17,.36) 0%,rgba(4,18,17,.02) 22%,rgba(4,18,17,.34) 42%,rgba(4,18,17,.86) 62%,rgba(4,18,17,.99) 80%,#061514 100%),linear-gradient(90deg,rgba(4,18,17,.86) 0%,rgba(4,18,17,.48) 48%,rgba(4,18,17,0) 80%)!important}
+  .hero-inner{padding:238px 22px 24px!important}
+  .hero-copy{max-width:330px!important}
+  .hero .eyebrow,.hero-eyebrow{display:block!important;color:var(--gold-soft)!important}
+  .hero h1{max-width:322px!important;font-size:clamp(27px,7.7vw,31px)!important;line-height:1.08!important}
+  .hero-lead,.hero-subtitle,.hero-copy>p{max-width:302px!important}
+  .hero-actions .button:first-child{flex:1!important;min-height:54px!important;font-size:14px!important;white-space:nowrap!important}
+  .hero-actions .button:last-child{display:none!important}
+}
