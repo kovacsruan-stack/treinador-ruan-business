@@ -643,10 +643,7 @@ export class CheckoutService {
     try {
       session = await stripe.checkout.sessions.create(
         {
-          mode: isConsultoria ? 'subscription' : 'payment',
-          ...(applyUpgradeCoupon
-            ? { discounts: [{ coupon: marketPrice.upgradeCouponId! }] }
-            : {}),
+          mode: 'payment',
           customer_creation: 'always',
           phone_number_collection: { enabled: true },
           name_collection: { individual: { enabled: true } },
