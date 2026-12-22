@@ -151,5 +151,16 @@ export function priceForCountry(
   product: ProductCode,
   countryCode?: string | null,
 ): MarketPrice {
-  return MARKET_PRICES[product][resolveMarket(countryCode)];
+  const market = resolveMarket(countryCode);
+  const base = MARKET_PRICES[product][market];
+  const suffix = `${product.replace(/-/g, '_')}_${market}`;
+  const priceOverride = process.env[`STRIPE_PRICE_${suffix}`]?.trim();
+  const couponOverride = process.env[`STRIPE_COUPON_${suffix}`]?.trim();
+  return {
+    ...base,
+    stripePriceId: priceOverride?.startsWith('price_')
+      ? priceOverride
+      : base.stripePriceId,
+    upgradeCouponId: couponOverride ? couponOverride : base.upgradeCouponId,
+  };
 }
