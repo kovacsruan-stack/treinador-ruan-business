@@ -965,14 +965,22 @@ describe('CheckoutService', () => {
       { clientUserAgent: null },
       'c7f0a63d-88a0-4b9e-9e3a-12a1d11b8a10',
     );
-    const payload = mockStripeCreate.mock.calls[0][0] as Record<string, any>;
+    const payload = mockStripeCreate.mock.calls[0][0] as {
+        mode?: string;
+        discounts?: Array<{ coupon: string }>;
+        subscription_data?: { metadata?: Record<string, string> };
+        payment_intent_data?: unknown;
+      };
     expect(payload.mode).toBe('subscription');
     expect(payload.discounts).toEqual([{ coupon: '3OBXzbt7' }]);
-    expect(payload.subscription_data.metadata.productCode).toBe(
+    expect(payload.subscription_data?.metadata?.productCode).toBe(
       'CONSULTORIA-ACOMPANHADA',
     );
     expect(payload.payment_intent_data).toBeUndefined();
-    const orderData = tx.order.create.mock.calls[0][0].data;
+    const orderData = tx.order.create.mock.calls[0][0].data as Record<
+        string,
+        unknown
+      >;
     expect(orderData.total).toBe('149.10');
     expect(orderData.listAmount).toBe('197.00');
     expect(orderData.discountAmount).toBe('47.90');
