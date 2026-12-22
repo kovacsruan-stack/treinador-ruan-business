@@ -1,4 +1,4 @@
-name: format-fix
+name: format-fix-2
 on:
   push:
     branches: [feat/checkout-consultoria-recorrente]
