@@ -1,4 +1,4 @@
-name: Comida valida v14
+name: Comida v15
 on:
   workflow_dispatch:
   push:
@@ -11,11 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          mv -f 'public/assets/browser-download-20261223T134033.368989629Z-19-Pilha_de_panquecas_com_mirtilos_e_mel.png' public/assets/comida-deliciosa-celular-panquecas-mao.png
-          file public/assets/comida-deliciosa-celular-panquecas-mao.png
+          sed -i 's|/assets/comida-deliciosa-celular-panquecas-mao.png|/assets/comida-deliciosa-celular-panquecas-mao.png?v=15|g' public/index.html public/assets/menu-final.js public/assets/site99.js
           git config user.name 'kovacsruan-stack'
           git config user.email 'actions@github.com'
-          git add -A public/assets
-          git commit -m 'Imagem Comida deliciosa valida v14' || exit 0
+          git add public/index.html public/assets/menu-final.js public/assets/site99.js
+          git commit -m 'Comida deliciosa v15 cache' || exit 0
           git pull --rebase origin main
           git push
