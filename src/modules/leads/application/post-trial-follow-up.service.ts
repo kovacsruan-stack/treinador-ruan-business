@@ -148,7 +148,7 @@ export class PostTrialFollowUpService {
         data: {
           leadId: lead.id,
           sequence: (last?.sequence ?? 0) + 1,
-          channel: lead.contactChannel,
+          channel: lead.contactChannel  ?? 'WHATSAPP',
           scheduledAt: nextStep.scheduledAt,
           status: 'PENDING',
           note: `[${nextStep.code}] ${nextStep.note}`,
