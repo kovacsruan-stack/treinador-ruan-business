@@ -17,7 +17,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx prettier --write "src/**/*.ts" "test/**/*.ts" "public/**/*.{html,css,js}" "docs/**/*.md"
+      - run: npx prettier --write "src/**/*.ts" "test/**/*.ts"
       - name: Commit formatting
         run: |
           git config user.name "github-actions[bot]"
