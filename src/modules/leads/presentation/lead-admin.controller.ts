@@ -31,17 +31,13 @@ const LEAD_STATUSES = [
 
 type LeadStatus = (typeof LEAD_STATUSES)[number];
 
-interface UpdateLeadStatusBody {
-  status?: unknown;
-}
-
 interface PostTrialFollowUpBody {
   trialStartedAt?: unknown;
   dryRun?: unknown;
 }
 
-@UseGuards(InternalApiKeyGuard)
 @Controller('internal/leads')
+@UseGuards(InternalApiKeyGuard)
 export class LeadAdminController {
   constructor(
     private readonly prisma: PrismaService,
@@ -51,18 +47,14 @@ export class LeadAdminController {
   ) {}
 
   @Get()
-  async list(
-    @Query('status') status?: string,
-    @Query('queue') queue?: string,
-  ) {
+  async list(@Query('status') status?: string, @Query('queue') queue?: string) {
     if (status && !LEAD_STATUSES.includes(status as LeadStatus)) {
       throw new BadRequestException('Filtro de status inválido.');
     }
 
     const queues: LeadQueue[] = ['HUMAN_REVIEW', 'READY', 'NURTURE'];
-    if (queue && !queues.includes(queue as LeadQueue)) {
+    if (queue && !queues.includes(queue as LeadQueue))
       throw new BadRequestException('Fila de distribuição inválida.');
-    }
 
     const leads = await this.prisma.lead.findMany({
       where: status ? { status } : undefined,
@@ -114,7 +106,7 @@ export class LeadAdminController {
    */
   @Post(':id/post-trial-follow-up')
   postTrialFollowUp(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: PostTrialFollowUpBody,
   ) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -143,48 +135,37 @@ export class LeadAdminController {
 
   @Patch(':id/status')
   async updateStatus(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: UpdateLeadStatusBody,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: { status?: string },
   ) {
-    if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      throw new BadRequestException('Corpo da requisição inválido.');
-    }
-
-    const fields = Object.keys(body);
-    if (fields.length !== 1 || fields[0] !== 'status') {
-      throw new BadRequestException('Informe somente o status.');
-    }
-
     if (
-      typeof body.status !== 'string' ||
+      !body ||
+      typeof body !== 'object' ||
+      Array.isArray(body) ||
+      Object.keys(body).some((key) => key !== 'status') ||
       !LEAD_STATUSES.includes(body.status as LeadStatus)
     ) {
-      throw new BadRequestException('Status inválido.');
+      throw new BadRequestException('Status de lead inválido.');
     }
 
-    const status = body.status as LeadStatus;
-
-    return this.prisma.$transaction(
+    return await this.prisma.$transaction(
       async (tx) => {
-        const current = await tx.lead.findUniqueOrThrow({
+        const current = await tx.lead.findUnique({
           where: { id },
-          select: { status: true },
+          select: { id: true, status: true },
         });
-        if (current.status === status) {
-          return tx.lead.findUniqueOrThrow({
-            where: { id },
-            select: { id: true, status: true, updatedAt: true },
-          });
-        }
-        const lead = await tx.lead.update({
+        if (!current) throw new BadRequestException('Lead não encontrado.');
+        if (current.status === body.status) return current;
+
+        const updated = await tx.lead.update({
           where: { id },
-          data: { status },
+          data: { status: body.status },
           select: { id: true, status: true, updatedAt: true },
         });
-        if (status === 'CONVERTED' || status === 'LOST') {
+        if (body.status === 'CONVERTED' || body.status === 'LOST') {
           await this.leadFollowUps.cancelPendingForLead(tx, id);
         }
-        return lead;
+        return updated;
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
