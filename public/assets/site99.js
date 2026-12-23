@@ -194,3 +194,4 @@ var dest=[['Como Funciona','/#como-funciona'],['Resultados','/#resultados'],['Re
 
 (function(){var s=document.createElement('script');s.src='/assets/menu-final.js?v=11';document.body.appendChild(s)})();
 
+(function(){var s=document.createElement('script');s.src='/assets/menu-final.js?v=12';document.body.appendChild(s);setTimeout(function(){var t=document.getElementById('testimonials');if(t)t.querySelectorAll('img').forEach(function(i){i.style.cursor='zoom-in';i.onclick=function(){if(i.requestFullscreen)i.requestFullscreen()}})},1500)})();
