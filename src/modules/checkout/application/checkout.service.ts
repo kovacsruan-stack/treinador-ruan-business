@@ -506,7 +506,7 @@ export class CheckoutService {
             },
           ],
           ...(isConsultoria
-            ? { subscription_data: { metadata } }
+            ? { subscription_data: { trial_period_days: 1, metadata } }
             : { payment_intent_data: { metadata } }),
           metadata,
         },
