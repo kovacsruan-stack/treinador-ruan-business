@@ -53,7 +53,7 @@ Depois: **Configurações → Leitura → Sua página inicial exibe: Uma página
 - É uma **base editável**, não uma cópia pixel a pixel: o visual fino (cores, espaçamentos, animações do CSS/JS atual) é refeito no Elementor a partir dos textos, imagens e links extraídos.
 - Fluxos dinâmicos (área do aluno `app*`, admin, checkout, login, APIs) **não viram WordPress**: o manifesto marca essas páginas como `revisar-dinamico`. Elas continuam no sistema atual; no WordPress local entram só como página de conteúdo/link, se fizer sentido.
 - Imagens são referenciadas pela URL atual do site; para um pacote 100% offline, baixe-as para a Biblioteca de mídia do WordPress e troque nos widgets de imagem.
-- Formulários, WhatsApp e pixels/analytics precisam ser reconectados manualmente (widgets/botões já trazem os links extraídos).
+- Pixels/analytics precisam ser reconectados manualmente; formulários usam o Fluent Forms da stack (seção 5), sem plugin de WhatsApp (widgets/botões já trazem os links extraídos).
 
 ## Checklist de conferência
 
@@ -62,3 +62,28 @@ Depois: **Configurações → Leitura → Sua página inicial exibe: Uma página
 - [ ] Links internos apontando para os slugs locais, sem 404
 - [ ] Responsivo conferido nas páginas principais
 - [ ] Exportação feita (templates `.json` + XML + zip do LocalWP) e guardada no repositório
+
+## 5. Stack de plugins (enxuta, gratuita, sem WhatsApp)
+
+Além do Elementor, o pacote instala só estes plugins gratuitos do WordPress.org — nenhum plugin de WhatsApp e nenhuma versão Pro:
+
+| Plugin | Slug | Para quê |
+| --- | --- | --- |
+| Elementor | `elementor` | Construtor de páginas |
+| Rank Math SEO | `seo-by-rank-math` | SEO |
+| Site Kit by Google | `google-site-kit` | Analytics e Search Console |
+| Complianz | `complianz-gdpr` | Consentimento de cookies/LGPD |
+| Wordfence Security | `wordfence` | Segurança |
+| UpdraftPlus | `updraftplus` | Backup |
+| Fluent Forms | `fluentform` | Formulários |
+| ShortPixel Image Optimizer | `shortpixel-image-optimiser` | Otimização de imagens |
+
+Instalação de uma vez, com WP-CLI (shell do LocalWP ou da hospedagem), na raiz do repositório:
+
+```bash
+bash wordpress-elementor/instalar-plugins.sh /caminho/do/wordpress
+```
+
+O script instala e ativa os oito plugins e o tema Hello Elementor. Sem WP-CLI, instale cada slug em **Plugins → Adicionar novo** e ative.
+
+Depois de instalar, conclua manualmente (contas e chaves não ficam no repositório): assistentes do Rank Math, do Complianz (LGPD) e do Wordfence; conexão da conta Google no Site Kit; chave de API gratuita do ShortPixel; destino remoto e agendamento do UpdraftPlus; e o formulário de contato no Fluent Forms.
