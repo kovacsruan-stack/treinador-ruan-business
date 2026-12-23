@@ -2,7 +2,7 @@
   function run() {
     try {
       var path = location.pathname,
-        home = path === '/' || path === '/index.html';
+        home = path === '/' || path === '/index.html';       /* Trial primeiro: sem precos exibidos (termos/checkout/admin ficam) */       if (!/^\/(terms|terms-en|checkout|admin)(\.html)?(\/|$)/.test(path)) {         document           .querySelectorAll(             '[data-price],.price,.plan-price,.consultoria-price,.essential-compare-price,.plan-original-price',           )           .forEach(function (e) {             e.remove();           });         var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT),           nodes = [],           node;         while ((node = walker.nextNode())) nodes.push(node);         nodes.forEach(function (n) {           n.nodeValue = n.nodeValue.replace(             /\s*(?:[;,.·—-]\s*)?(?:R\$|US\$|CAD|€)\s?\d[\d.,]*(?:\s*\/\s*(?:mês|month))?/g,             '',           );         });       }
       function txt(e) {
         return (e.textContent || '').replace(/\s+/g, ' ').trim();
       }
