@@ -1,4 +1,4 @@
-name: Correcoes finais site
+name: Limpeza global v10
 on:
   workflow_dispatch:
   push:
@@ -11,14 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          grep -rl 'site99.js' public --include='*.html' | xargs -r sed -i -E 's/site99\.js(\?v=[0-9]+)?/site99.js?v=9/g'
-          grep -rl 'menu-final.js' public --include='*.html' | xargs -r sed -i -E 's/menu-final\.js(\?v=[0-9]+)?/menu-final.js?v=9/g'
-          sed -i 's/menu-final.js?v=8/menu-final.js?v=9/g; s/menu-final.js?v=7/menu-final.js?v=9/g' public/assets/site99.js
-          cat >> public/assets/menu-final.js <<'JS'
-          (function(){function f(){var s=[].slice.call(document.querySelectorAll('section')).filter(function(x){return /construa um corpo/i.test(x.textContent||'')})[0];if(s&&!document.getElementById('como-funciona'))s.id='como-funciona';document.querySelectorAll('section').forEach(function(x){if(/comece sua jornada/i.test(x.textContent||'')){x.querySelectorAll('h1,h2,h3,p,li').forEach(function(e){e.style.color='#111'})}})}f();setTimeout(f,800)})();
-          JS
+          python3 - <<'PY'
+          import pathlib,re
+          for p in pathlib.Path('public').rglob('*.html'):
+              t=p.read_text(errors='ignore');o=t
+              t=re.sub(r'<a[^>]+href=["\'][^"\']*(?:wa\.me|whatsapp)[^"\']*["\'][^>]*>.*?</a>','',t,flags=re.I|re.S)
+              t=re.sub(r'site99\.js(\?v=\d+)?','site99.js?v=10',t)
+              t=re.sub(r'menu-final\.js(\?v=\d+)?','menu-final.js?v=10',t)
+              if 'menu-final.js' not in t and '</body>' in t:
+                  t=t.replace('</body>','<script src="/assets/menu-final.js?v=10" defer></script></body>',1)
+              if t!=o:p.write_text(t)
+          s=pathlib.Path('public/assets/site99.js');t=s.read_text();t=re.sub(r'menu-final\.js\?v=\d+','menu-final.js?v=10',t);s.write_text(t)
+          PY
           git config user.name 'kovacsruan-stack'
           git config user.email 'actions@github.com'
           git add -A public
-          git commit -m 'Cache v9 ancora Como Funciona jornada contraste' || exit 0
+          git commit -m 'Sem WhatsApp visivel global v10' || exit 0
           git push
