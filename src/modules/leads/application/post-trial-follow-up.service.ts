@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../../shared/prisma/prisma.service';
+import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import {
   buildPostTrialCadence,
   evaluatePostTrialEligibility,
@@ -25,24 +25,36 @@ export class PostTrialFollowUpService {
     const now = input.now ?? new Date();
     const lead = await this.prisma.lead.findUnique({
       where: { id: input.leadId },
-      select: { id: true, status: true, marketingConsentAt: true, contactChannel: true },
+      select: {
+        id: true,
+        status: true,
+        marketingConsentAt: true,
+        contactChannel: true,
+      },
     });
     if (!lead) throw new NotFoundException('Lead não encontrado');
 
-    const latestMarketingConsent = await this.prisma.leadConsentEvent.findFirst({
-      where: { leadId: lead.id, purpose: 'MARKETING_COMMUNICATION' },
-      orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }],
-      select: { action: true },
-    });
+    const latestMarketingConsent =
+      await this.prisma.leadConsentEvent.findFirst({
+        where: { leadId: lead.id, purpose: 'MARKETING_COMMUNICATION' },
+        orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }],
+        select: { action: true },
+      });
     const eligibility = evaluatePostTrialEligibility({
       status: lead.status,
       marketingConsentAt: lead.marketingConsentAt,
       marketingRevoked: latestMarketingConsent?.action === 'REVOKED',
     });
-    const cadence = buildPostTrialCadence(input.trialStartedAt).map((step) => ({
-      ...step,
-      idempotencyKey: postTrialIdempotencyKey(lead.id, input.trialStartedAt, step.code),
-    }));
+    const cadence = buildPostTrialCadence(input.trialStartedAt).map(
+      (step) => ({
+        ...step,
+        idempotencyKey: postTrialIdempotencyKey(
+          lead.id,
+          input.trialStartedAt,
+          step.code,
+        ),
+      }),
+    );
     const publicCadence = cadence.map((step) => ({
       code: step.code,
       scheduledAt: step.scheduledAt.toISOString(),
@@ -50,19 +62,44 @@ export class PostTrialFollowUpService {
     }));
 
     if (!eligibility.eligible) {
-      return { dryRun, eligible: false, reason: eligibility.reason, cadence: publicCadence, nextStep: null, created: false, followUp: null };
+      return {
+        dryRun,
+        eligible: false,
+        reason: eligibility.reason,
+        cadence: publicCadence,
+        nextStep: null,
+        created: false,
+        followUp: null,
+      };
     }
 
     const existing = await this.prisma.leadFollowUp.findMany({
-      where: { idempotencyKey: { in: cadence.map((step) => step.idempotencyKey) } },
-      select: { id: true, idempotencyKey: true, status: true, scheduledAt: true },
+      where: {
+        idempotencyKey: { in: cadence.map((step) => step.idempotencyKey) },
+      },
+      select: {
+        id: true,
+        idempotencyKey: true,
+        status: true,
+        scheduledAt: true,
+      },
     });
     const existingKeys = new Set(existing.map((item) => item.idempotencyKey));
     const nextStep = cadence.find(
-      (step) => !existingKeys.has(step.idempotencyKey) && step.scheduledAt.getTime() >= now.getTime(),
+      (step) =>
+        !existingKeys.has(step.idempotencyKey) &&
+        step.scheduledAt.getTime() >= now.getTime(),
     );
     if (!nextStep) {
-      return { dryRun, eligible: true, reason: 'CADENCE_COMPLETED_OR_EXPIRED', cadence: publicCadence, nextStep: null, created: false, followUp: null };
+      return {
+        dryRun,
+        eligible: true,
+        reason: 'CADENCE_COMPLETED_OR_EXPIRED',
+        cadence: publicCadence,
+        nextStep: null,
+        created: false,
+        followUp: null,
+      };
     }
 
     const pending = await this.prisma.leadFollowUp.findFirst({
@@ -76,10 +113,26 @@ export class PostTrialFollowUpService {
       note: nextStep.note,
     };
     if (pending) {
-      return { dryRun, eligible: true, reason: 'PENDING_FOLLOW_UP_EXISTS', cadence: publicCadence, nextStep: nextPublicStep, created: false, followUp: pending };
+      return {
+        dryRun,
+        eligible: true,
+        reason: 'PENDING_FOLLOW_UP_EXISTS',
+        cadence: publicCadence,
+        nextStep: nextPublicStep,
+        created: false,
+        followUp: pending,
+      };
     }
     if (dryRun) {
-      return { dryRun, eligible: true, reason: null, cadence: publicCadence, nextStep: nextPublicStep, created: false, followUp: null };
+      return {
+        dryRun,
+        eligible: true,
+        reason: null,
+        cadence: publicCadence,
+        nextStep: nextPublicStep,
+        created: false,
+        followUp: null,
+      };
     }
 
     const followUp = await this.prisma.$transaction(async (tx) => {
@@ -104,6 +157,14 @@ export class PostTrialFollowUpService {
         },
       });
     });
-    return { dryRun, eligible: true, reason: null, cadence: publicCadence, nextStep: nextPublicStep, created: true, followUp };
+    return {
+      dryRun,
+      eligible: true,
+      reason: null,
+      cadence: publicCadence,
+      nextStep: nextPublicStep,
+      created: true,
+      followUp,
+    };
   }
 }
