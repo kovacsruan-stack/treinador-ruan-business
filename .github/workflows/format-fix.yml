@@ -1,0 +1,32 @@
+name: format-fix
+on:
+  push:
+    branches: [feat/post-trial-cadence-homologacao]
+    paths: ['.github/workflows/format-fix.yml']
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/post-trial-cadence-homologacao
+      - name: Fix self-XSS in comecar
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('public/comecar/index.html')
+          s = p.read_text()
+          old = "box.innerHTML='<h1>Bem-vindo(a), '+d.nome.split(' ')[0]+'!</h1><p>Seu cadastro foi registrado. Agora vamos continuar no WhatsApp para confirmar seus dados e liberar seu acesso.</p><a class=btn href=\"'+link+'\" target=_blank rel=noopener>Continuar no WhatsApp</a>';"
+          new = "box.textContent='';const h=document.createElement('h1');h.textContent='Bem-vindo(a), '+d.nome.split(' ')[0]+'!';const p=document.createElement('p');p.textContent='Seu cadastro foi registrado. Agora vamos continuar no WhatsApp para confirmar seus dados e liberar seu acesso.';const a=document.createElement('a');a.className='btn';a.href=link;a.target='_blank';a.rel='noopener';a.textContent='Continuar no WhatsApp';box.append(h,p,a);"
+          assert old in s, 'trecho innerHTML não encontrado'
+          p.write_text(s.replace(old, new))
+          PY
+      - name: Commit fix
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "fix(frontend): evitar self-XSS em /comecar (#69)"
+          git push
