@@ -1,4 +1,4 @@
-name: Baixar comida referer
+name: Renomear comida
 on:
   workflow_dispatch:
   push:
@@ -6,17 +6,15 @@ on:
 permissions:
   contents: write
 jobs:
-  baixar:
+  renomear:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
-          curl -L -e 'https://chatgpt.com/s/m_6b2bd00859f08191b89f6657099947ba' -H 'Accept: image/png,image/*' -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36' -o /tmp/comida.png 'https://chatgpt.com/backend-api/public_content/m_6b2bd00859f08191b89f6657099947ba?ts=20810&p=fs&cid=1&sig=9e4b1aae5f09bc5e2bc9dfd9daa4d9c1b9e4dc8ef5c5d07c3c51f8a4d27f4e13&v=0'
-          file /tmp/comida.png; ls -lh /tmp/comida.png; head -c 200 /tmp/comida.png; echo
-          file /tmp/comida.png | grep -qiE 'PNG|JPEG' || exit 1
-          cp /tmp/comida.png public/assets/comida-deliciosa-celular-panquecas-mao.png
+          mv -f 'public/assets/browser-download-20261223T134033.368989629Z-19-Pilha_de_panquecas_com_mirtilos_e_mel.png' public/assets/comida-deliciosa-celular-panquecas-mao.png
+          file public/assets/comida-deliciosa-celular-panquecas-mao.png
           git config user.name 'kovacsruan-stack'
           git config user.email 'actions@github.com'
-          git add public/assets/comida-deliciosa-celular-panquecas-mao.png
-          git commit -m 'Imagem comida valida' || exit 0
+          git add -A public/assets
+          git commit -m 'Imagem Comida deliciosa nome final' || exit 0
           git push
