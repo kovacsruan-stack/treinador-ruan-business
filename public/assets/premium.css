@@ -37,3 +37,4 @@ a[href="/goal/"],a[href="/goal"],.bc-hero a,.bc-hero-card a{background:#22c55e!i
 
 .bc-hero-card{padding:clamp(48px,8vw,110px) clamp(24px,7vw,120px)!important}@media(max-width:768px){.bc-hero-card{padding:24px 22px 42px!important}}
 
+@media(min-width:769px){.bc-hero-card{background-size:auto 100%!important;background-position:right center!important}.bc-hero-card>*{width:min(640px,52vw)!important;max-width:640px!important;margin-right:auto!important;text-align:left!important}.bc-hero-card h1,.bc-hero-card p{text-align:left!important;margin-left:0!important}}
