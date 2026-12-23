@@ -188,9 +188,9 @@ var order=['Como Funciona','Resultados','Receitas','Materiais Gratuitos','Dúvid
 var dest=[['Como Funciona','/#como-funciona'],['Resultados','/#resultados'],['Receitas','/recipes/'],['Materiais Gratuitos','/resources/'],['Dúvidas','/#duvidas'],['Teste Grátis','/comecar/']];document.querySelectorAll('header nav,nav,footer').forEach(function(nav){var links=[...nav.querySelectorAll('a')];if(links.length<2)return;var parent=links[0].parentElement;dest.forEach(function(d){var a=links.find(x=>x.textContent.trim().toLowerCase()===d[0].toLowerCase())||links.find(x=>d[0]==='Materiais Gratuitos'&&/materiais/i.test(x.textContent))||links.find(x=>d[0]==='Dúvidas'&&/dúvidas|faq/i.test(x.textContent))||links.find(x=>d[0]==='Teste Grátis'&&/teste/i.test(x.textContent));if(!a){a=document.createElement('a');parent.appendChild(a)}a.textContent=d[0];a.href=d[1];if(d[0]==='Teste Grátis')a.style.cssText='background:#22c55e!important;color:#000!important;padding:10px 18px;border-radius:99px;font-weight:900';parent.appendChild(a.closest('li')||a)})})})();
 
 /* Limpeza global: sem WhatsApp visível, Instagram ícone, home limpa */
-(function(){var s=document.createElement('script');s.src='/assets/menu-final.js?v=7';document.body.appendChild(s)})();
+(function(){var s=document.createElement('script');s.src='/assets/menu-final.js?v=9';document.body.appendChild(s)})();
 
 
 
-(function(){var s=document.createElement('script');s.src='/assets/menu-final.js?v=8';document.body.appendChild(s)})();
+(function(){var s=document.createElement('script');s.src='/assets/menu-final.js?v=9';document.body.appendChild(s)})();
 
