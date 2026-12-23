@@ -10,3 +10,11 @@ article,.card{transition:transform .22s var(--ease),box-shadow .22s var(--ease)}
 .demo-panel{transform-origin:top left;animation:demo-in .24s var(--ease);padding:20px 0 4px;font-size:1.15rem;line-height:1.6}@keyframes demo-in{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
 @media(max-width:640px){.demo-metodo{margin:16px;padding:20px;border-radius:22px}.demo-tab{flex:1}h1{font-size:2.6rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+:root{--bc-primary:#000;--bc-secondary:#000;--primary:#000;--rk-blue:#000}
+header,.bc-header,.bc-footer,footer{background:#000!important}
+.bc-hero h1,.bc-hero-card h1,h1,h2{color:#000}
+a[href="/goal/"],a[href="/goal"]{background:#ffd400!important;color:#000!important;border-color:#ffd400!important}
+.bc-btn--primary{background:#000;color:#fff}
+@media(max-width:768px){.bc-hero-card{min-height:0!important;height:auto!important;background:#000}.bc-hero-card img,.bc-hero img{object-fit:contain!important;object-position:center!important;width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important}.bc-hero-content,.bc-hero-card__content{position:relative!important;inset:auto!important;padding:24px 20px!important;background:#fff}}
+@media(max-width:768px){.bc-hero-card{display:flex!important;flex-direction:column!important;min-height:0!important;height:auto!important;background:#fff!important}.bc-hero-card::before,.bc-hero-card::after{display:none!important}.bc-hero-card img{order:1;position:relative!important;inset:auto!important;object-fit:contain!important;width:100%!important;height:auto!important;max-height:none!important;background:#000}.bc-hero-card>*:not(img){order:2;position:relative!important;inset:auto!important;background:#fff!important;color:#000!important;padding:24px 20px!important}}
+a[href="/goal/"],a[href="/goal"]{background:#ffd400!important;background-color:#ffd400!important;color:#000!important}
