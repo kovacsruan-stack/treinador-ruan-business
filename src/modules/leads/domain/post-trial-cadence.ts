@@ -1,6 +1,7 @@
 export const POST_TRIAL_TIME_ZONE = 'America/Sao_Paulo';
 
-export type PostTrialStepCode = 'POST_TRIAL_D1' | 'POST_TRIAL_D3' | 'POST_TRIAL_D7';
+export type PostTrialStepCode =
+  'POST_TRIAL_D1' | 'POST_TRIAL_D3' | 'POST_TRIAL_D7';
 
 export interface PostTrialStep {
   code: PostTrialStepCode;
@@ -37,7 +38,11 @@ export interface PostTrialEligibilityInput {
 
 export type PostTrialEligibility =
   | { eligible: true; reason: null }
-  | { eligible: false; reason: 'TERMINAL_STATUS' | 'MISSING_MARKETING_CONSENT' | 'MARKETING_REVOKED' };
+  | {
+      eligible: false;
+      reason:
+        'TERMINAL_STATUS' | 'MISSING_MARKETING_CONSENT' | 'MARKETING_REVOKED';
+    };
 
 export function evaluatePostTrialEligibility(
   input: PostTrialEligibilityInput,
@@ -54,14 +59,19 @@ export function evaluatePostTrialEligibility(
   return { eligible: true, reason: null };
 }
 
-function saoPauloDateParts(date: Date): { year: number; month: number; day: number } {
+function saoPauloDateParts(date: Date): {
+  year: number;
+  month: number;
+  day: number;
+} {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: POST_TRIAL_TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).formatToParts(date);
-  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  const value = (type: string) =>
+    Number(parts.find((part) => part.type === type)?.value);
   return { year: value('year'), month: value('month'), day: value('day') };
 }
 
@@ -85,7 +95,9 @@ function scheduledAtForOffset(trialStartedAt: Date, offsetDays: number): Date {
   let scheduledAt = new Date(Date.UTC(year, month - 1, targetDay, 13, 0, 0, 0));
   const hourDifference = 10 - saoPauloHour(scheduledAt);
   if (hourDifference !== 0) {
-    scheduledAt = new Date(scheduledAt.getTime() + hourDifference * 60 * 60 * 1000);
+    scheduledAt = new Date(
+      scheduledAt.getTime() + hourDifference * 60 * 60 * 1000,
+    );
   }
   return scheduledAt;
 }

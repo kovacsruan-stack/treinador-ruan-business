@@ -16,10 +16,7 @@ import { InternalApiKeyGuard } from '../../../shared/presentation/guards/interna
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import { LeadFollowUpService } from '../application/lead-follow-up.service';
 import { PostTrialFollowUpService } from '../application/post-trial-follow-up.service';
-import {
-  calculateLeadScore,
-  LeadQueue,
-} from '../domain/lead-scoring.policy';
+import { calculateLeadScore, LeadQueue } from '../domain/lead-scoring.policy';
 
 const LEAD_STATUSES = [
   'NEW',

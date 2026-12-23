@@ -34,27 +34,26 @@ export class PostTrialFollowUpService {
     });
     if (!lead) throw new NotFoundException('Lead não encontrado');
 
-    const latestMarketingConsent =
-      await this.prisma.leadConsentEvent.findFirst({
+    const latestMarketingConsent = await this.prisma.leadConsentEvent.findFirst(
+      {
         where: { leadId: lead.id, purpose: 'MARKETING_COMMUNICATION' },
         orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }],
         select: { action: true },
-      });
+      },
+    );
     const eligibility = evaluatePostTrialEligibility({
       status: lead.status,
       marketingConsentAt: lead.marketingConsentAt,
       marketingRevoked: latestMarketingConsent?.action === 'REVOKED',
     });
-    const cadence = buildPostTrialCadence(input.trialStartedAt).map(
-      (step) => ({
-        ...step,
-        idempotencyKey: postTrialIdempotencyKey(
-          lead.id,
-          input.trialStartedAt,
-          step.code,
-        ),
-      }),
-    );
+    const cadence = buildPostTrialCadence(input.trialStartedAt).map((step) => ({
+      ...step,
+      idempotencyKey: postTrialIdempotencyKey(
+        lead.id,
+        input.trialStartedAt,
+        step.code,
+      ),
+    }));
     const publicCadence = cadence.map((step) => ({
       code: step.code,
       scheduledAt: step.scheduledAt.toISOString(),
