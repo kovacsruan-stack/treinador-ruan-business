@@ -23,7 +23,7 @@ for i,c in enumerate(cols):
 for pg in range(2,19):
  links=''.join('<li><a href=/recipes/'+r+'/>'+r+'</a></li>' for r in recipes[(pg-1)*12:pg*12])
  page('recipes/pagina-'+str(pg),'Receitas pagina '+str(pg),'<ul>'+links+'</ul>','pagina')
-others='app app-treinos app-alimentacao app-progresso planos plano-essencial plano-consultoria faq cookies lgpd privacidade-preferencias contato sobre metodo prova-social depoimentos trial como-funciona suporte-faq suporte-conta suporte-app suporte-pagamento trabalhe-vagas trabalhe-parcerias missao-valores missao-equipe guia-iniciante desafios newsletter'.split()
+others='app app-treinos app-alimentacao app-progresso planos plano-essencial plano-consultoria faq cookies lgpd privacidade-preferencias contato sobre metodo prova-social depoimentos trial como-funciona suporte-faq suporte-conta suporte-app suporte-pagamento trabalhe-vagas trabalhe-parcerias missao-valores missao-equipe guia-iniciante desafios'.split()
 for slug in others:
  page(slug,slug.replace('-',' ').title(),'<p>Conteudo proprio, sem blog. Trial MFIT 1 dia primeiro.</p>','other')
 urls=sorted(glob.glob(P+'/**/index.html',recursive=True))
