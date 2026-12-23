@@ -16,7 +16,10 @@ import { InternalApiKeyGuard } from '../../../shared/presentation/guards/interna
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import { LeadFollowUpService } from '../application/lead-follow-up.service';
 import { PostTrialFollowUpService } from '../application/post-trial-follow-up.service';
-import { calculateLeadScore } from '../domain/lead-scoring.policy';
+import {
+  calculateLeadScore,
+  LeadQueue,
+} from '../domain/lead-scoring.policy';
 
 const LEAD_STATUSES = [
   'NEW',
@@ -26,10 +29,7 @@ const LEAD_STATUSES = [
   'LOST',
 ] as const;
 
-const LEAD_QUEUES = ['HUMAN_REVIEW', 'READY', 'NURTURE'] as const;
-
 type LeadStatus = (typeof LEAD_STATUSES)[number];
-type LeadQueue = (typeof LEAD_QUEUES)[number];
 
 interface UpdateLeadStatusBody {
   status?: unknown;
@@ -55,13 +55,12 @@ export class LeadAdminController {
     @Query('status') status?: string,
     @Query('queue') queue?: string,
   ) {
-    if (
-      status !== undefined &&
-      !LEAD_STATUSES.includes(status as LeadStatus)
-    ) {
-      throw new BadRequestException('Status de lead inválido.');
+    if (status && !LEAD_STATUSES.includes(status as LeadStatus)) {
+      throw new BadRequestException('Filtro de status inválido.');
     }
-    if (queue !== undefined && !LEAD_QUEUES.includes(queue as LeadQueue)) {
+
+    const queues: LeadQueue[] = ['HUMAN_REVIEW', 'READY', 'NURTURE'];
+    if (queue && !queues.includes(queue as LeadQueue)) {
       throw new BadRequestException('Fila de distribuição inválida.');
     }
 
@@ -73,44 +72,40 @@ export class LeadAdminController {
         id: true,
         name: true,
         email: true,
-        phone: true,
-        goal: true,
-        experienceLevel: true,
-        weeklyAvailability: true,
-        preferredContactTime: true,
-        marketingConsentAt: true,
+        phoneE164: true,
         source: true,
+        utmSource: true,
         campaign: true,
+        medium: true,
+        content: true,
+        term: true,
+        landingPath: true,
+        marketingConsentAt: true,
         status: true,
+        qualificationData: true,
         createdAt: true,
         updatedAt: true,
       },
     });
 
-    const queueOrder: Record<LeadQueue, number> = {
-      HUMAN_REVIEW: 0,
-      READY: 1,
-      NURTURE: 2,
-    };
+    const scored = leads.map((lead) => ({
+      ...lead,
+      scoring: calculateLeadScore({
+        status: lead.status,
+        source: lead.source,
+        qualificationData: lead.qualificationData,
+      }),
+    }));
 
-    return leads
-      .map((lead) => {
-        const scoring = calculateLeadScore(lead);
-        return {
-          ...lead,
-          score: scoring.score,
-          queue: scoring.queue,
-          scoreReasons: scoring.reasons,
-        };
-      })
-      .filter((lead) => !queue || lead.queue === queue)
-      .sort((a, b) => {
-        const byQueue =
-          queueOrder[a.queue as LeadQueue] - queueOrder[b.queue as LeadQueue];
-        return byQueue !== 0
-          ? byQueue
-          : b.createdAt.getTime() - a.createdAt.getTime();
-      });
+    const filtered = queue
+      ? scored.filter((lead) => lead.scoring.queue === queue)
+      : scored;
+
+    return filtered.sort(
+      (left, right) =>
+        right.scoring.score - left.scoring.score ||
+        right.createdAt.getTime() - left.createdAt.getTime(),
+    );
   }
 
   /**
@@ -154,27 +149,40 @@ export class LeadAdminController {
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       throw new BadRequestException('Corpo da requisição inválido.');
     }
+
     const fields = Object.keys(body);
     if (fields.length !== 1 || fields[0] !== 'status') {
       throw new BadRequestException('Informe somente o status.');
     }
+
     if (
       typeof body.status !== 'string' ||
       !LEAD_STATUSES.includes(body.status as LeadStatus)
     ) {
-      throw new BadRequestException('Status de lead inválido.');
+      throw new BadRequestException('Status inválido.');
     }
+
     const status = body.status as LeadStatus;
 
     return this.prisma.$transaction(
       async (tx) => {
+        const current = await tx.lead.findUniqueOrThrow({
+          where: { id },
+          select: { status: true },
+        });
+        if (current.status === status) {
+          return tx.lead.findUniqueOrThrow({
+            where: { id },
+            select: { id: true, status: true, updatedAt: true },
+          });
+        }
         const lead = await tx.lead.update({
           where: { id },
           data: { status },
           select: { id: true, status: true, updatedAt: true },
         });
         if (status === 'CONVERTED' || status === 'LOST') {
-          await this.leadFollowUps.cancelPendingForLead(id, tx);
+          await this.leadFollowUps.cancelPendingForLead(tx, id);
         }
         return lead;
       },
