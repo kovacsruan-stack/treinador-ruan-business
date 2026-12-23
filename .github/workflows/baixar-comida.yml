@@ -1,4 +1,4 @@
-name: Limpeza global v10
+name: Limpeza global v11
 on:
   workflow_dispatch:
   push:
@@ -13,18 +13,19 @@ jobs:
       - run: |
           python3 - <<'PY'
           import pathlib,re
-          for p in pathlib.Path('public').rglob('*.html'):
+          files=list(pathlib.Path('public').rglob('*.html'))+list(pathlib.Path('scripts').rglob('*.py'))
+          for p in files:
               t=p.read_text(errors='ignore');o=t
               t=re.sub(r'<a[^>]+href=["\'][^"\']*(?:wa\.me|whatsapp)[^"\']*["\'][^>]*>.*?</a>','',t,flags=re.I|re.S)
-              t=re.sub(r'site99\.js(\?v=\d+)?','site99.js?v=10',t)
-              t=re.sub(r'menu-final\.js(\?v=\d+)?','menu-final.js?v=10',t)
+              t=re.sub(r'site99\.js(\?v=\d+)?','site99.js?v=11',t)
+              t=re.sub(r'menu-final\.js(\?v=\d+)?','menu-final.js?v=11',t)
               if 'menu-final.js' not in t and '</body>' in t:
-                  t=t.replace('</body>','<script src="/assets/menu-final.js?v=10" defer></script></body>',1)
+                  t=t.replace('</body>','<script src="/assets/menu-final.js?v=11" defer></script></body>',1)
               if t!=o:p.write_text(t)
-          s=pathlib.Path('public/assets/site99.js');t=s.read_text();t=re.sub(r'menu-final\.js\?v=\d+','menu-final.js?v=10',t);s.write_text(t)
+          s=pathlib.Path('public/assets/site99.js');t=s.read_text();t=re.sub(r'menu-final\.js\?v=\d+','menu-final.js?v=11',t);s.write_text(t)
           PY
           git config user.name 'kovacsruan-stack'
           git config user.email 'actions@github.com'
-          git add -A public
-          git commit -m 'Sem WhatsApp visivel global v10' || exit 0
+          git add -A public scripts
+          git commit -m 'Sem WhatsApp visivel gerador v11' || exit 0
           git push
