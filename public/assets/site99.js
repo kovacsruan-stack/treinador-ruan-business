@@ -191,7 +191,7 @@ if (/^\/resources\/[^/]+\/?$/.test(location.pathname)) {
   var d = document.createElement('section');
   d.className = 'lead-form';
   d.innerHTML =
-    '<h2>Receba este material gratuito</h2><p>Preencha nome, e-mail e WhatsApp (sem senha). Depois baixe o material e conheça o desafio MFIT.</p><form><input name="nome" placeholder="Seu nome" required><input name="email" type="email" placeholder="Seu e-mail" required><input name="whatsapp" placeholder="WhatsApp com DDD" required><button>Quero receber grátis</button><p class="msg"></p></form>';
+    '<h2>Receba este material gratuito</h2><p>Preencha nome, e-mail e WhatsApp (sem senha). Depois baixe o material e conheça o treino de teste no MFIT.</p><form><input name="nome" placeholder="Seu nome" required><input name="email" type="email" placeholder="Seu e-mail" required><input name="whatsapp" placeholder="WhatsApp com DDD" required><button>Quero receber grátis</button><p class="msg"></p></form>';
   m.appendChild(d);
   d.querySelector('form').onsubmit = async (e) => {
     e.preventDefault();
@@ -212,7 +212,7 @@ if (/^\/resources\/[^/]+\/?$/.test(location.pathname)) {
       });
       if (!r.ok) throw 0;
       msg.innerHTML =
-        'Cadastro recebido! Use o botão de download acima ou <a href="https://desafio.mfitpersonal.com.br/desafio/157r">entre no desafio MFIT</a>.';
+        'Cadastro recebido! Use o botão de download acima ou <a href="https://desafio.mfitpersonal.com.br/desafio/157r">acesse o treino de teste no MFIT</a>.';
       b.textContent = 'Enviado ✓';
     } catch (x) {
       msg.textContent = 'Não foi possível enviar. Tente novamente.';
@@ -307,7 +307,7 @@ if (/^\/resources\/[^/]+\/?$/.test(location.pathname)) {
       q.id = 'duvidas';
       q.style.cssText = 'background:#000;color:#fff;padding:64px 24px';
       q.innerHTML =
-        '<h2 style="text-align:center">Dúvidas frequentes</h2><details><summary>Preciso de academia?</summary><p>Não. O plano se adapta a academia, casa ou ar livre.</p></details><details><summary>O teste é grátis?</summary><p>Sim, pelo desafio no MFIT após o cadastro em /comecar/.</p></details><details><summary>Preciso criar senha?</summary><p>Não no cadastro inicial: nome, e-mail e WhatsApp.</p></details>';
+        '<h2 style="text-align:center">Dúvidas frequentes</h2><details><summary>Preciso de academia?</summary><p>Não. O plano se adapta a academia, casa ou ar livre.</p></details><details><summary>O teste é grátis?</summary><p>Sim, pelo treino de teste no MFIT após o cadastro em /comecar/.</p></details><details><summary>Preciso criar senha?</summary><p>Não no cadastro inicial: nome, e-mail e WhatsApp.</p></details>';
       var f2 = document.querySelector('footer');
       f2.parentNode.insertBefore(j, f2);
       f2.parentNode.insertBefore(q, f2);
