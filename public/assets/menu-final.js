@@ -25,7 +25,7 @@ fb.forEach(function(src){if(res.querySelector('img[src="'+src+'"]'))return;var w
 byH(/^resultados$/i).forEach(function(s){if(s!==res)s.remove()});
 /* Comida deliciosa: celular panquecas mirtilo na mão */
 var comida=byH(/comida deliciosa/i)[0];
-if(comida){var im=comida.querySelector('img');if(im){im.src='https://chatgpt.com/backend-api/public_content/m_6b2bd00859f08191b89f6657099947ba?ts=20810&p=fs&cid=1&sig=9e4b1aae5f09bc5e2bc9dfd9daa4d9c1b9e4dc8ef5c5d07c3c51f8a4d27f4e13&v=0';im.alt='Mão segurando celular com panquecas e mirtilos sobre a mesa';im.style.cssText='width:100%;max-width:560px;aspect-ratio:4/5;object-fit:cover;border-radius:24px;display:block;margin:0 auto'}}
+if(comida){var im=comida.querySelector('img');if(im){im.src='/assets/comida-deliciosa-celular-panquecas-mao.png';im.alt='Mão segurando celular com panquecas e mirtilos sobre a mesa';im.style.cssText='width:100%;max-width:560px;aspect-ratio:4/5;object-fit:cover;border-radius:24px;display:block;margin:0 auto'}}
 /* Materiais: um Abrir Todos dentro, após cards */
 var mat=byH(/materiais gratuitos/i)[0];
 byH(/materiais gratuitos/i).slice(1).forEach(function(s){s.remove()});
