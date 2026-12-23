@@ -3,20 +3,20 @@ import {
   Body,
   Controller,
   Get,
+  Optional,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
   Query,
-  Optional,
   UseGuards,
 } from '@nestjs/common';
-import { InternalApiKeyGuard } from '../../../shared/presentation/guards/internal-api-key.guard';
 import { Prisma } from '@prisma/client';
+import { InternalApiKeyGuard } from '../../../shared/presentation/guards/internal-api-key.guard';
+import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import { LeadFollowUpService } from '../application/lead-follow-up.service';
 import { PostTrialFollowUpService } from '../application/post-trial-follow-up.service';
-import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
-import { calculateLeadScore, LeadQueue } from '../domain/lead-scoring.policy';
+import { calculateLeadScore } from '../domain/lead-scoring.policy';
 
 const LEAD_STATUSES = [
   'NEW',
@@ -26,15 +26,18 @@ const LEAD_STATUSES = [
   'LOST',
 ] as const;
 
+const LEAD_QUEUES = ['HUMAN_REVIEW', 'READY', 'NURTURE'] as const;
+
 type LeadStatus = (typeof LEAD_STATUSES)[number];
+type LeadQueue = (typeof LEAD_QUEUES)[number];
 
 interface UpdateLeadStatusBody {
-  status?: string;
+  status?: unknown;
 }
 
 interface PostTrialFollowUpBody {
-  trialStartedAt?: string;
-  dryRun?: boolean;
+  trialStartedAt?: unknown;
+  dryRun?: unknown;
 }
 
 @UseGuards(InternalApiKeyGuard)
@@ -42,8 +45,9 @@ interface PostTrialFollowUpBody {
 export class LeadAdminController {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly followUps: LeadFollowUpService,
-@Optional()     private readonly postTrialFollowUps?: PostTrialFollowUpService,
+    private readonly leadFollowUps: LeadFollowUpService,
+    @Optional()
+    private readonly postTrialFollowUps?: PostTrialFollowUpService,
   ) {}
 
   @Get()
@@ -51,43 +55,62 @@ export class LeadAdminController {
     @Query('status') status?: string,
     @Query('queue') queue?: string,
   ) {
-    const where: Prisma.LeadWhereInput = {};
-    if (status !== undefined) {
-      if (!LEAD_STATUSES.includes(status as LeadStatus)) {
-        throw new BadRequestException('Status de lead inválido.');
-      }
-      where.status = status;
+    if (
+      status !== undefined &&
+      !LEAD_STATUSES.includes(status as LeadStatus)
+    ) {
+      throw new BadRequestException('Status de lead inválido.');
     }
-    if (queue !== undefined && !['HOT', 'WARM', 'COLD'].includes(queue)) {
+    if (queue !== undefined && !LEAD_QUEUES.includes(queue as LeadQueue)) {
       throw new BadRequestException('Fila de distribuição inválida.');
     }
 
     const leads = await this.prisma.lead.findMany({
-      where,
-      orderBy: [{ createdAt: 'desc' }],
+      where: status ? { status } : undefined,
+      orderBy: { createdAt: 'desc' },
       take: 100,
-      include: {
-        followUps: {
-          where: { status: 'PENDING' },
-          orderBy: { scheduledAt: 'asc' },
-          take: 1,
-        },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        goal: true,
+        experienceLevel: true,
+        weeklyAvailability: true,
+        preferredContactTime: true,
+        marketingConsentAt: true,
+        source: true,
+        campaign: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
       },
     });
 
-    const scored = leads.map((lead) => {
-      const score = calculateLeadScore(lead);
-      return { ...lead, score: score.score, queue: score.queue };
-    });
+    const queueOrder: Record<LeadQueue, number> = {
+      HUMAN_REVIEW: 0,
+      READY: 1,
+      NURTURE: 2,
+    };
 
-    return queue
-      ? scored.filter((lead) => lead.queue === (queue as LeadQueue))
-      : scored;
-  }
-
-  @Get('follow-ups')
-  listFollowUps() {
-    return this.followUps.listPending();
+    return leads
+      .map((lead) => {
+        const scoring = calculateLeadScore(lead);
+        return {
+          ...lead,
+          score: scoring.score,
+          queue: scoring.queue,
+          scoreReasons: scoring.reasons,
+        };
+      })
+      .filter((lead) => !queue || lead.queue === queue)
+      .sort((a, b) => {
+        const byQueue =
+          queueOrder[a.queue as LeadQueue] - queueOrder[b.queue as LeadQueue];
+        return byQueue !== 0
+          ? byQueue
+          : b.createdAt.getTime() - a.createdAt.getTime();
+      });
   }
 
   /**
@@ -99,9 +122,17 @@ export class LeadAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: PostTrialFollowUpBody,
   ) {
-    const trialStartedAt = body?.trialStartedAt
-      ? new Date(body.trialStartedAt)
-      : new Date(Number.NaN);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new BadRequestException('Corpo da requisição inválido.');
+    }
+    const allowedFields = new Set(['trialStartedAt', 'dryRun']);
+    if (Object.keys(body).some((field) => !allowedFields.has(field))) {
+      throw new BadRequestException('Campo não permitido.');
+    }
+    const trialStartedAt =
+      typeof body.trialStartedAt === 'string'
+        ? new Date(body.trialStartedAt)
+        : new Date(Number.NaN);
     if (Number.isNaN(trialStartedAt.getTime())) {
       throw new BadRequestException('trialStartedAt inválido.');
     }
@@ -120,21 +151,34 @@ export class LeadAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateLeadStatusBody,
   ) {
-    if (!body.status || !LEAD_STATUSES.includes(body.status as LeadStatus)) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new BadRequestException('Corpo da requisição inválido.');
+    }
+    const fields = Object.keys(body);
+    if (fields.length !== 1 || fields[0] !== 'status') {
+      throw new BadRequestException('Informe somente o status.');
+    }
+    if (
+      typeof body.status !== 'string' ||
+      !LEAD_STATUSES.includes(body.status as LeadStatus)
+    ) {
       throw new BadRequestException('Status de lead inválido.');
     }
-    const lead = await this.prisma.lead.update({
-      where: { id },
-      data: { status: body.status },
-    });
-    if (body.status === 'CONVERTED' || body.status === 'LOST') {
-      await this.followUps.cancelPending(id);
-    }
-    return lead;
-  }
+    const status = body.status as LeadStatus;
 
-  @Patch('follow-ups/:id/complete')
-  completeFollowUp(@Param('id', ParseUUIDPipe) id: string) {
-    return this.followUps.complete(id);
+    return this.prisma.$transaction(
+      async (tx) => {
+        const lead = await tx.lead.update({
+          where: { id },
+          data: { status },
+          select: { id: true, status: true, updatedAt: true },
+        });
+        if (status === 'CONVERTED' || status === 'LOST') {
+          await this.leadFollowUps.cancelPendingForLead(id, tx);
+        }
+        return lead;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   }
 }
