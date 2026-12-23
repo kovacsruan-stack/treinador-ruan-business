@@ -5,7 +5,7 @@ open('api/lead.js','w').write('''export default async function handler(req,res){
 # home metodo prova faq login
 p='public/index.html';t=open(p).read()
 sec='''<section class="wrap" id="metodo"><h2>Como funciona o método</h2><div class="cards"><article class="card"><h3>1. Objetivo</h3><p>Responda o onboarding em 1 minuto.</p></article><article class="card"><h3>2. Trial MFIT</h3><p>Teste 1 dia grátis no app, sem preço antes.</p></article><article class="card"><h3>3. Constância</h3><p>Treino, receitas e acompanhamento pelo WhatsApp.</p></article></div></section><section class="wrap" id="prova"><h2>Conheça o Ruan</h2><video controls preload="metadata" poster="/assets/01-hero-APROVADO.webp" style="width:100%;border-radius:16px"><source src="/assets/ruan-trajetoria-landing.mp4" type="video/mp4"></video><p>212 receitas, 17 bônus gratuitos e trial de 1 dia. Depoimentos só com autorização real do aluno.</p></section><section class="wrap" id="faq"><h2>Perguntas frequentes</h2><details><summary>Preciso de senha no site?</summary><p>Não. No site só nome, email e WhatsApp. A senha é criada depois no MFIT com o mesmo email.</p></details><details><summary>Quando vejo o preço?</summary><p>Depois do trial grátis de 1 dia, pelo WhatsApp.</p></details><details><summary>Posso treinar em casa?</summary><p>Sim, há opções para casa e academia.</p></details><p><a class="btn" data-ev="login_mfit" href="https://desafio.mfitpersonal.com.br/desafio/157r">Entrar / criar conta no MFIT</a></p></section>'''
-if 'id="metodo"' not in t: t=t.replace('</body>',sec+'</body>')
+if 'id="metodo"' not in t: t=t.replace('<script src="/assets/menu-final.js?v=11" defer></script></body>',sec+'</body>')
 open(p,'w').write(t)
 # resources filtro
 p='public/resources/index.html';t=open(p).read()

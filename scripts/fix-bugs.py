@@ -20,7 +20,7 @@ if 'canonical' not in t:t=t.replace('</head>','<link rel=canonical href='+PROD+'
 if '/cookies/' not in t:t=t.replace('</footer>',' <a href=/cookies/>Cookies</a></footer>',1)
 if 'menu-mobile' not in t:
  t=t.replace('<nav','<button id=menu-mobile data-ev=menu_mobile>Menu</button><nav id=nav-principal',1)
- t=t.replace('</body>','<script>document.getElementById("menu-mobile").onclick=function(){document.getElementById("nav-principal").classList.toggle("open")};document.querySelectorAll("video").forEach(function(v,i){v.addEventListener("play",function(){window.dataLayer=window.dataLayer||[];dataLayer.push({event:"video_play",video_index:i})})})</script></body>',1)
+ t=t.replace('<script src="/assets/menu-final.js?v=11" defer></script></body>','<script>document.getElementById("menu-mobile").onclick=function(){document.getElementById("nav-principal").classList.toggle("open")};document.querySelectorAll("video").forEach(function(v,i){v.addEventListener("play",function(){window.dataLayer=window.dataLayer||[];dataLayer.push({event:"video_play",video_index:i})})})</script></body>',1)
 m=re.search(r'id="plano".*?</ul>',t,re.S)
 if m and m.group(0).count('<li')<3:t=t[:m.end()-5]+'<li>3. Constância com acompanhamento semanal.</li>'+t[m.end()-5:]
 open(p,'w').write(t)
