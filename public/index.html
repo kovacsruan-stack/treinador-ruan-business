@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang=pt-BR>
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<link rel=stylesheet href=/assets/tema/main.css></head>
+	<link rel="stylesheet" href="/assets/tema/main.css"><style>:root{--bc-primary:#0038ff;--bc-secondary:#001a66;--bc-accent:#ffd400;--primary:#0038ff}</style></head>
 <body class=home>
 
 <header class="bc-header" id="top">
@@ -21,18 +20,12 @@
 					</a>
 
 		<nav class="bc-nav" aria-label="Menu Principal">
-							<ul class="bc-nav-list">
-					<li><a href=/recipes/>Receitas</a></li>
-					<li><a href="/#plan">Como Funciona</a></li>
-					
-					<li><a href="/#resources">Materiais Gratuitos</a></li>
-					<li><a href="/#faq">Dúvidas</a></li>
-				</ul>
+							<ul class="bc-nav-list"><li><a href="#como-funciona">Como Funciona</a></li><li><a href="/recipes/">Receitas</a></li><li><a href="/resources/">Materiais Gratuitos</a></li><li><a href="#duvidas">Dúvidas</a></li><li><a class="bc-btn bc-btn--primary" href="/goal/">Teste Grátis</a></li></ul>
 						</nav>
 
 		<div class="bc-header-actions">
 							<a href="#comecar" class="bc-btn bc-btn-primary bc-btn-sm">
-					Teste Grátis				</a>
+					Começar Grátis				</a>
 			
 			<button class="bc-mobile-toggle" id="bc-mobile-toggle" aria-label="Abrir menu" aria-expanded="false">
 				<span></span>
@@ -44,14 +37,14 @@
 
 	<div class="bc-mobile-drawer" id="bc-mobile-drawer" aria-hidden="true">
 					<ul class="bc-mobile-nav-list">
-				<li><a href=/recipes/>Receitas</a></li>
+				<li><a href="/#features">Recursos</a></li>
 				<li><a href="/#plan">Como Funciona</a></li>
-				
-				<li><a href="/#resources">Materiais Gratuitos</a></li>
+				<li><a href="/#testimonials">Resultados</a></li>
+				<li><a href="/#resources">Materiais Grátis</a></li>
 				<li><a href="/#faq">Dúvidas</a></li>
 			</ul>
 								<a href="#comecar" class="bc-btn bc-btn-primary bc-btn-full">
-				Teste Grátis			</a>
+				Começar Grátis			</a>
 			</div>
 </header>
 
@@ -63,16 +56,16 @@
 	<div class="bc-hero-wrap-top">
 		<section class="bc-hero-card">
 			<img
-				src="/assets/01-hero-APROVADO.webp"
+				src="/assets/tema-uploads/Retrato-fitness-com-espaco-negativo.png"
 				alt="Ruan Kovacs"
 				class="bc-hero-bg-photo"
 			>
 			<div class="bc-hero-overlay">
 				<div class="bc-container bc-hero-center">
 					<h1 class="bc-hero-title">
-						Ruan Kovacs					</h1>
+						Treino com direção do Coach Ruan Kovacs					</h1>
 					<p class="bc-hero-subtitle">
-						Seu plano de alimentação e fitness, tudo em um só lugar					</p>
+						Treino estruturado para o seu nível, entregue no app MFIT					</p>
 					<div class="bc-hero-cta">
 						<a href="#comecar" class="bc-btn bc-btn-primary bc-btn-lg">
 							Teste grátis						</a>
@@ -83,7 +76,31 @@
 	</div>
 
 	<!-- Trust / Social Proof Bar -->
-	
+	<section class="bc-trust-section">
+		<div class="bc-container bc-trust-bar">
+			<div class="bc-trust-card">
+				<div class="bc-trust-icon">★</div>
+				<div>
+					<h3>Treino pelo seu nível</h3>
+					<p>Iniciante, intermediário ou avançado</p>
+				</div>
+			</div>
+			<div class="bc-trust-card">
+				<div class="bc-trust-icon">🏆</div>
+				<div>
+					<h3>Direto no app MFIT</h3>
+					<p>Seu treino organizado no celular, onde estiver</p>
+				</div>
+			</div>
+			<div class="bc-trust-card">
+				<div class="bc-trust-icon">⚡</div>
+				<div>
+					<h3>Receitas e bônus grátis</h3>
+					<p>Mais de 200 receitas e bônus para começar hoje</p>
+				</div>
+			</div>
+		</div>
+	</section>
 
 	<!-- =====================================================
 	     2. FEATURE 1 - TREINOS (Foto à esquerda, Texto à direita)
@@ -92,7 +109,7 @@
 		<div class="bc-container bc-split-grid">
 			<div class="bc-split-media">
 				<img
-					src="/assets/03-alimentacao-APROVADO.webp"
+					src="/assets/tema-uploads/App-MFITPERSONAL-no-smartphone.png"
 					alt="Construa sua forma física no seu nível"
 					class="bc-feature-img"
 				>
@@ -139,7 +156,7 @@
 						<span class="bc-icon-circle bc-icon-zest">🥗</span>
 						<div>
 							<h4>Porções personalizadas</h4>
-							<p>Refeições criadas especificamente para seus objetivos, medidas e dieta.</p>
+							<p>Dicas de refeições orientadas especificamente para seus objetivos, medidas e dieta.</p>
 						</div>
 					</div>
 					<div class="bc-feature-item">
@@ -157,7 +174,7 @@
 
 			<div class="bc-split-media">
 				<img
-					src="/assets/07-treino-casa-APROVADO.webp"
+					src="/assets/tema-uploads/Treino-em-Casa-com-Halteres-e-App-Fitness.png"
 					alt="Comida deliciosa feita para você"
 					class="bc-feature-img"
 				>
@@ -179,30 +196,30 @@
 						loop
 						playsinline
 						controls
-						poster="/assets/01-hero-APROVADO.webp"
+						poster="/assets/tema-uploads/Treino-em-Casa-com-Halteres-e-App-Fitness.png"
 					>
-						<source src="/assets/ruan-trabalho-institucional-web.mp4" poster="/assets/ruan-trabalho-poster-r5.jpg" type="video/mp4">
+						<source src="/assets/ruan-trabalho-institucional-web.mp4" type="video/mp4">
 					</video>
 				</div>
 			</div>
 
 			<div class="bc-split-content">
 				<h2 class="bc-section-title">
-					Um plano simples em 3 passos para começar				</h2>
+					Um plano simples para começar				</h2>
 
 				<div class="bc-feature-list">
 					<div class="bc-feature-item">
 						<span class="bc-icon-circle bc-icon-blush">🔥</span>
 						<div>
 							<h4>Não sabe por onde começar?</h4>
-							<p>Entre no plano Easy Start de alimentação e treinos para dar o pontapé inicial gradualmente.</p>
+							<p>Conte seu objetivo e sua rotina; o treino é montado para o seu perfil.</p>
 						</div>
 					</div>
 					<div class="bc-feature-item">
 						<span class="bc-icon-circle bc-icon-blush">⚡</span>
 						<div>
 							<h4>Foque em pequenos passos</h4>
-							<p>Tenha um programa simples e alcançável para ajudar você a começar como iniciante.</p>
+							<p>Tenha um programa simples e alcançável para ajudar você a começar mesmo como iniciante.</p>
 						</div>
 					</div>
 				</div>
@@ -219,7 +236,7 @@
 	<section class="bc-section bc-section-soft" id="testimonials">
 		<div class="bc-container bc-center-header">
 			<h2 class="bc-section-title bc-title-cobalt">
-				Baixado por 2,7 milhões de pessoas			</h2>
+				Acompanhamento internacional			</h2>
 			<p class="bc-section-subtitle">
 				Histórias reais de transformação da nossa comunidade.			</p>
 		</div>
@@ -227,36 +244,35 @@
 		<div class="bc-container bc-cards-3">
 							<article class="bc-testi-card">
 					<div class="bc-testi-photo-wrap">
-						<img src="/assets/01-hero-APROVADO.webp" alt="Nathan" class="bc-testi-photo">
+						<img src="/assets/tema-uploads/relato-transformacao-08.jpg" alt="Angelica" class="bc-testi-photo">
 					</div>
 					<div class="bc-testi-body">
-						<p class="bc-testi-quote">“O app mudou completamente minha rotina. Ganhei energia, confiança e resultados consistentes.”</p>
-						<p class="bc-testi-name">Nathan</p>
+						<p class="bc-testi-quote">“Eu tbm tive mudanças e hj posto fotos de top... estou usando roupas que antes nem achava que ia vestir um dia.”</p>
+						<p class="bc-testi-name">Angelica</p>
 					</div>
 				</article>
 							<article class="bc-testi-card">
 					<div class="bc-testi-photo-wrap">
-						<img src="/assets/ruan-trabalho-poster-r5.jpg" alt="Carli" class="bc-testi-photo">
+						<img src="/assets/tema-uploads/relato-transformacao-07.jpg" alt="Ana Sofia" class="bc-testi-photo">
 					</div>
 					<div class="bc-testi-body">
-						<p class="bc-testi-quote">“As receitas e os treinos rápidos se encaixaram perfeitamente no meu dia a dia.”</p>
-						<p class="bc-testi-name">Carli</p>
+						<p class="bc-testi-quote">“Tudo pk um dia o Ruan me ajudou, ele cuidou de mim, quando eu quis desistir.”</p>
+						<p class="bc-testi-name">Ana Sofia</p>
 					</div>
 				</article>
 							<article class="bc-testi-card">
 					<div class="bc-testi-photo-wrap">
-						<img src="/assets/ruan-trabalho-poster-r5.jpg" alt="Rosie" class="bc-testi-photo">
+						<img src="/assets/tema-uploads/relato-transformacao-09.jpg" alt="Andreza" class="bc-testi-photo">
 					</div>
 					<div class="bc-testi-body">
-						<p class="bc-testi-quote">“É muito motivador quando você começa a fazer coisas que não conseguia antes.”</p>
-						<p class="bc-testi-name">Rosie</p>
+						<p class="bc-testi-quote">“Cheguei aos 100kg... nas fotos 4 eu já tinha eliminado um pouco mais de 23kg .”</p>
+						<p class="bc-testi-name">Andreza</p>
 					</div>
 				</article>
 					</div>
 	</section>
 
 	<!-- =====================================================
-	     6. BANNER NEWSLETTER ZEST LIME (SEM BLOG!)
 	====================================================== -->
 	
 
@@ -278,7 +294,7 @@
 						<h3>Guia Definitivo de 5 Dias para Iniciantes</h3>
 					</div>
 					<div class="bc-resource-img-wrap">
-						<img src="/assets/ruan-trabalho-poster-r5.jpg" alt="Guia Definitivo de 5 Dias para Iniciantes">
+						<img src="/assets/tema-uploads/Treino-em-Casa-com-Halteres-e-App-F2-itness-1.png" alt="Guia Definitivo de 5 Dias para Iniciantes">
 					</div>
 				</a>
 							<a href="#comecar" class="bc-resource-card">
@@ -287,7 +303,7 @@
 						<h3>15 Receitas Práticas para Preparar em Lote</h3>
 					</div>
 					<div class="bc-resource-img-wrap">
-						<img src="/assets/ruan-trabalho-poster-r5.jpg" alt="15 Receitas Práticas para Preparar em Lote">
+						<img src="/assets/tema-uploads/Treino-em-Casa-com-Halteres-e-App-Fitness.png" alt="15 Receitas Práticas para Preparar em Lote">
 					</div>
 				</a>
 							<a href="#comecar" class="bc-resource-card">
@@ -296,7 +312,7 @@
 						<h3>Desafio de 7 Dias Sem Açúcar</h3>
 					</div>
 					<div class="bc-resource-img-wrap">
-						<img src="/assets/ruan-trabalho-poster-r5.jpg" alt="Desafio de 7 Dias Sem Açúcar">
+						<img src="/assets/tema-uploads/Retrato-descontraido-na-academia-1.png" alt="Desafio de 7 Dias Sem Açúcar">
 					</div>
 				</a>
 					</div>
@@ -324,7 +340,7 @@
 							<span class="bc-faq-plus">+</span>
 						</button>
 						<div class="bc-faq-answer">
-							<p>Você terá acesso a um programa de treinos estruturado, receitas personalizadas para você e seus objetivos, acompanhamento de progresso, desafios exclusivos e suporte semanal.</p>
+							<p>Você terá acesso a um programa de treinos estruturado, receitas personalizadas para seus objetivos, acompanhamento de progresso, desafios exclusivos e suporte semanal de acordo com seu plano.</p>
 						</div>
 					</div>
 									<div class="bc-faq-item">
@@ -347,20 +363,20 @@
 					</div>
 									<div class="bc-faq-item">
 						<button class="bc-faq-question" aria-expanded="false">
-							<span>Posso escolher meu tipo de plano alimentar?</span>
+							<span>Preciso de academia?</span>
 							<span class="bc-faq-plus">+</span>
 						</button>
 						<div class="bc-faq-answer">
-							<p>Você pode escolher entre plano alimentar misto, pescetariano, vegetariano ou vegano, e alterar a qualquer momento na seção de perfil do app.</p>
+							<p>Não. Academia, casa ou híbrido, conforme seus equipamentos.</p>
 						</div>
 					</div>
 									<div class="bc-faq-item">
 						<button class="bc-faq-question" aria-expanded="false">
-							<span>Vou passar fome com o plano?</span>
+							<span>E a nutrição personalizada?</span>
 							<span class="bc-faq-plus">+</span>
 						</button>
 						<div class="bc-faq-answer">
-							<p>Suas porções são ajustadas às suas necessidades individuais para que você tenha energia para treinar e ter resultados. Não é uma dieta restritiva de baixas calorias.</p>
+							<p>Receitas práticas já estão disponíveis; nutrição personalizada em breve.</p>
 						</div>
 					</div>
 									<div class="bc-faq-item">
@@ -369,7 +385,7 @@
 							<span class="bc-faq-plus">+</span>
 						</button>
 						<div class="bc-faq-answer">
-							<p>Os treinos no app duram a partir de 10 minutos e vão até 40 minutos. Você escolhe a duração que melhor se adapta à sua rotina.</p>
+							<p>Os treinos variam de 20 a 60 minutos. Você escolhe a duração que melhor se adapta à sua rotina diária.</p>
 						</div>
 					</div>
 							</div>
@@ -391,10 +407,10 @@
 			<div class="bc-footer-brand">
 				<a href="/" class="bc-footer-logo">
 					Ruan Kovacs				</a>
-				<p class="bc-footer-tagline">Seu plano de treinos e alimentação, tudo em um só lugar.</p>
+				<p class="bc-footer-tagline">Treino com direção, acompanhamento próximo e constância.</p>
 
 				<div class="bc-social-links">
-											<a href="#" target="_blank" rel="noopener noreferrer" aria-label="Instagram">Instagram</a>
+											<a href="https://instagram.com/ruan.kovacs" target="_blank" rel="noopener noreferrer" aria-label="Instagram">Instagram</a>
 																
 																
 									</div>
@@ -434,5 +450,5 @@
 	</div>
 </footer>
 
-<script src=/assets/tema/main.js></script></body>
+<script src="/assets/tema/main.js"></script></body>
 </html>
