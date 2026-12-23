@@ -1,4 +1,4 @@
-name: Baixar imagem comida
+name: Correcoes finais site
 on:
   workflow_dispatch:
   push:
@@ -6,18 +6,19 @@ on:
 permissions:
   contents: write
 jobs:
-  baixar:
+  corrigir:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
-          curl -L -A 'Mozilla/5.0' -o public/assets/comida-deliciosa-celular-panquecas-mao.png 'https://chatgpt.com/backend-api/public_content/m_6b2bd00859f08191b89f6657099947ba?ts=20810&p=fs&cid=1&sig=9e4b1aae5f09bc5e2bc9dfd9daa4d9c1b9e4dc8ef5c5d07c3c51f8a4d27f4e13&v=0'
-          file public/assets/comida-deliciosa-celular-panquecas-mao.png
-          ls -lh public/assets/comida-deliciosa-celular-panquecas-mao.png
-          sed -i "s|https://chatgpt.com/backend-api/public_content/[^']*|/assets/comida-deliciosa-celular-panquecas-mao.png|" public/assets/menu-final.js
-          sed -i 's/menu-final.js?v=6/menu-final.js?v=7/' public/assets/site99.js
+          grep -rl 'site99.js' public --include='*.html' | xargs -r sed -i -E 's/site99\.js(\?v=[0-9]+)?/site99.js?v=9/g'
+          grep -rl 'menu-final.js' public --include='*.html' | xargs -r sed -i -E 's/menu-final\.js(\?v=[0-9]+)?/menu-final.js?v=9/g'
+          sed -i 's/menu-final.js?v=8/menu-final.js?v=9/g; s/menu-final.js?v=7/menu-final.js?v=9/g' public/assets/site99.js
+          cat >> public/assets/menu-final.js <<'JS'
+          (function(){function f(){var s=[].slice.call(document.querySelectorAll('section')).filter(function(x){return /construa um corpo/i.test(x.textContent||'')})[0];if(s&&!document.getElementById('como-funciona'))s.id='como-funciona';document.querySelectorAll('section').forEach(function(x){if(/comece sua jornada/i.test(x.textContent||'')){x.querySelectorAll('h1,h2,h3,p,li').forEach(function(e){e.style.color='#111'})}})}f();setTimeout(f,800)})();
+          JS
           git config user.name 'kovacsruan-stack'
           git config user.email 'actions@github.com'
-          git add public/assets/comida-deliciosa-celular-panquecas-mao.png public/assets/menu-final.js public/assets/site99.js
-          git commit -m 'Imagem comida deliciosa celular panquecas mao' || exit 0
+          git add -A public
+          git commit -m 'Cache v9 ancora Como Funciona jornada contraste' || exit 0
           git push
