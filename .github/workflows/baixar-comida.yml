@@ -1,4 +1,4 @@
-name: Comida v15
+name: Comida v16
 on:
   workflow_dispatch:
   push:
@@ -11,10 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sed -i 's|/assets/comida-deliciosa-celular-panquecas-mao.png|/assets/comida-deliciosa-celular-panquecas-mao.png?v=15|g' public/index.html public/assets/menu-final.js public/assets/site99.js
+          python3 - <<'PY'
+          import pathlib,re
+          raw='https://raw.githubusercontent.com/kovacsruan-stack/treinador-ruan-business/main/public/assets/comida-deliciosa-celular-panquecas-mao.png'
+          for name in ['public/index.html','public/assets/menu-final.js','public/assets/site99.js']:
+              p=pathlib.Path(name);t=p.read_text(errors='ignore')
+              t=re.sub(r'[^"\'\s]*comida-deliciosa-celular-panquecas-mao\.png(?:\?v=\d+)?',raw,t)
+              p.write_text(t)
+          PY
           git config user.name 'kovacsruan-stack'
           git config user.email 'actions@github.com'
           git add public/index.html public/assets/menu-final.js public/assets/site99.js
-          git commit -m 'Comida deliciosa v15 cache' || exit 0
+          git commit -m 'Comida deliciosa URL corrigida v16' || exit 0
           git pull --rebase origin main
           git push
