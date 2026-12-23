@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Query,
+  Optional,
   UseGuards,
 } from '@nestjs/common';
 import { InternalApiKeyGuard } from '../../../shared/presentation/guards/internal-api-key.guard';
@@ -42,7 +43,7 @@ export class LeadAdminController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly followUps: LeadFollowUpService,
-    private readonly postTrialFollowUps: PostTrialFollowUpService,
+@Optional()     private readonly postTrialFollowUps?: PostTrialFollowUpService,
   ) {}
 
   @Get()
@@ -107,7 +108,7 @@ export class LeadAdminController {
     if (body.dryRun !== undefined && typeof body.dryRun !== 'boolean') {
       throw new BadRequestException('dryRun deve ser booleano.');
     }
-    return this.postTrialFollowUps.previewOrSchedule({
+    return this.postTrialFollowUps!.previewOrSchedule({
       leadId: id,
       trialStartedAt,
       dryRun: body.dryRun ?? true,
