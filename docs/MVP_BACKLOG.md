@@ -115,7 +115,7 @@ Esta se��o prevalece sobre observa��es operacionais anteriores deste arq
 
 - [x] Migrations locais 20261123200000_whatsapp_outbox e 20261123210000_stripe_subscription_access_risk_block aplicadas; prisma migrate status indicou schema atualizado.
 - [x] Bloqueio persistente por reembolso integral/contesta��es e alerta Radar; sincroniza��es posteriores n�o restauram acesso bloqueado.
-- [x] Cat�logo legado e desafios MFIT validam HTTPS, dom�nio oficial desafio.mfitpersonal.com.br, sem credenciais embutidas ou porta customizada.
+- [x] Cat�logo legado e treinos de teste no MFIT validam HTTPS, dom�nio oficial desafio.mfitpersonal.com.br, sem credenciais embutidas ou porta customizada.
 - [x] Outbox distingue falhas permanentes (FAILED) de falhas transit�rias; protege reuso de idempotency key ap�s altera��o de telefone.
 - [x] Health readiness em GET /api/v1/health/ready executa verifica��o PostgreSQL.
 - [x] Gate local: ESLint, 64 testes unit�rios, 2 E2E, build, Prisma validate e diff check aprovados.
