@@ -983,3 +983,10 @@ h1, h2, h3, h4 {
 		padding: 2rem 1.5rem;
 	}
 }
+
+/* Hero altura reduzida: faixa inferior visível sem rolar muito */
+.bc-hero-card{min-height:min(76svh,760px)!important;height:min(76svh,760px)!important}
+@media(max-width:768px){.bc-hero-card{min-height:74svh!important;height:74svh!important}}
+
+
+
