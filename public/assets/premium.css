@@ -41,3 +41,4 @@ a[href="/goal/"],a[href="/goal"],.bc-hero a,.bc-hero-card a{background:#22c55e!i
 
 @media(min-width:769px){.bc-hero-card{background-size:92% auto!important;background-position:right 30%!important}.bc-hero-card::before{background:linear-gradient(90deg,#000 0%,rgba(0,0,0,.94) 30%,rgba(0,0,0,.55) 55%,rgba(0,0,0,.05) 82%)!important}}
 
+@media(min-width:769px){.bc-hero-card{background-position:right 52%!important}}
