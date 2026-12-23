@@ -1,4 +1,4 @@
-name: Limpeza global v11
+name: Baixar comida referer
 on:
   workflow_dispatch:
   push:
@@ -6,26 +6,17 @@ on:
 permissions:
   contents: write
 jobs:
-  corrigir:
+  baixar:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
-          python3 - <<'PY'
-          import pathlib,re
-          files=list(pathlib.Path('public').rglob('*.html'))+list(pathlib.Path('scripts').rglob('*.py'))
-          for p in files:
-              t=p.read_text(errors='ignore');o=t
-              t=re.sub(r'<a[^>]+href=["\'][^"\']*(?:wa\.me|whatsapp)[^"\']*["\'][^>]*>.*?</a>','',t,flags=re.I|re.S)
-              t=re.sub(r'site99\.js(\?v=\d+)?','site99.js?v=11',t)
-              t=re.sub(r'menu-final\.js(\?v=\d+)?','menu-final.js?v=11',t)
-              if 'menu-final.js' not in t and '</body>' in t:
-                  t=t.replace('</body>','<script src="/assets/menu-final.js?v=11" defer></script></body>',1)
-              if t!=o:p.write_text(t)
-          s=pathlib.Path('public/assets/site99.js');t=s.read_text();t=re.sub(r'menu-final\.js\?v=\d+','menu-final.js?v=11',t);s.write_text(t)
-          PY
+          curl -L -e 'https://chatgpt.com/s/m_6b2bd00859f08191b89f6657099947ba' -H 'Accept: image/png,image/*' -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36' -o /tmp/comida.png 'https://chatgpt.com/backend-api/public_content/m_6b2bd00859f08191b89f6657099947ba?ts=20810&p=fs&cid=1&sig=9e4b1aae5f09bc5e2bc9dfd9daa4d9c1b9e4dc8ef5c5d07c3c51f8a4d27f4e13&v=0'
+          file /tmp/comida.png; ls -lh /tmp/comida.png; head -c 200 /tmp/comida.png; echo
+          file /tmp/comida.png | grep -qiE 'PNG|JPEG' || exit 1
+          cp /tmp/comida.png public/assets/comida-deliciosa-celular-panquecas-mao.png
           git config user.name 'kovacsruan-stack'
           git config user.email 'actions@github.com'
-          git add -A public scripts
-          git commit -m 'Sem WhatsApp visivel gerador v11' || exit 0
+          git add public/assets/comida-deliciosa-celular-panquecas-mao.png
+          git commit -m 'Imagem comida valida' || exit 0
           git push
