@@ -1,18 +1,21 @@
-﻿import {
+import {
   BadRequestException,
   Body,
   Controller,
   Get,
+  Optional,
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { InternalApiKeyGuard } from '../../../shared/presentation/guards/internal-api-key.guard';
 import { Prisma } from '@prisma/client';
-import { LeadFollowUpService } from '../application/lead-follow-up.service';
+import { InternalApiKeyGuard } from '../../../shared/presentation/guards/internal-api-key.guard';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
+import { LeadFollowUpService } from '../application/lead-follow-up.service';
+import { PostTrialFollowUpService } from '../application/post-trial-follow-up.service';
 import { calculateLeadScore, LeadQueue } from '../domain/lead-scoring.policy';
 
 const LEAD_STATUSES = [
@@ -22,7 +25,13 @@ const LEAD_STATUSES = [
   'CONVERTED',
   'LOST',
 ] as const;
+
 type LeadStatus = (typeof LEAD_STATUSES)[number];
+
+interface PostTrialFollowUpBody {
+  trialStartedAt?: unknown;
+  dryRun?: unknown;
+}
 
 @Controller('internal/leads')
 @UseGuards(InternalApiKeyGuard)
@@ -30,6 +39,8 @@ export class LeadAdminController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly leadFollowUps: LeadFollowUpService,
+    @Optional()
+    private readonly postTrialFollowUps?: PostTrialFollowUpService,
   ) {}
 
   @Get()
@@ -37,9 +48,11 @@ export class LeadAdminController {
     if (status && !LEAD_STATUSES.includes(status as LeadStatus)) {
       throw new BadRequestException('Filtro de status inválido.');
     }
+
     const queues: LeadQueue[] = ['HUMAN_REVIEW', 'READY', 'NURTURE'];
     if (queue && !queues.includes(queue as LeadQueue))
-      throw new BadRequestException('Fila de distribui??o inv?lida.');
+      throw new BadRequestException('Fila de distribuição inválida.');
+
     const leads = await this.prisma.lead.findMany({
       where: status ? { status } : undefined,
       orderBy: { createdAt: 'desc' },
@@ -63,6 +76,7 @@ export class LeadAdminController {
         updatedAt: true,
       },
     });
+
     const scored = leads.map((lead) => ({
       ...lead,
       scoring: calculateLeadScore({
@@ -71,14 +85,49 @@ export class LeadAdminController {
         qualificationData: lead.qualificationData,
       }),
     }));
+
     const filtered = queue
       ? scored.filter((lead) => lead.scoring.queue === queue)
       : scored;
+
     return filtered.sort(
       (left, right) =>
         right.scoring.score - left.scoring.score ||
         right.createdAt.getTime() - left.createdAt.getTime(),
     );
+  }
+
+  /**
+   * Homologação pós-trial: dryRun=true (padrão) só prevê a próxima etapa.
+   * dryRun=false cria uma tarefa interna idempotente; não envia mensagem.
+   */
+  @Post(':id/post-trial-follow-up')
+  postTrialFollowUp(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: PostTrialFollowUpBody,
+  ) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new BadRequestException('Corpo da requisição inválido.');
+    }
+    const allowedFields = new Set(['trialStartedAt', 'dryRun']);
+    if (Object.keys(body).some((field) => !allowedFields.has(field))) {
+      throw new BadRequestException('Campo não permitido.');
+    }
+    const trialStartedAt =
+      typeof body.trialStartedAt === 'string'
+        ? new Date(body.trialStartedAt)
+        : new Date(Number.NaN);
+    if (Number.isNaN(trialStartedAt.getTime())) {
+      throw new BadRequestException('trialStartedAt inválido.');
+    }
+    if (body.dryRun !== undefined && typeof body.dryRun !== 'boolean') {
+      throw new BadRequestException('dryRun deve ser booleano.');
+    }
+    return this.postTrialFollowUps!.previewOrSchedule({
+      leadId: id,
+      trialStartedAt,
+      dryRun: body.dryRun ?? true,
+    });
   }
 
   @Patch(':id/status')
@@ -95,6 +144,7 @@ export class LeadAdminController {
     ) {
       throw new BadRequestException('Status de lead inválido.');
     }
+
     return await this.prisma.$transaction(
       async (tx) => {
         const current = await tx.lead.findUnique({
