@@ -1,4 +1,4 @@
-name: Renomear comida
+name: Comida raw v13
 on:
   workflow_dispatch:
   push:
@@ -6,15 +6,22 @@ on:
 permissions:
   contents: write
 jobs:
-  renomear:
+  corrigir:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
-          mv -f 'public/assets/browser-download-20261223T134033.368989629Z-19-Pilha_de_panquecas_com_mirtilos_e_mel.png' public/assets/comida-deliciosa-celular-panquecas-mao.png
-          file public/assets/comida-deliciosa-celular-panquecas-mao.png
+          python3 - <<'PY'
+          import pathlib
+          raw='https://raw.githubusercontent.com/kovacsruan-stack/treinador-ruan-business/main/public/assets/comida-deliciosa-celular-panquecas-mao.png'
+          for p in [pathlib.Path('public/index.html'),pathlib.Path('public/assets/menu-final.js'),pathlib.Path('public/assets/site99.js')]:
+              t=p.read_text(errors='ignore');o=t
+              t=t.replace('/assets/comida-deliciosa-celular-panquecas-mao.png',raw).replace('/assets/comida-deliciosa-celular-panquecas.png',raw)
+              t=t.replace('menu-final.js?v=12','menu-final.js?v=13').replace('menu-final.js?v=11','menu-final.js?v=13')
+              if t!=o:p.write_text(t)
+          PY
           git config user.name 'kovacsruan-stack'
           git config user.email 'actions@github.com'
-          git add -A public/assets
-          git commit -m 'Imagem Comida deliciosa nome final' || exit 0
+          git add public/index.html public/assets/menu-final.js public/assets/site99.js
+          git commit -m 'Comida deliciosa imagem valida v13' || exit 0
           git push
