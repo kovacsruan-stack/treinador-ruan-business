@@ -1,0 +1,23 @@
+name: Baixar imagem comida
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/baixar-comida.yml']
+permissions:
+  contents: write
+jobs:
+  baixar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -L -A 'Mozilla/5.0' -o public/assets/comida-deliciosa-celular-panquecas-mao.png 'https://chatgpt.com/backend-api/public_content/m_6b2bd00859f08191b89f6657099947ba?ts=20810&p=fs&cid=1&sig=9e4b1aae5f09bc5e2bc9dfd9daa4d9c1b9e4dc8ef5c5d07c3c51f8a4d27f4e13&v=0'
+          file public/assets/comida-deliciosa-celular-panquecas-mao.png
+          ls -lh public/assets/comida-deliciosa-celular-panquecas-mao.png
+          sed -i "s|https://chatgpt.com/backend-api/public_content/[^']*|/assets/comida-deliciosa-celular-panquecas-mao.png|" public/assets/menu-final.js
+          sed -i 's/menu-final.js?v=6/menu-final.js?v=7/' public/assets/site99.js
+          git config user.name 'kovacsruan-stack'
+          git config user.email 'actions@github.com'
+          git add public/assets/comida-deliciosa-celular-panquecas-mao.png public/assets/menu-final.js public/assets/site99.js
+          git commit -m 'Imagem comida deliciosa celular panquecas mao' || exit 0
+          git push
