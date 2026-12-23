@@ -322,9 +322,9 @@
     const planLabel = document.querySelector('.plan-original-price');
     const price = document.querySelector('.plan-price');
     const comparePrice = document.querySelector('.essential-compare-price');
-    if (comparePrice) comparePrice.textContent = market.price;
+    if (comparePrice) comparePrice.remove();
     const consultoria = document.querySelector('.consultoria-price');
-    if (consultoria)
+    if (consultoria) consultoria.remove(); if (false)
       consultoria.textContent =
         market.currency === 'BRL'
           ? 'R$ 197/mês'
@@ -341,9 +341,9 @@
 
     if (tag) tag.textContent = `ONLINE · ${name}`;
     if (planLabel) {
-      planLabel.textContent = pt ? `PAGAMENTO ÚNICO` : `ONE-TIME PAYMENT`;
+      planLabel.textContent = pt ? `TREINO DE TESTE` : `TRIAL WORKOUT`;
     }
-    if (price) price.textContent = market.price;
+    if (price) price.remove();
     if (note) {
       note.textContent = pt
         ? 'Pagamento único, sem mensalidade. Protocolo selecionado para seu objetivo, nível e rotina.'
@@ -367,8 +367,8 @@
     }
     if (faqAnswers[6]) {
       faqAnswers[6].textContent = pt
-        ? `O Protocolo Essencial é um pagamento único de ${market.price} por um protocolo selecionado por triagem. A Consultoria Acompanhada é mensal e inclui revisão semanal do Ruan, ajustes e análise de execução.`
-        : `The Essential Protocol is a one-time ${market.price} payment for a protocol selected through screening. Guided Coaching is monthly and includes Ruan's weekly review, adjustments and exercise-form analysis.`;
+        ? `O Protocolo Essencial começa pelo treino de teste no MFIT, antes de um protocolo selecionado por triagem. A Consultoria Acompanhada é mensal e inclui revisão semanal do Ruan, ajustes e análise de execução.`
+        : `The Essential Protocol starts with a trial workout on MFIT, before a protocol selected through screening. Guided Coaching is monthly and includes Ruan's weekly review, adjustments and exercise-form analysis.`;
     }
     if (faqAnswers[7]) {
       faqAnswers[7].textContent = pt

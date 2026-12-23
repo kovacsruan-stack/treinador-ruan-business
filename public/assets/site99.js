@@ -66,16 +66,16 @@
     var p = prices[cc] || prices.US;
     document
       .querySelectorAll('[data-price=essencial]')
-      .forEach((e) => (e.textContent = p[0]));
+      .forEach((e) => e.remove());
     document
       .querySelectorAll('[data-price=consultoria]')
-      .forEach((e) => (e.textContent = p[1]));
+      .forEach((e) => e.remove());
     document
       .querySelectorAll('a.wa')
       .forEach(
         (a) =>
           (a.href =
-            'https://wa.me/5538999682082?text=' + encodeURIComponent(p[3])),
+            '/comecar/'),
       );
     applyLang(lang() || p[2]);
   }
