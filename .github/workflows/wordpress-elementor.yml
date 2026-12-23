@@ -1,0 +1,34 @@
+name: WordPress Elementor (templates exportáveis)
+
+"on":
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "public/**"
+      - "wordpress-elementor/**"
+      - ".github/workflows/wordpress-elementor.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gerar-templates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Gerar templates Elementor a partir de public/
+        run: node wordpress-elementor/gerar-templates.mjs
+      - name: Validar JSON e páginas essenciais
+        run: |
+          node -e "const fs=require('fs');const dir='wordpress-elementor/gerados/templates';const arquivos=fs.readdirSync(dir).filter(f=>f.endsWith('.json'));if(arquivos.length<10)throw new Error('Poucos templates: '+arquivos.length);for(const f of arquivos){const t=JSON.parse(fs.readFileSync(dir+'/'+f,'utf8'));if(t.type!=='page'||!Array.isArray(t.content)||!t.content.length)throw new Error('Template inválido: '+f);}for(const f of ['inicio.json','plano-essencial.json']){if(!arquivos.includes(f))throw new Error('Faltando '+f);}const m=JSON.parse(fs.readFileSync('wordpress-elementor/gerados/manifesto.json','utf8'));console.log('Templates válidos:',arquivos.length,'| páginas no manifesto:',m.length);"
+      - name: Publicar pacote exportável
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordpress-elementor-templates
+          path: |
+            wordpress-elementor/gerados/
+            wordpress-elementor/README.md
+          if-no-files-found: error
