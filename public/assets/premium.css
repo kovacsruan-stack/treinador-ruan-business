@@ -23,3 +23,13 @@ a[href="/goal/"],a[href="/goal"]{background:#ffd400!important;background-color:#
 a[href="/goal/"],a[href="/goal"],.bc-hero a,.bc-hero-card a{background:#22c55e!important;color:#000!important;border-color:#22c55e!important}
 .bc-hero-card picture{display:block}.bc-hero-card picture img{object-fit:contain!important;width:100%;height:auto}
 @media(max-width:768px){.bc-hero-card picture{order:1;background:#000}.bc-hero-card picture img{object-fit:contain!important;height:auto!important;max-height:none!important}}
+/* Essencial: hero fundo inteiro PC + vertical mobile */
+.bc-hero{padding:0!important;background:#000!important}
+.bc-hero-card{position:relative!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;max-width:none!important;width:100%!important;min-height:calc(100svh - 72px)!important;margin:0!important;border-radius:0!important;overflow:hidden!important;background:#000 url('/assets/01-hero-APROVADO.webp') no-repeat 78% 32%/cover!important;color:#fff!important;padding:clamp(48px,8vw,110px) clamp(24px,7vw,120px)!important}
+.bc-hero-card::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.94),rgba(0,0,0,.82) 34%,rgba(0,0,0,.38) 62%,rgba(0,0,0,.08)),linear-gradient(0deg,rgba(0,0,0,.55),transparent 45%);z-index:0}
+.bc-hero-card>*{position:relative;z-index:1}
+.bc-hero-card picture{display:none!important}
+.bc-hero-card h1,.bc-hero-card p{color:#fff!important;max-width:620px!important;text-align:left!important}
+.bc-hero-card h1{font-size:clamp(2.6rem,5.2vw,4.8rem)!important;line-height:.98!important}
+.bc-hero-card a{background:#22c55e!important;color:#000!important;border-color:#22c55e!important}
+@media(max-width:768px){.bc-hero-card{justify-content:flex-end!important;min-height:calc(100svh - 64px)!important;background-position:50% 18%!important;padding:24px 22px 42px!important}.bc-hero-card::before{background:linear-gradient(0deg,rgba(0,0,0,.96),rgba(0,0,0,.82) 34%,rgba(0,0,0,.18) 62%,transparent 78%)}.bc-hero-card h1{font-size:clamp(2.1rem,10vw,3rem)!important}.bc-hero-card h1,.bc-hero-card p{max-width:100%!important}}
