@@ -1,40 +1,26 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": {
-    "api/geo.js": {
-      "maxDuration": 5
-    }
-  },
-  "outputDirectory": "public",
-  "redirects": [
-    {
-      "source": "/goal",
-      "destination": "/comecar",
-      "permanent": false
-    },
-    {
-      "source": "/goal/:path*",
-      "destination": "/comecar",
-      "permanent": false
-    },
-    {
-      "source": "/recipes",
-      "destination": "/receitas.html",
-      "permanent": false
-    },
-    {
-      "source": "/resources",
-      "destination": "/materiais.html",
-      "permanent": false
-    }
-  ],
+  "cleanUrls": true,
+  "trailingSlash": false,
   "headers": [
     {
-      "source": "/assets/optimized/(.*)",
+      "source": "/assets/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
         }
       ]
     }
