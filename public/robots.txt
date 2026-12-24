@@ -1,3 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /terms.html
+Disallow: /privacy.html
+Disallow: /404.html
+
 Sitemap: https://treinador-ruan-business.vercel.app/sitemap.xml

@@ -1,0 +1,1058 @@
+/* =========================================================
+   Ruan Kovacs — Unified Design System (99% Ruan Kovacs Layout)
+   Paleta Oficial: Preto (#000000) + Verde Kovian (#18e58c) + Branco (#ffffff)
+   ZERO azul · ZERO onda azul · ZERO rosa · ZERO preços
+========================================================= */
+
+:root {
+	--rk-black: #000000;
+	--rk-dark: #111214;
+	--rk-surface: #181a1d;
+	--rk-green: #18e58c;
+	--rk-green-hover: #10cc7a;
+	--rk-green-soft: #e6fdf3;
+	--rk-light: #f6f7f9;
+	--rk-white: #ffffff;
+	--rk-text: #111214;
+	--rk-muted: #525866;
+	--rk-border: #e5e7eb;
+	--rk-radius: 2rem;
+	--rk-radius-sm: 1.25rem;
+	--rk-curve: 3.5rem;
+	--rk-shadow: 0 14px 36px rgba(0, 0, 0, 0.08);
+	--rk-font-heading: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+	--rk-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+	margin: 0;
+	font-family: var(--rk-font-body);
+	color: var(--rk-text);
+	background: var(--rk-white);
+	line-height: 1.6;
+	-webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; height: auto; display: block; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, h4 {
+	font-family: var(--rk-font-heading);
+	color: var(--rk-black);
+	margin: 0 0 0.75rem;
+	line-height: 1.1;
+	letter-spacing: -0.025em;
+}
+
+.rk-container {
+	width: 100%;
+	max-width: 1240px;
+	margin: 0 auto;
+	padding: 0 1.5rem;
+}
+
+/* =========================================================
+   Buttons — Verde da logo (#18e58c) com texto Preto (#000000)
+========================================================= */
+.rk-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	font-family: var(--rk-font-heading);
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	border-radius: 999px;
+	padding: 0.92rem 1.95rem;
+	font-size: 0.92rem;
+	border: none;
+	cursor: pointer;
+	transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+	min-height: 44px;
+}
+.rk-btn:hover { transform: translateY(-2px); }
+.rk-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+.rk-btn-sm { padding: 0.65rem 1.35rem; font-size: 0.84rem; }
+.rk-btn-lg { padding: 1.05rem 2.35rem; font-size: 1rem; }
+.rk-btn-full { width: 100%; }
+
+.rk-btn-green {
+	background: var(--rk-green);
+	color: var(--rk-black);
+	box-shadow: 0 8px 22px rgba(24, 229, 140, 0.25);
+}
+.rk-btn-green:hover { background: var(--rk-green-hover); }
+
+.rk-btn-dark {
+	background: var(--rk-black);
+	color: var(--rk-white);
+}
+.rk-btn-dark:hover { background: #22252a; }
+
+.rk-btn-outline {
+	background: transparent;
+	color: var(--rk-black);
+	border: 2px solid var(--rk-black);
+}
+.rk-btn-outline:hover {
+	background: var(--rk-black);
+	color: var(--rk-white);
+}
+
+/* =========================================================
+   Sticky Black Header (1 botão principal verde no desktop & mobile)
+========================================================= */
+.rk-header {
+	position: sticky;
+	top: 0;
+	z-index: 200;
+	background: var(--rk-black);
+	color: var(--rk-white);
+	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.rk-header-inner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: 82px;
+	gap: 1.25rem;
+}
+.rk-brand {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.7rem;
+	color: var(--rk-white);
+}
+.rk-brand img {
+	width: 42px;
+	height: 42px;
+	border-radius: 10px;
+	object-fit: cover;
+}
+.rk-brand span {
+	font-family: var(--rk-font-heading);
+	font-weight: 900;
+	font-size: 1.22rem;
+	color: var(--rk-white);
+	letter-spacing: -0.02em;
+	white-space: nowrap;
+}
+.rk-nav {
+	display: flex;
+	align-items: center;
+	list-style: none;
+	gap: 1.55rem;
+	margin: 0;
+	padding: 0;
+}
+.rk-nav a {
+	font-family: var(--rk-font-heading);
+	font-weight: 700;
+	font-size: 0.86rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: rgba(255, 255, 255, 0.92);
+	transition: color 0.15s ease;
+}
+.rk-nav a:hover, .rk-nav a.is-current { color: var(--rk-green); }
+
+.rk-header-right {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+.rk-mobile-toggle {
+	display: none;
+	flex-direction: column;
+	justify-content: center;
+	gap: 5px;
+	width: 44px;
+	height: 44px;
+	background: rgba(255, 255, 255, 0.12);
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	border-radius: 12px;
+	cursor: pointer;
+	padding: 0 10px;
+}
+.rk-mobile-toggle span {
+	display: block;
+	height: 2.5px;
+	background: var(--rk-white);
+	border-radius: 2px;
+}
+.rk-mobile-drawer {
+	display: none;
+	flex-direction: column;
+	gap: 0.9rem;
+	padding: 1.25rem 1.5rem 1.75rem;
+	background: var(--rk-black);
+	border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.rk-mobile-drawer.is-open { display: flex; }
+.rk-mobile-drawer a {
+	font-family: var(--rk-font-heading);
+	font-weight: 700;
+	font-size: 1.05rem;
+	color: var(--rk-white);
+	padding: 0.35rem 0;
+}
+.rk-mobile-drawer a:hover { color: var(--rk-green); }
+
+/* =========================================================
+   Curved Hero Wrapper (Black top -> White/Light curved card)
+========================================================= */
+.rk-hero-shell { background: var(--rk-black); }
+.rk-hero-curved {
+	background: linear-gradient(180deg, var(--rk-light) 0%, var(--rk-white) 100%);
+	border-top-left-radius: var(--rk-curve);
+	border-top-right-radius: var(--rk-curve);
+	padding: 3.75rem 0 3rem;
+}
+.rk-eyebrow {
+	display: inline-block;
+	background: var(--rk-green-soft);
+	color: var(--rk-black);
+	border: 1px solid rgba(24, 229, 140, 0.45);
+	font-family: var(--rk-font-heading);
+	font-weight: 800;
+	font-size: 0.82rem;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	padding: 0.38rem 0.95rem;
+	border-radius: 999px;
+	margin-bottom: 1rem;
+}
+
+/* =========================================================
+   Sections & Headings
+========================================================= */
+.rk-section { padding: 4.5rem 0; }
+.rk-section-white { background: var(--rk-white); }
+.rk-section-light {
+	background: var(--rk-light);
+	border-top-left-radius: var(--rk-curve);
+	border-top-right-radius: var(--rk-curve);
+}
+.rk-section-head {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 1.5rem;
+	margin-bottom: 2.25rem;
+	flex-wrap: wrap;
+}
+.rk-section-title {
+	font-size: clamp(1.85rem, 3.3vw, 2.75rem);
+	font-weight: 900;
+	color: var(--rk-black);
+	margin: 0;
+}
+.rk-section-sub {
+	color: var(--rk-muted);
+	font-size: 1.06rem;
+	margin: 0.5rem 0 0;
+	max-width: 640px;
+}
+
+/* =========================================================
+   Carousels & Navigation Arrows (< >)
+========================================================= */
+.rk-carousel-controls {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+}
+.rk-arrow-btn {
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	border: 2px solid var(--rk-black);
+	background: var(--rk-white);
+	color: var(--rk-black);
+	font-size: 1.2rem;
+	font-weight: 900;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease;
+}
+.rk-arrow-btn:hover {
+	background: var(--rk-black);
+	color: var(--rk-green);
+}
+.rk-carousel-track {
+	display: flex;
+	gap: 1.5rem;
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scroll-behavior: smooth;
+	padding-bottom: 0.75rem;
+	scrollbar-width: none;
+}
+.rk-carousel-track::-webkit-scrollbar { display: none; }
+.rk-carousel-track > * {
+	flex: 0 0 320px;
+	scroll-snap-align: start;
+}
+
+/* =========================================================
+   Split Grids, Cards & Grids
+========================================================= */
+.rk-split {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	align-items: center;
+	gap: 3.5rem;
+}
+.rk-split-rev .rk-split-media { order: 2; }
+.rk-grid-3 {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 1.75rem;
+}
+.rk-grid-4 {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 1.35rem;
+}
+
+/* =========================================================
+   Cards: Recipes, Blog, Resources, Feedbacks
+========================================================= */
+.rk-card {
+	background: var(--rk-white);
+	border: 1px solid var(--rk-border);
+	border-radius: var(--rk-radius);
+	overflow: hidden;
+	box-shadow: var(--rk-shadow);
+	display: flex;
+	flex-direction: column;
+	transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.rk-card:hover {
+	transform: translateY(-4px);
+	box-shadow: 0 20px 44px rgba(0, 0, 0, 0.12);
+}
+.rk-card-media {
+	aspect-ratio: 4 / 3;
+	overflow: hidden;
+	background: var(--rk-light);
+	position: relative;
+}
+.rk-card-media img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.rk-card-body {
+	padding: 1.35rem 1.45rem 1.55rem;
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+}
+.rk-pill {
+	display: inline-block;
+	align-self: flex-start;
+	background: var(--rk-green-soft);
+	color: var(--rk-black);
+	border: 1px solid rgba(24, 229, 140, 0.45);
+	border-radius: 999px;
+	padding: 0.2rem 0.72rem;
+	font-family: var(--rk-font-heading);
+	font-weight: 800;
+	font-size: 0.74rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	margin-bottom: 0.65rem;
+}
+.rk-card-body h3 {
+	font-size: 1.18rem;
+	margin-bottom: 0.5rem;
+	color: var(--rk-black);
+}
+.rk-card-body p {
+	margin: 0 0 1rem;
+	color: var(--rk-muted);
+	font-size: 0.94rem;
+	flex: 1;
+}
+.rk-meta-row {
+	display: flex;
+	gap: 0.85rem;
+	flex-wrap: wrap;
+	font-size: 0.84rem;
+	font-weight: 700;
+	color: var(--rk-black);
+}
+
+/* Feedback / Transformation Card (Click -> Lightbox Fullscreen) */
+.rk-feedback-card {
+	position: relative;
+	background: var(--rk-black);
+	color: var(--rk-white);
+	border-radius: var(--rk-radius);
+	overflow: hidden;
+	box-shadow: var(--rk-shadow);
+	display: flex;
+	flex-direction: column;
+	cursor: zoom-in;
+}
+.rk-lang-toggle {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	z-index: 10;
+	display: inline-flex;
+	align-items: center;
+	background: rgba(0, 0, 0, 0.85);
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	border-radius: 999px;
+	padding: 3px;
+	gap: 2px;
+	backdrop-filter: blur(6px);
+}
+.rk-lang-btn {
+	border: none;
+	background: transparent;
+	color: rgba(255, 255, 255, 0.8);
+	font-family: var(--rk-font-heading);
+	font-weight: 800;
+	font-size: 0.74rem;
+	padding: 0.28rem 0.62rem;
+	border-radius: 999px;
+	cursor: pointer;
+	min-height: 28px;
+}
+.rk-lang-btn.is-active {
+	background: var(--rk-green);
+	color: var(--rk-black);
+}
+.rk-feedback-photo {
+	aspect-ratio: 4 / 4.2;
+	overflow: hidden;
+	background: #1a1c20;
+}
+.rk-feedback-photo img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 0.25s ease;
+}
+.rk-feedback-card:hover .rk-feedback-photo img { transform: scale(1.03); }
+.rk-feedback-body {
+	padding: 1.35rem 1.45rem 1.5rem;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	flex: 1;
+}
+.rk-feedback-quote {
+	color: rgba(255, 255, 255, 0.92);
+	font-size: 0.96rem;
+	margin: 0 0 0.85rem;
+}
+.rk-feedback-name {
+	color: var(--rk-green);
+	font-family: var(--rk-font-heading);
+	font-weight: 800;
+	margin: 0;
+}
+
+/* Lightbox Fullscreen */
+.rk-lightbox {
+	position: fixed;
+	inset: 0;
+	z-index: 9999;
+	background: rgba(0, 0, 0, 0.92);
+	display: none;
+	align-items: center;
+	justify-content: center;
+	padding: 1.5rem;
+}
+.rk-lightbox.is-open { display: flex; }
+.rk-lightbox img {
+	max-width: 86vw;
+	max-height: 84vh;
+	border-radius: 16px;
+	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+.rk-lightbox-close {
+	position: absolute;
+	top: 20px;
+	right: 24px;
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	border: none;
+	background: var(--rk-green);
+	color: var(--rk-black);
+	font-size: 1.6rem;
+	font-weight: 900;
+	cursor: pointer;
+}
+.rk-lb-nav {
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	border: 2px solid rgba(255, 255, 255, 0.35);
+	background: rgba(0, 0, 0, 0.7);
+	color: #ffffff;
+	font-size: 1.35rem;
+	font-weight: 900;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+.rk-lb-nav:hover { background: var(--rk-green); color: #000; border-color: var(--rk-green); }
+.rk-lb-prev { left: 20px; }
+.rk-lb-next { right: 20px; }
+.rk-lb-lang {
+	position: absolute;
+	top: 24px;
+	left: 50%;
+	transform: translateX(-50%);
+	display: inline-flex;
+	background: rgba(0, 0, 0, 0.85);
+	border: 1px solid rgba(255, 255, 255, 0.28);
+	border-radius: 999px;
+	padding: 3px;
+	gap: 3px;
+}
+.rk-hdr-lang {
+	display: inline-flex;
+	background: rgba(255, 255, 255, 0.1);
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	border-radius: 999px;
+	padding: 2px;
+	gap: 2px;
+}
+.rk-hdr-lang button {
+	border: none;
+	background: transparent;
+	color: rgba(255, 255, 255, 0.8);
+	font-family: var(--rk-font-heading);
+	font-weight: 800;
+	font-size: 0.72rem;
+	padding: 0.25rem 0.55rem;
+	border-radius: 999px;
+	cursor: pointer;
+	min-height: 28px;
+}
+.rk-hdr-lang button.is-active {
+	background: var(--rk-green);
+	color: #000000;
+}
+
+/* Video Floating Controls */
+.rk-video-box {
+	position: relative;
+	border-radius: var(--rk-radius);
+	overflow: hidden;
+	background: #000000;
+	box-shadow: var(--rk-shadow);
+}
+.rk-video-box video {
+	width: 100%;
+	display: block;
+	aspect-ratio: 16 / 10;
+	object-fit: cover;
+}
+.rk-vid-btn {
+	position: absolute;
+	top: 16px;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	border: none;
+	background: var(--rk-black);
+	color: var(--rk-green);
+	font-weight: 900;
+	font-size: 1rem;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.rk-vid-play { left: 16px; }
+.rk-vid-mute { right: 16px; }
+
+/* =========================================================
+   Recipes Filter Bar & Featured Recipe Hero
+========================================================= */
+.rk-filter-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	margin-bottom: 2rem;
+	align-items: center;
+}
+.rk-search-input {
+	flex: 1 1 260px;
+	padding: 0.85rem 1.25rem;
+	border-radius: 999px;
+	border: 2px solid var(--rk-border);
+	font-size: 0.98rem;
+	font-family: var(--rk-font-body);
+	outline: none;
+}
+.rk-search-input:focus { border-color: var(--rk-black); }
+.rk-tab-btn {
+	background: var(--rk-light);
+	border: 1px solid var(--rk-border);
+	color: var(--rk-black);
+	border-radius: 999px;
+	padding: 0.6rem 1.2rem;
+	font-family: var(--rk-font-heading);
+	font-weight: 700;
+	font-size: 0.88rem;
+	cursor: pointer;
+	min-height: 42px;
+}
+.rk-tab-btn.is-active, .rk-tab-btn:hover {
+	background: var(--rk-black);
+	color: var(--rk-green);
+	border-color: var(--rk-black);
+}
+
+.rk-featured-banner {
+	display: grid;
+	grid-template-columns: 1.05fr 0.95fr;
+	background: var(--rk-black);
+	color: var(--rk-white);
+	border-radius: var(--rk-radius);
+	overflow: hidden;
+	box-shadow: var(--rk-shadow);
+}
+.rk-featured-banner img {
+	width: 100%;
+	height: 100%;
+	min-height: 320px;
+	object-fit: cover;
+}
+.rk-featured-content {
+	padding: 2.75rem 3rem;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+.rk-featured-content h2 {
+	color: var(--rk-white);
+	font-size: clamp(1.75rem, 3vw, 2.5rem);
+}
+.rk-featured-content p {
+	color: rgba(255, 255, 255, 0.85);
+	margin: 0 0 1.5rem;
+}
+
+/* Resources Page */
+.rk-signature {
+	font-family: 'Brush Script MT', 'Segoe Script', cursive;
+	font-size: 2.5rem;
+	color: var(--rk-black);
+	margin-top: 0.5rem;
+}
+.rk-res-row {
+	padding: 2.5rem 0;
+	border-bottom: 1px solid var(--rk-border);
+}
+.rk-res-row:last-child { border-bottom: none; }
+.rk-res-row img {
+	border-radius: var(--rk-radius);
+	box-shadow: var(--rk-shadow);
+	background: var(--rk-light);
+	width: 100%;
+}
+
+/* Single Recipe & Single Material & Single Article */
+.rk-single-wrap { max-width: 980px; margin: 0 auto; }
+.rk-crumb {
+	font-size: 0.9rem;
+	font-weight: 700;
+	color: var(--rk-muted);
+	margin-bottom: 1.5rem;
+}
+.rk-crumb a { color: var(--rk-black); text-decoration: underline; }
+.rk-recipe-cols {
+	display: grid;
+	grid-template-columns: 0.9fr 1.1fr;
+	gap: 2rem;
+	margin-top: 2.5rem;
+}
+.rk-box {
+	background: var(--rk-light);
+	border: 1px solid var(--rk-border);
+	border-radius: var(--rk-radius);
+	padding: 2rem;
+}
+.rk-box ul, .rk-box ol {
+	margin: 0;
+	padding-left: 1.25rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+}
+.rk-article-body p {
+	font-size: 1.08rem;
+	line-height: 1.78;
+	color: #22252a;
+	margin: 0 0 1.25rem;
+}
+
+/* Capture Box (on individual Resource pages like /sugarfree/) */
+.rk-capture-box {
+	background: var(--rk-black);
+	color: var(--rk-white);
+	border-radius: var(--rk-radius);
+	padding: 2.75rem;
+	margin-top: 3rem;
+}
+.rk-capture-box h2 { color: var(--rk-white); }
+.rk-capture-box p { color: rgba(255, 255, 255, 0.85); }
+.rk-capture-form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+	margin-top: 1.25rem;
+	max-width: 540px;
+}
+.rk-capture-form input[type="text"],
+.rk-capture-form input[type="email"] {
+	padding: 0.95rem 1.2rem;
+	border-radius: 12px;
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	background: var(--rk-surface);
+	color: var(--rk-white);
+	font-size: 1rem;
+}
+.rk-check {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.6rem;
+	font-size: 0.88rem;
+	color: rgba(255, 255, 255, 0.85);
+	cursor: pointer;
+}
+
+/* =========================================================
+   Comece Sua Jornada (Light background BEFORE FAQ on Home)
+========================================================= */
+.rk-journey-section {
+	background: var(--rk-light);
+	border-radius: var(--rk-curve);
+	margin: 1rem 1.25rem;
+	padding: 4.5rem 0;
+}
+.rk-journey-screens {
+	display: flex;
+	justify-content: center;
+	gap: 1.25rem;
+	flex-wrap: wrap;
+}
+.rk-journey-screens img {
+	width: min(265px, 44vw);
+	border-radius: 0;
+	box-shadow: none;
+	filter: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.2));
+}
+
+/* =========================================================
+   9-Step Interactive Onboarding (/comecar/)
+========================================================= */
+.rk-onb-page {
+	background: var(--rk-black);
+	color: var(--rk-white);
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+}
+.rk-onb-shell {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 2.5rem 1.25rem 4rem;
+}
+.rk-onb-card {
+	width: 100%;
+	max-width: 720px;
+	background: var(--rk-dark);
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: var(--rk-radius);
+	padding: 2.5rem;
+	position: relative;
+}
+.rk-onb-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 1.75rem;
+}
+.rk-onb-back {
+	background: rgba(255, 255, 255, 0.08);
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	color: var(--rk-white);
+	border-radius: 999px;
+	padding: 0.45rem 1rem;
+	font-weight: 700;
+	cursor: pointer;
+	min-height: 40px;
+}
+.rk-onb-step { display: none; }
+.rk-onb-step.is-active { display: block; }
+.rk-onb-h1 {
+	color: var(--rk-white);
+	font-size: clamp(1.75rem, 3.6vw, 2.55rem);
+	font-weight: 900;
+	margin-bottom: 0.85rem;
+}
+.rk-onb-h1 em {
+	font-style: normal;
+	color: var(--rk-green);
+}
+.rk-onb-sub {
+	color: rgba(255, 255, 255, 0.8);
+	font-size: 1.06rem;
+	margin: 0 0 1.75rem;
+}
+.rk-onb-options {
+	display: flex;
+	flex-direction: column;
+	gap: 0.8rem;
+	margin-bottom: 1.75rem;
+}
+.rk-onb-opt {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	width: 100%;
+	text-align: left;
+	background: var(--rk-surface);
+	border: 2px solid rgba(255, 255, 255, 0.16);
+	border-radius: 16px;
+	padding: 1.05rem 1.25rem;
+	color: var(--rk-white);
+	font-family: var(--rk-font-heading);
+	font-weight: 700;
+	font-size: 1.02rem;
+	cursor: pointer;
+	transition: border-color 0.15s ease, background 0.15s ease;
+}
+.rk-onb-opt:hover { border-color: rgba(24, 229, 140, 0.6); }
+.rk-onb-opt.is-selected {
+	border-color: var(--rk-green);
+	background: rgba(24, 229, 140, 0.1);
+}
+.rk-onb-radio {
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	border: 2px solid rgba(255, 255, 255, 0.45);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	font-size: 0.85rem;
+	font-weight: 900;
+}
+.rk-onb-opt.is-selected .rk-onb-radio {
+	background: var(--rk-green);
+	border-color: var(--rk-green);
+	color: var(--rk-black);
+}
+.rk-onb-mockup-card {
+	background: var(--rk-white);
+	border-radius: 22px;
+	padding: 1.25rem;
+	margin-bottom: 1.75rem;
+	display: flex;
+	gap: 1rem;
+	justify-content: center;
+	flex-wrap: wrap;
+}
+.rk-onb-mockup-card img {
+	max-height: 320px;
+	width: auto;
+	border-radius: 16px;
+	object-fit: contain;
+}
+.rk-onb-badges {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 0.75rem;
+	margin: 1.5rem 0 1.75rem;
+	padding: 1rem 0;
+	border-top: 1px solid rgba(255, 255, 255, 0.12);
+	border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+	text-align: center;
+}
+.rk-onb-badges strong {
+	display: block;
+	color: var(--rk-green);
+	font-family: var(--rk-font-heading);
+	font-size: 1.05rem;
+}
+.rk-onb-badges span {
+	font-size: 0.8rem;
+	color: rgba(255, 255, 255, 0.78);
+}
+
+/* =========================================================
+   Black Footer (ZERO onda azul · 1 logo · Instagram SVG · menus iguais ao topo)
+========================================================= */
+.rk-footer {
+	background: var(--rk-black);
+	color: rgba(255, 255, 255, 0.82);
+	padding: 4rem 0 2.25rem;
+	margin-top: 2rem;
+	border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.rk-footer-top {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 2.5rem;
+	flex-wrap: wrap;
+	padding-bottom: 2.5rem;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.rk-footer-brand p {
+	margin: 0.85rem 0 1.25rem;
+	max-width: 300px;
+	color: rgba(255, 255, 255, 0.7);
+	font-size: 0.94rem;
+}
+.rk-insta-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.55rem;
+	padding: 0.55rem 1.05rem;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.1);
+	color: var(--rk-white);
+	font-weight: 700;
+	font-size: 0.9rem;
+}
+.rk-insta-link:hover {
+	background: var(--rk-green);
+	color: var(--rk-black);
+}
+.rk-footer-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.25rem 2rem;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.rk-footer-nav a {
+	font-family: var(--rk-font-heading);
+	font-weight: 700;
+	font-size: 0.92rem;
+	color: rgba(255, 255, 255, 0.85);
+}
+.rk-footer-nav a:hover { color: var(--rk-green); }
+
+.rk-footer-bottom {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 1rem;
+	padding-top: 1.75rem;
+	font-size: 0.84rem;
+	color: rgba(255, 255, 255, 0.6);
+}
+.rk-legal-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.25rem;
+	align-items: center;
+}
+.rk-legal-links a:hover, .rk-legal-links button:hover { color: var(--rk-green); }
+.rk-cookie-btn {
+	background: none;
+	border: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	padding: 0;
+	text-decoration: underline;
+}
+
+/* =========================================================
+   Responsive
+========================================================= */
+@media (max-width: 960px) {
+	.rk-nav { display: none; }
+	.rk-mobile-toggle { display: flex; }
+	.rk-split, .rk-featured-banner, .rk-recipe-cols { grid-template-columns: 1fr; }
+	.rk-split-rev .rk-split-media { order: 0; }
+	.rk-grid-3 { grid-template-columns: 1fr; }
+	.rk-grid-4 { grid-template-columns: repeat(2, 1fr); }
+	.rk-journey-section { margin: 0; border-radius: 2rem; }
+}
+@media (max-width: 600px) {
+	.rk-container { padding: 0 0.85rem; }
+	.rk-header-inner { height: 64px; gap: 0.45rem; }
+	.rk-brand { gap: 0.4rem; }
+	.rk-brand img { width: 32px; height: 32px; border-radius: 8px; }
+	.rk-brand span { font-size: 0.88rem; }
+	.rk-header-right { gap: 0.35rem; }
+	.rk-hdr-lang button { font-size: 0.66rem; padding: 0.18rem 0.42rem; min-height: 24px; }
+	.rk-header-right .rk-btn { padding: 0.45rem 0.72rem; font-size: 0.68rem; min-height: 36px; white-space: nowrap; }
+	.rk-mobile-toggle { width: 36px; height: 36px; padding: 0 8px; }
+	.rk-grid-4 { grid-template-columns: 1fr; }
+	.rk-onb-card { padding: 1.5rem; }
+	.rk-onb-badges { grid-template-columns: 1fr; }
+}
+
+/* Mobile onboarding compacto + vídeo tela cheia 2026-12-24 */
+.rk-video-box video{cursor:pointer}
+@media (max-width:600px){
+ .rk-onb-shell{padding:.75rem .65rem 1.25rem;align-items:flex-start}
+ .rk-onb-card{padding:1.1rem;border-radius:22px}
+ .rk-onb-top{margin-bottom:1rem}
+ .rk-onb-h1{font-size:1.65rem;line-height:1.12;margin-bottom:.6rem}
+ .rk-onb-sub{font-size:.98rem;line-height:1.45;margin-bottom:1rem}
+ .rk-onb-badges{grid-template-columns:repeat(3,1fr);gap:.45rem;margin:.85rem 0 1rem;padding:.75rem 0}
+ .rk-onb-badges strong{font-size:.82rem;line-height:1.2}
+ .rk-onb-badges span{font-size:.68rem;line-height:1.25;display:block;margin-top:.2rem}
+ .rk-onb-mockup-card{padding:.7rem;margin-bottom:1rem;flex-wrap:nowrap;overflow:hidden}
+ .rk-onb-mockup-card img{max-height:260px;max-width:48%}
+ .rk-onb-step[data-step="3"] .rk-onb-mockup-card img,.rk-onb-step[data-step="4"] .rk-onb-mockup-card img{max-width:100%;max-height:300px}
+ .rk-onb-options{gap:.6rem;margin-bottom:1rem}
+ .rk-onb-opt{padding:.9rem 1rem;font-size:.96rem}
+ .rk-onb-page .rk-footer{padding:2rem 0 1.5rem;margin-top:0}
+}
+
+/* Mobile home compacta 2026-12-24 */
+@media (max-width:640px){
+ .rk-home-hero-bg{height:285px!important}
+ .rk-home-hero-overlay{padding:1.35rem 0 1.6rem!important}
+ .rk-home-hero-title{font-size:1.9rem!important}
+ .rk-home-hero-sub{margin-bottom:1rem!important}
+ .rk-home-hero-inner .rk-btn,.rk-section .rk-btn-green{width:100%;justify-content:center}
+ .rk-section{padding:2.6rem 0}
+ .rk-section-head{margin-bottom:1.25rem}
+ .rk-split{gap:1.6rem}
+ .rk-card-media{aspect-ratio:16/10}
+ .rk-card-body{padding:1rem 1.1rem 1.15rem}
+ .rk-carousel-track>*{flex-basis:78vw}
+ .rk-feedback-photo img{max-height:430px;object-fit:cover}
+ .rk-video-box video{object-position:center 28%}
+ .rk-footer-nav{gap:.9rem 1.4rem}
+ .rk-footer-nav a{display:inline-block;padding:.35rem 0}
+}
+
+/* Overflow mobile global */
+html,body{overflow-x:hidden;max-width:100%}
+img,video{max-width:100%}
+@media(max-width:640px){.rk-container{width:100%;box-sizing:border-box}.rk-card,.rk-split,.rk-grid-3,.rk-grid-4{min-width:0}.rk-card-media img{width:100%}}
