@@ -1,7 +1,233 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Começar | Protocolo Essencial</title><meta name="description" content="Responda 6 passos e receba seu plano grátis no MFIT."><link rel="icon" href="/assets/kovian-logo.jpg"><style>*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:#000;color:#fff}.wrap{min-height:100svh;display:grid;grid-template-columns:1.05fr .95fr}.photo{background:linear-gradient(90deg,transparent 55%,#000),linear-gradient(0deg,rgba(0,0,0,.65),transparent 55%),url('/assets/02-academia-APROVADO.webp') center/cover}main{padding:28px clamp(22px,5vw,64px);display:flex;flex-direction:column}.logo{color:#fff;text-decoration:none;font-weight:900;font-size:22px}.logo span{display:block;color:#22c55e;font-size:11px;letter-spacing:.18em}.bar{height:8px;background:#222;border-radius:99px;margin:34px 0 12px;overflow:hidden}.bar i{display:block;height:100%;background:#22c55e;transition:.3s}.step{color:#a3a3a3;font-weight:700}h1{font-size:clamp(2rem,4vw,3.4rem);line-height:1.02;margin:18px 0}.opts{display:grid;gap:12px;margin:12px 0 26px}.opt{padding:18px;border:1px solid #333;border-radius:16px;background:#111;color:#fff;text-align:left;font-size:1.05rem;cursor:pointer}.opt:hover,.opt.sel{border-color:#22c55e;background:#0c2415}.nav{display:flex;gap:12px;margin-top:auto}.btn{border:0;border-radius:99px;padding:16px 26px;font-weight:900;cursor:pointer;background:#22c55e;color:#000;font-size:1rem}.ghost{background:transparent;color:#fff;border:1px solid #444}.btn:disabled{opacity:.4}input{width:100%;padding:16px;margin:8px 0;border-radius:14px;border:1px solid #333;background:#111;color:#fff;font-size:1rem}.sum{background:#111;border:1px solid #2a2a2a;border-radius:16px;padding:18px;line-height:1.7;margin-bottom:16px}.sum b{color:#22c55e}.err{color:#fca5a5;min-height:24px}a{color:#22c55e}@media(max-width:800px){.wrap{grid-template-columns:1fr}.photo{min-height:34svh;background:linear-gradient(0deg,#000,transparent 60%),url('/assets/02-academia-APROVADO.webp') center 25%/cover}main{padding-top:18px}}</style></head><body><div class="wrap"><div class="photo" aria-hidden="true"></div><main><a class="logo" href="/">Treinador Ruan<span>PROTOCOLO ESSENCIAL</span></a><div class="bar"><i id="bar"></i></div><div class="step" id="label"></div><section id="box"></section><p class="err" id="err"></p><div class="nav"><button class="btn ghost" id="back">Voltar</button><button class="btn" id="next">Continuar</button></div></main></div><script>
-const S=[['Qual é o seu objetivo principal?','objetivo',['Emagrecer','Ganhar massa muscular','Melhorar condicionamento','Saúde e disposição']],['Qual é o seu nível hoje?','nivel',['Iniciante','Intermediário','Avançado']],['Quantos dias por semana você treina?','dias',['2 dias','3 dias','4 dias','5 ou mais dias']],['Onde você vai treinar?','local',['Academia','Em casa','Ar livre']],['Você tem equipamentos?','equipamentos',['Halteres / pesos','Elásticos','Nenhum equipamento','Academia completa']],['Como está sua alimentação hoje?','alimentacao',['Desorganizada','Mais ou menos','Já sigo um plano']]];
-let i=0;const A={};const box=document.getElementById('box'),bar=document.getElementById('bar'),label=document.getElementById('label'),back=document.getElementById('back'),next=document.getElementById('next'),err=document.getElementById('err');
-function render(){err.textContent='';bar.style.width=((i+1)/7*100)+'%';back.style.visibility=i?'visible':'hidden';next.textContent=i<6?'Continuar':'Receber meu plano grátis';if(i<6){label.textContent='Passo '+(i+1)+' de 6';const[q,k,opts]=S[i];box.innerHTML='<h1>'+q+'</h1><div class="opts">'+opts.map(o=>'<button type="button" class="opt'+(A[k]===o?' sel':'')+'" data-v="'+o+'">'+o+'</button>').join('')+'</div>';box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{A[k]=b.dataset.v;render()})}else{label.textContent='Resumo e cadastro';box.innerHTML='<h1>Seu plano está quase pronto</h1><div class="sum">'+S.map(([q,k])=>'<div><b>'+q+'</b><br>'+(A[k]||'-')+'</div>').join('')+'</div><form id="lead"><input name="nome" placeholder="Seu nome" required autocomplete="name"><input name="email" type="email" placeholder="Seu e-mail" required autocomplete="email"><input name="whatsapp" placeholder="WhatsApp com DDD" required autocomplete="tel"></form><p>Sem senha. Ao enviar, você entra no desafio gratuito no MFIT.</p>'}}
-back.onclick=()=>{if(i>0){i--;render()}};
-next.onclick=async()=>{if(i<6){if(!A[S[i][1]]){err.textContent='Escolha uma opção para continuar.';return}i++;render();return}const f=document.getElementById('lead');if(!f.reportValidity())return;next.disabled=true;next.textContent='Enviando...';const d=Object.fromEntries(new FormData(f));try{const r=await fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...d,...A,origem:'comecar-onboarding'})});if(!r.ok)throw 0;label.textContent='Cadastro concluído';bar.style.width='100%';box.innerHTML='<h1>Bem-vindo(a), '+d.nome.split(' ')[0]+'!</h1><p>Seu cadastro foi recebido. Continue no desafio gratuito do MFIT para acessar seu treino.</p><p><a class="btn" style="display:inline-block;text-decoration:none" href="https://desafio.mfitpersonal.com.br/desafio/157r">Entrar no desafio MFIT</a></p><p></p>';back.style.display='none';next.style.display='none'}catch(e){err.textContent='Não foi possível enviar agora. Tente novamente ou fale no WhatsApp.';next.disabled=false;next.textContent='Receber meu plano grátis'}};
-render();</script><script src="/assets/menu-final.js?v=11" defer></script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Começar Teste Grátis | Ruan Kovacs</title>
+<meta name="description" content="Responda ao questionário rápido e libere seu treino de teste no MFIT (Trial de 1 dia) com Ruan Kovacs.">
+<link rel="canonical" href="https://treinador-ruan-business.vercel.app/comecar/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Começar Teste Grátis | Ruan Kovacs">
+<meta property="og:description" content="Responda ao questionário rápido e libere seu treino de teste no MFIT (Trial de 1 dia) com Ruan Kovacs.">
+<meta property="og:url" content="https://treinador-ruan-business.vercel.app/comecar/">
+<meta property="og:image" content="https://treinador-ruan-business.vercel.app/assets/hero-ruan-hd.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Começar Teste Grátis | Ruan Kovacs">
+<meta name="twitter:description" content="Responda ao questionário rápido e libere seu treino de teste no MFIT (Trial de 1 dia) com Ruan Kovacs.">
+<meta name="twitter:image" content="https://treinador-ruan-business.vercel.app/assets/hero-ruan-hd.jpg">
+<link rel="icon" href="/assets/kovian-logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/tema/ruan-unified.css?v=2">
+
+
+</head>
+<body class="rk-onb-page" data-title-en="Start Your Free Trial | Ruan Kovacs">
+  <div class="rk-onb-shell">
+    <div class="rk-onb-card" id="rk-onboarding">
+      <div class="rk-onb-top">
+        <a href="/" class="rk-brand" aria-label="Ruan Kovacs">
+          <img src="/assets/optimized/kovian-logo-800.webp" alt="Logo Ruan Kovacs" width="38" height="38">
+          <span>Ruan Kovacs</span>
+        </a>
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <div class="rk-hdr-lang" role="group" aria-label="Idioma do site">
+            <button type="button" class="is-active" data-global-lang="pt">PT</button>
+            <button type="button" data-global-lang="en">EN</button>
+          </div>
+          <button type="button" class="rk-onb-back" id="rk-onb-back" data-en="← Back" style="visibility:hidden">← Voltar</button>
+        </div>
+      </div>
+
+      <!-- TELA 1: Boas-vindas -->
+      <section class="rk-onb-step is-active" data-step="0">
+        <h1 class="rk-onb-h1" data-en="Welcome to the training method by Ruan Kovacs">Bem-vindo ao método de treino por <em>Ruan Kovacs</em></h1>
+        <p class="rk-onb-sub" data-en="Get your structured workout and practical nutrition plan — all organised inside the MFIT app.">Receba seu plano estruturado de treino e alimentação prática — tudo organizado no app MFIT.</p>
+        <div class="rk-onb-badges">
+          <div><strong data-en="1-Day Trial">Trial de 1 dia</strong><span data-en="MFIT Trial Workout">Treino de teste no MFIT</span></div>
+          <div><strong data-en="100% Tailored">100% Adaptado</strong><span data-en="Home or gym">Casa ou academia</span></div>
+          <div><strong data-en="Practical Recipes">Receitas Práticas</strong><span data-en="Easy for busy days">Fáceis para a rotina</span></div>
+        </div>
+        <div class="rk-onb-mockup-card">
+          <img src="/assets/mfit/mfit-tela-1-pt.webp" data-src-pt="/assets/mfit/mfit-tela-1-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-1-en.webp" alt="Painel MFIT">
+          <img src="/assets/mfit/mfit-tela-2-pt.webp" data-src-pt="/assets/mfit/mfit-tela-2-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-2-en.webp" alt="Plano de Treino MFIT">
+        </div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Get Started">Começar Agora</button>
+      </section>
+
+      <!-- TELA 2: Objetivo -->
+      <section class="rk-onb-step" data-step="1">
+        <h1 class="rk-onb-h1" data-en="Which goal is most important to you?">Qual objetivo é mais importante para você?</h1>
+        <p class="rk-onb-sub" data-en="I'd like to...">Eu gostaria de...</p>
+        <div class="rk-onb-options" data-key="goal">
+          <button type="button" class="rk-onb-opt" data-val="Melhorar meu condicionamento físico" data-val-en="Improve my fitness level"><span data-en="Improve my fitness level">Melhorar meu condicionamento físico</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Ficar mais forte e ganhar massa" data-val-en="Get stronger &amp; build lean muscle"><span data-en="Get stronger &amp; build lean muscle">Ficar mais forte e ganhar massa</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Emagrecer com saúde" data-val-en="Lose weight sustainably"><span data-en="Lose weight sustainably">Emagrecer com saúde</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Ter mais motivação" data-val-en="Get motivated"><span data-en="Get motivated">Ter mais motivação</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Comer de forma mais saudável" data-val-en="Eat healthier"><span data-en="Eat healthier">Comer de forma mais saudável</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Ter um plano claro para seguir" data-val-en="Have a clear plan to follow"><span data-en="Have a clear plan to follow">Ter um plano claro para seguir</span><span class="rk-onb-radio"></span></button>
+        </div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue" disabled>Continuar</button>
+      </section>
+
+      <!-- TELA 3: Valor 1 (App MFIT) -->
+      <section class="rk-onb-step" data-step="2">
+        <h1 class="rk-onb-h1" data-en="We've got you. Our method helps you build healthy habits that actually stick">Conte com a gente. Nosso método ajuda você a <em>construir hábitos saudáveis que realmente ficam</em></h1>
+        <p class="rk-onb-sub"><span data-en="Structured training and practical nutrition plan so you can">Plano estruturado de treino e alimentação prática para você</span> <span id="rk-onb-goal-echo" data-en="progress">evoluir</span> <span data-en="at a realistic pace.">em um ritmo realista.</span></p>
+        <div class="rk-onb-mockup-card">
+          <img src="/assets/mfit/mfit-mao-pt.webp" data-src-pt="/assets/mfit/mfit-mao-pt.webp" data-src-en="/assets/mfit-en/mfit-mao-en.webp" alt="Treinos no MFIT">
+          <img src="/assets/mfit/mfit-tela-2-pt.webp" data-src-pt="/assets/mfit/mfit-tela-2-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-2-en.webp" alt="Acompanhamento no MFIT">
+        </div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue">Continuar</button>
+      </section>
+
+      <!-- TELA 4: Valor 2 (Alimentação Prática) -->
+      <section class="rk-onb-step" data-step="3">
+        <h1 class="rk-onb-h1" data-en="Practical nutrition that fits your daily routine">Alimentação prática que <em>encaixa na sua rotina</em></h1>
+        <p class="rk-onb-sub" data-en="Hundreds of quick, tasty recipes to support your results without restrictive diets.">Centenas de receitas simples, rápidas e saborosas para sustentar seus resultados sem dietas malucas.</p>
+        <div class="rk-onb-mockup-card">
+          <img src="/assets/optimized/comida-deliciosa-celular-panquecas-mao-800.webp" alt="Receitas práticas">
+        </div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue">Continuar</button>
+      </section>
+
+      <!-- TELA 5: Valor 3 (Treinos Curtos) -->
+      <section class="rk-onb-step" data-step="4">
+        <h1 class="rk-onb-h1" data-en="Efficient workouts designed for busy schedules">Treinos eficientes pensados para <em>rotinas corridas</em></h1>
+        <p class="rk-onb-sub" data-en="Focused sessions at home or in the gym, with demo videos and progress tracked on MFIT.">Sessões diretas ao ponto em casa ou na academia, com vídeos demonstrativos e evolução registrada no MFIT.</p>
+        <div class="rk-onb-mockup-card">
+          <img src="/assets/optimized/treino-em-casa-com-halteres-e-app-f2-itness-1-800.webp" alt="Treino em casa ou academia">
+        </div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue">Continuar</button>
+      </section>
+
+      <!-- TELA 6: Transformações -->
+      <section class="rk-onb-step" data-step="5" data-carousel>
+        <div class="rk-section-head" style="margin-bottom:1.25rem">
+          <h1 class="rk-onb-h1" data-en="The results speak for themselves..." style="margin:0">Os resultados <em>falam por si...</em></h1>
+          <div class="rk-carousel-controls">
+            <button type="button" class="rk-arrow-btn" data-prev aria-label="Anterior">←</button>
+            <button type="button" class="rk-arrow-btn" data-next aria-label="Próximo">→</button>
+          </div>
+        </div>
+        <div class="rk-carousel-track" style="margin-bottom:1.75rem">
+        <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-08.jpg" data-src-pt="/assets/alunos/relato-transformacao-08.jpg" data-src-en="/assets/alunos-en/feedback-en-01.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 1">
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-08.jpg" alt="Resultado de aluno 1" loading="lazy"></div>
+        </article>
+        <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-07.jpg" data-src-pt="/assets/alunos/relato-transformacao-07.jpg" data-src-en="/assets/alunos-en/feedback-en-02.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 2">
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-07.jpg" alt="Resultado de aluno 2" loading="lazy"></div>
+        </article>
+        <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-09.jpg" data-src-pt="/assets/alunos/relato-transformacao-09.jpg" data-src-en="/assets/alunos-en/feedback-en-03.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 3">
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-09.jpg" alt="Resultado de aluno 3" loading="lazy"></div>
+        </article>
+        <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-01.jpg" data-src-pt="/assets/alunos/relato-transformacao-01.jpg" data-src-en="/assets/alunos-en/feedback-en-04.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 4">
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-01.jpg" alt="Resultado de aluno 4" loading="lazy"></div>
+        </article>
+        <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-02.jpg" data-src-pt="/assets/alunos/relato-transformacao-02.jpg" data-src-en="/assets/alunos-en/feedback-en-05.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 5">
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-02.jpg" alt="Resultado de aluno 5" loading="lazy"></div>
+        </article>
+        <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-03.jpg" data-src-pt="/assets/alunos/relato-transformacao-03.jpg" data-src-en="/assets/alunos-en/feedback-en-06.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 6">
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-03.jpg" alt="Resultado de aluno 6" loading="lazy"></div>
+        </article>
+        <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-04.jpg" data-src-pt="/assets/alunos/relato-transformacao-04.jpg" data-src-en="/assets/alunos-en/feedback-en-07.webp" style="flex:0 0 260px" aria-label="Ampliar relato 7">
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-04.jpg" alt="Resultado de aluno 7" loading="lazy"></div>
+        </article>
+        <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-05.jpg" data-src-pt="/assets/alunos/relato-transformacao-05.jpg" data-src-en="/assets/alunos-en/feedback-en-08.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 8">
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-05.jpg" alt="Resultado de aluno 8" loading="lazy"></div>
+        </article></div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue">Continuar</button>
+      </section>
+
+      <!-- TELA 7: Barreira Principal -->
+      <section class="rk-onb-step" data-step="6">
+        <h1 class="rk-onb-h1" data-en="What's holding you back right now?">O que está te impedindo agora?</h1>
+        <p class="rk-onb-sub" data-en="Select the main obstacle you face right now.">Selecione o principal desafio que você enfrenta hoje.</p>
+        <div class="rk-onb-options" data-key="barrier">
+          <button type="button" class="rk-onb-opt" data-val="Manter a motivação" data-val-en="Staying motivated"><span data-en="Staying motivated">Manter a motivação</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Encontrar tempo na rotina" data-val-en="Finding the time"><span data-en="Finding the time">Encontrar tempo na rotina</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Não ver resultados" data-val-en="Not seeing results"><span data-en="Not seeing results">Não ver resultados</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Comer bem com consistência" data-val-en="Eating well consistently"><span data-en="Eating well consistently">Comer bem com consistência</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Sentir-se sobrecarregado" data-val-en="Feeling overwhelmed"><span data-en="Feeling overwhelmed">Sentir-se sobrecarregado</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Falta de um plano estruturado" data-val-en="Lack of a structured plan"><span data-en="Lack of a structured plan">Falta de um plano estruturado</span><span class="rk-onb-radio"></span></button>
+        </div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue" disabled>Continuar</button>
+      </section>
+
+      <!-- TELA 8: Vídeo Mensagem Real de Ruan Kovacs -->
+      <section class="rk-onb-step" data-step="7">
+        <h1 class="rk-onb-h1" data-en="You can do this." style="text-align:center">Você consegue.</h1>
+        <p class="rk-onb-sub" data-en="Ruan Kovacs believes in keeping things simple:" style="text-align:center">Ruan Kovacs acredita em <strong style="color:var(--rk-green)">manter as coisas simples:</strong></p>
+        <div class="rk-video-box" style="margin-bottom:1.75rem">
+          <video class="site-video" playsinline poster="/assets/ruan-trabalho-institucional-poster.jpg">
+            <source src="/assets/ruan-trabalho-institucional-web.mp4" type="video/mp4">
+          </video>
+          <button type="button" class="rk-vid-btn rk-vid-play" aria-label="Reproduzir vídeo">▶</button>
+          <button type="button" class="rk-vid-btn rk-vid-mute" aria-label="Ativar ou desativar som">🔊</button>
+        </div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue">Continuar</button>
+      </section>
+
+      <!-- TELA 9: Cadastro + Acesso ao Treino de Teste no MFIT (Trial de 1 dia) -->
+      <section class="rk-onb-step" data-step="8">
+        <h1 class="rk-onb-h1" data-en="Unlock your 1-day MFIT trial workout">Libere seu <em>treino de teste no MFIT</em></h1>
+        <p class="rk-onb-sub" data-en="No-commitment 1-day trial. Fill in your details below for instant access.">Trial de 1 dia sem compromisso. Preencha seus dados abaixo para receber o acesso imediato.</p>
+        <form id="rk-onb-form" class="rk-capture-form" style="max-width:100%">
+          <input type="text" name="nome" placeholder="Seu nome completo" required autocomplete="name">
+          <input type="email" name="email" placeholder="Seu melhor e-mail" required autocomplete="email">
+          <input type="text" name="whatsapp" placeholder="WhatsApp com DDD" required autocomplete="tel">
+          <label class="rk-check"><input type="checkbox" required><span><span data-en="I am over 18, have read the">Tenho mais de 18 anos, li a</span> <a href="/privacy.html" data-en="Privacy Policy" style="color:var(--rk-green);text-decoration:underline">Política de Privacidade</a> <span data-en="and accept the">e aceito os</span> <a href="/terms.html" data-en="Terms" style="color:var(--rk-green);text-decoration:underline">Termos</a>.</span></label>
+          <label class="rk-check"><input type="checkbox"><span data-en="I want to receive free recipes and training tips from Ruan Kovacs by email.">Quero receber receitas e dicas gratuitas de Ruan Kovacs por e-mail.</span></label>
+          <p id="rk-onb-err" style="color:#fca5a5;margin:0"></p>
+          <button type="submit" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-en="Unlock My 1-Day MFIT Trial Workout">Liberar Treino de Teste no MFIT</button>
+        </form>
+        <div id="rk-onb-done" style="display:none;text-align:center;padding:1.5rem 0">
+          <span class="rk-pill" data-en="Access Unlocked">Acesso Liberado</span>
+          <h2 style="color:#fff;font-size:2rem;margin:0.75rem 0"><span data-en="Welcome,">Bem-vindo(a),</span> <span id="rk-onb-done-name"></span>!</h2>
+          <p data-en="Your details are in! Click below to start your 1-day MFIT trial workout." style="color:rgba(255,255,255,0.85);margin:0 0 1.75rem">Seu cadastro foi recebido. Clique abaixo para acessar seu treino de teste no MFIT (Trial de 1 dia).</p>
+          <a href="https://desafio.mfitpersonal.com.br/desafio/157r" class="rk-btn rk-btn-green rk-btn-lg" data-en="Start My MFIT Trial Workout →">Acessar Treino de Teste no MFIT →</a>
+        </div>
+      </section>
+    </div>
+  </div>
+<footer class="rk-footer">
+  <div class="rk-container">
+    <div class="rk-footer-top">
+      <div class="rk-footer-brand">
+        <a href="/" class="rk-brand" aria-label="Ruan Kovacs">
+          <img src="/assets/optimized/kovian-logo-800.webp" alt="Logo Ruan Kovacs" width="42" height="42">
+          <span>Ruan Kovacs</span>
+        </a>
+        <p>Treino com direção, alimentação prática e acompanhamento no MFIT para evoluir no seu ritmo.</p>
+        <a href="https://instagram.com/ruan.kovacs" target="_blank" rel="noopener noreferrer" class="rk-insta-link" aria-label="Instagram Ruan Kovacs">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle></svg> <span>@ruan.kovacs</span>
+        </a>
+      </div>
+      <nav aria-label="Menu do Rodapé">
+        <ul class="rk-footer-nav">
+          <li><a href="/#como-funciona">Como Funciona</a></li>
+          <li><a href="/#resultados">Resultados</a></li>
+          <li><a href="/recipes/">Receitas</a></li>
+          <li><a href="/resources/">Materiais Gratuitos</a></li>
+          <li><a href="/articles/">Blog</a></li>
+          <li><a href="/#duvidas">Dúvidas</a></li>
+          <li><a href="/mission/">Missão</a></li>
+          <li><a href="/support/">Suporte</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="rk-footer-bottom">
+      <span>© 2026 Ruan Kovacs. Todos os direitos reservados.</span>
+      <div class="rk-legal-links">
+        <a href="/terms.html">Termos</a>
+        <a href="/privacy.html">Privacidade</a>
+        <a href="/cookies/">Cookies</a>
+        <button type="button" class="rk-cookie-btn" data-cookie-preferences>Preferências de cookies</button>
+      </div>
+    </div>
+  </div>
+</footer>
+<div id="cookie-consent" class="cookie-consent" role="region" aria-label="Consentimento de cookies" hidden style="position:fixed;z-index:9999;left:16px;right:16px;bottom:16px;max-width:540px;margin:auto;background:#111;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45)"><p style="margin:0 0 12px"><span data-en="We use essential cookies and, with your consent, analytics cookies to improve the site.">Usamos cookies essenciais e, com seu consentimento, cookies de medição para melhorar o site.</span> <a href="/privacy.html" style="color:#18e58c;text-decoration:underline">Privacidade</a></p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="cookie-reject" type="button" class="rk-btn rk-btn-sm" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)">Recusar</button><button id="cookie-accept" type="button" class="rk-btn rk-btn-green rk-btn-sm">Aceitar</button></div></div>
+<script src="/assets/tema/ruan-unified.js?v=6" defer></script>
+<script src="/assets/site.js" defer></script>
+</body></html>
