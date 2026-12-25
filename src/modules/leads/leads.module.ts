@@ -10,7 +10,12 @@ import { LeadWebhookSecretGuard } from './presentation/lead-webhook-secret.guard
 @Module({
   imports: [PrismaModule],
   controllers: [LeadController, LeadAdminController],
-  providers: [LeadService, LeadFollowUpService, PostTrialFollowUpService, LeadWebhookSecretGuard],
+  providers: [
+    LeadService,
+    LeadFollowUpService,
+    PostTrialFollowUpService,
+    LeadWebhookSecretGuard,
+  ],
   exports: [LeadFollowUpService, PostTrialFollowUpService],
 })
 export class LeadsModule {}
