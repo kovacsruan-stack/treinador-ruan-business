@@ -1,0 +1,54 @@
+{
+  "version": "0.4",
+  "title": "Blog — Ruan Kovacs (Elementor Gratuito)",
+  "type": "page",
+  "content": [
+    {
+      "id": "s000b8",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#f6f7f9",
+        "padding": {
+          "unit": "px",
+          "top": "64",
+          "right": "24",
+          "bottom": "64",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c000b7",
+          "elType": "column",
+          "settings": {
+            "_column_size": 100
+          },
+          "elements": [
+            {
+              "id": "w000b5",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Artigos e Dicas",
+                "header_size": "h1",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w000b6",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Os 24 artigos mais recentes de treino, força e alimentação prática por Ruan Kovacs.</p>"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

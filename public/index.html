@@ -19,8 +19,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/tema/ruan-unified.css?v=2">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "O que está incluído no programa?", "acceptedAnswer": {"@type": "Answer", "text": "Você recebe um plano de treinos estruturado no MFIT, receitas práticas para sua rotina, acompanhamento de evolução e suporte do Coach Ruan Kovacs."}}, {"@type": "Question", "name": "Preciso de equipamentos para os treinos?", "acceptedAnswer": {"@type": "Answer", "text": "Muitos treinos podem ser feitos sem equipamentos em casa, e também montamos planos completos para academia ou formato híbrido."}}, {"@type": "Question", "name": "Como funciona o treino de teste no MFIT?", "acceptedAnswer": {"@type": "Answer", "text": "Você responde o questionário rápido em Teste Grátis e libera seu Trial de 1 dia no MFIT para experimentar a metodologia na prática."}}]}</script>
+<link rel="stylesheet" href="/assets/tema/ruan-unified.css?v=9">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "O que está incluído no Protocolo Essencial?", "acceptedAnswer": {"@type": "Answer", "text": "Treinos estruturados no MFIT (15 a 45 min, casa ou academia) e receitas práticas para a rotina."}}, {"@type": "Question", "name": "Preciso de academia ou equipamentos?", "acceptedAnswer": {"@type": "Answer", "text": "Não. O treino se adapta ao que você tem: casa, academia ou híbrido, com ou sem equipamentos."}}, {"@type": "Question", "name": "Como funciona o treino de teste no MFIT?", "acceptedAnswer": {"@type": "Answer", "text": "Você responde ao questionário, libera o treino de teste de 1 dia no MFIT e ele permanece liberado na sua conta — sem cartão e sem cobrança automática."}}, {"@type": "Question", "name": "O protocolo expira? Como funciona o suporte?", "acceptedAnswer": {"@type": "Answer", "text": "Seu Protocolo Essencial não expira. O suporte simples dura 15 dias a partir da confirmação, para dúvidas de acesso, app e protocolo."}}, {"@type": "Question", "name": "Qual a diferença para a Consultoria mensal?", "acceptedAnswer": {"@type": "Answer", "text": "São formatos independentes, sem crédito ou abatimento: o Essencial organiza seu treino no MFIT; a Consultoria acrescenta acompanhamento individual, plano alimentar, análise de vídeo e ajustes de exercícios."}}, {"@type": "Question", "name": "Como peço suporte?", "acceptedAnswer": {"@type": "Answer", "text": "Use a página de suportepágina de suportepágina de suporte."}}]}</script>
 <link rel="preload" as="image" href="/assets/hero-ruan-hd.webp" fetchpriority="high">
 <style>
 .rk-home-hero{position:relative;background:#000;overflow:hidden;min-height:clamp(520px,50vw,680px);display:flex;align-items:stretch}
@@ -30,9 +30,6 @@
 .rk-home-hero-title{font-size:clamp(2rem,4.5vw,4.15rem);font-weight:900;line-height:1.02;color:#ffffff;margin:0 0 1rem;text-shadow:0 2px 16px rgba(0,0,0,0.45)}
 .rk-home-hero-sub{font-size:clamp(0.98rem,1.4vw,1.15rem);font-weight:500;line-height:1.5;color:rgba(255,255,255,0.95);margin:0 0 1.65rem;text-shadow:0 1px 10px rgba(0,0,0,0.45)}
 @media(max-width:640px){.rk-home-hero{display:block;min-height:auto}.rk-home-hero-bg{position:static;height:360px;object-position:18% top}.rk-home-hero-overlay{min-height:auto;display:block;background:#000;padding:2rem 0 2.5rem}.rk-home-hero-inner{max-width:100%;margin:0 auto;text-align:center}}
-.rk-trust-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;padding:2.5rem 0;border-bottom:1px solid var(--rk-border)}
-.rk-trust-item{display:flex;align-items:flex-start;gap:1rem;padding:0.25rem 1rem}
-.rk-trust-item:not(:last-child){border-right:1px solid var(--rk-border)}
 .rk-trust-ico{width:50px;height:50px;border-radius:50%;background:var(--rk-green-soft);color:#000;display:inline-flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0}
 .rk-feat-list{display:flex;flex-direction:column;gap:1.25rem;margin:1.5rem 0 2rem}
 .rk-feat-row{display:flex;gap:1rem;align-items:flex-start;padding-bottom:1.15rem;border-bottom:1px solid var(--rk-border)}
@@ -48,14 +45,13 @@
 .rk-faq-item.is-open .rk-faq-plus{transform:rotate(45deg);background:var(--rk-green)}
 .rk-faq-answer{display:none;padding:0 0.25rem 1.35rem;color:var(--rk-muted)}
 .rk-faq-item.is-open .rk-faq-answer{display:block}
-@media(max-width:960px){.rk-trust-grid{grid-template-columns:1fr}.rk-trust-item:not(:last-child){border-right:none;border-bottom:1px solid var(--rk-border);padding-bottom:1rem}}
 </style>
 </head>
 <body data-title-en="Guided Training | Ruan Kovacs">
 <header class="rk-header" id="topo">
   <div class="rk-container rk-header-inner">
     <a href="/" class="rk-brand" aria-label="Ruan Kovacs">
-      <img src="/assets/optimized/kovian-logo-800.webp" alt="Logo Ruan Kovacs" width="42" height="42">
+      <img src="/assets/optimized/kovian-logo-800.webp" alt="Logo Ruan Kovacs" width="42" height="42" decoding="async">
       <span>Ruan Kovacs</span>
     </a>
     <nav aria-label="Menu Principal">
@@ -97,38 +93,22 @@
       <div class="rk-home-hero-overlay">
         <div class="rk-container">
           <div class="rk-home-hero-inner">
-            <h1 class="rk-home-hero-title">Treino com direção do Coach Ruan Kovacs</h1>
-            <p class="rk-home-hero-sub">Seu plano de treino e alimentação prática no MFIT, adaptado ao seu nível e à sua rotina.</p>
+            <h1 class="rk-home-hero-title">Treino com direção</h1>
+            <p class="rk-home-hero-sub" style="color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.65);font-weight:600">Protocolo Essencial no MFIT, para o seu nível.</p>
             <a href="/comecar/" class="rk-btn rk-btn-green rk-btn-lg">Teste Grátis</a>
+            <p data-en="1 free day &bull; no card" class="rk-hero-micro" style="margin:0.9rem 0 0;font-weight:600">1 dia grátis &bull; sem cartão</p>
           </div>
         </div>
       </div>
     </section>
   </div>
 
-  <!-- 2. BARRA DE PROVA SOCIAL -->
-  <section class="rk-section-white">
-    <div class="rk-container rk-trust-grid">
-      <div class="rk-trust-item">
-        <span class="rk-trust-ico">★</span>
-        <div><h3>Treino pelo seu nível</h3><p style="margin:0;color:var(--rk-muted)">Iniciante, intermediário ou avançado, em casa ou na academia.</p></div>
-      </div>
-      <div class="rk-trust-item">
-        <span class="rk-trust-ico">⚡</span>
-        <div><h3>Direto no app MFIT</h3><p style="margin:0;color:var(--rk-muted)">Treinos estruturados com vídeos, cargas e evolução registrados no MFIT.</p></div>
-      </div>
-      <div class="rk-trust-item">
-        <span class="rk-trust-ico">🥗</span>
-        <div><h3>Receitas e bônus grátis</h3><p style="margin:0;color:var(--rk-muted)">Centenas de receitas práticas e materiais gratuitos para baixar.</p></div>
-      </div>
-    </div>
-  </section>
 
-  <!-- 3. FEATURE 1 - TREINOS -->
+<!-- 3. FEATURE 1 - TREINOS -->
   <section class="rk-section rk-section-white" id="como-funciona">
     <div class="rk-container rk-split">
       <div class="rk-split-media">
-        <img src="/assets/mfit/mfit-mao-pt.webp" data-src-pt="/assets/mfit/mfit-mao-pt.webp" data-src-en="/assets/mfit-en/mfit-mao-en.webp" alt="Construa sua forma física no seu nível" style="border-radius:var(--rk-radius);box-shadow:var(--rk-shadow);width:100%" loading="lazy">
+        <img src="/assets/mfit/mfit-mao-pt.webp" data-src-pt="/assets/mfit/mfit-mao-pt.webp" data-src-en="/assets/mfit-en/mfit-mao-en.webp" alt="Construa sua forma física no seu nível" style="border-radius:var(--rk-radius);box-shadow:var(--rk-shadow);width:100%" loading="lazy" decoding="async">
       </div>
       <div>
         <h2 class="rk-section-title">Construa sua forma física no seu nível</h2>
@@ -139,11 +119,18 @@
           </div>
           <div class="rk-feat-row">
             <span class="rk-trust-ico">💪</span>
-            <div><h4>Treinos para cada momento</h4><p>Força, hipertrofia, emagrecimento e condicionamento para fazer na academia ou em casa.</p></div>
+            <div><h4>Treinos para cada momento</h4><p>Força, hipertrofia, emagrecimento e condicionamento, 15 a 45 min, na academia ou em casa.</p></div>
+          </div>
+          <div class="rk-feat-row">
+            <span class="rk-trust-ico">🥗</span>
+            <div><h4>Receitas práticas</h4><p>Opções simples para encaixar na rotina, sem complicação.</p></div>
+          </div>
+          <div class="rk-feat-row">
+            <span class="rk-trust-ico">💬</span>
+            <div><h4>Suporte simples por 15 dias</h4><p>Para dúvidas de acesso, app e protocolo. Seu Protocolo Essencial não expira.</p></div>
           </div>
         </div>
-        <a href="/comecar/" class="rk-btn rk-btn-green">Teste Grátis</a>
-      </div>
+              </div>
     </div>
   </section>
 
@@ -151,20 +138,11 @@
   <section class="rk-section rk-section-white">
     <div class="rk-container rk-split rk-split-rev">
       <div class="rk-split-media">
-        <img src="/assets/comida-deliciosa-celular-panquecas-mao.webp" alt="Comida deliciosa feita para você" style="border-radius:var(--rk-radius);box-shadow:var(--rk-shadow);width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center" loading="lazy">
+        <img src="/assets/comida-deliciosa-celular-panquecas-mao.webp" alt="Alimentação prática para a rotina" style="border-radius:var(--rk-radius);box-shadow:var(--rk-shadow);width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center" loading="lazy" decoding="async">
       </div>
       <div>
-        <h2 class="rk-section-title">Comida deliciosa feita para você</h2>
-        <div class="rk-feat-list">
-          <div class="rk-feat-row">
-            <span class="rk-trust-ico">🥗</span>
-            <div><h4>Receitas práticas para a rotina</h4><p>Opções rápidas e saborosas pensadas para quem quer resultado sem passar horas na cozinha.</p></div>
-          </div>
-          <div class="rk-feat-row">
-            <span class="rk-trust-ico">🍳</span>
-            <div><h4>Receitas para a vida real</h4><p>Pratos simples que toda a família vai gostar, além de lanches práticos e nutritivos.</p></div>
-          </div>
-        </div>
+        <h2 class="rk-section-title">Alimentação prática para a rotina</h2>
+        <p class="rk-section-sub" style="margin:1rem 0 2rem">244 receitas práticas abertas para a rotina.</p>
         <a href="/recipes/" class="rk-btn rk-btn-green">Ver Receitas</a>
       </div>
     </div>
@@ -184,18 +162,22 @@
       </div>
       <div>
         <h2 class="rk-section-title">Um plano simples para começar</h2>
-        <div class="rk-feat-list">
-          <div class="rk-feat-row">
-            <span class="rk-trust-ico">🔥</span>
-            <div><h4>Não sabe por onde começar?</h4><p>Faça o treino de teste no MFIT (Trial de 1 dia) e dê o pontapé inicial com clareza.</p></div>
-          </div>
-          <div class="rk-feat-row">
-            <span class="rk-trust-ico">⚡</span>
-            <div><h4>Foque em pequenos passos</h4><p>Tenha um programa direto ao ponto e alcançável para criar constância semana após semana.</p></div>
-          </div>
-        </div>
-        <a href="/comecar/" class="rk-btn rk-btn-green">Teste Grátis</a>
+        <p class="rk-section-sub" style="margin:1rem 0 0">Pequenos passos, constância semana após semana.</p>
       </div>
+    </div>
+  </section>
+
+
+  <!-- TREINO DE TESTE EXPLICADO -->
+  <section class="rk-section rk-section-white" id="treino-de-teste">
+    <div class="rk-container">
+      <div style="text-align:center;max-width:760px;margin:0 auto">
+        <h2 class="rk-section-title" data-en="How the 1-day trial works">Como funciona o teste de 1 dia</h2>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:2rem"><div style="background:var(--rk-light,#f6f7f5);border:1px solid var(--rk-border);border-radius:var(--rk-radius);padding:1.25rem"><h3 data-en="1. Answer the questionnaire" style="margin:0;font-size:1.05rem">1. Responda ao questionário</h3></div><div style="background:var(--rk-light,#f6f7f5);border:1px solid var(--rk-border);border-radius:var(--rk-radius);padding:1.25rem"><h3 data-en="2. Get it in MFIT" style="margin:0;font-size:1.05rem">2. Receba no MFIT</h3></div><div style="background:var(--rk-light,#f6f7f5);border:1px solid var(--rk-border);border-radius:var(--rk-radius);padding:1.25rem"><h3 data-en="3. Do your workout" style="margin:0;font-size:1.05rem">3. Faça seu treino</h3></div><div style="background:var(--rk-light,#f6f7f5);border:1px solid var(--rk-border);border-radius:var(--rk-radius);padding:1.25rem"><h3 data-en="4. It stays unlocked" style="margin:0;font-size:1.05rem">4. Ele permanece liberado</h3></div></div>
+      <p data-en="No card &bull; no automatic charge" style="text-align:center;margin:1.5rem 0 0;font-weight:600">Sem cartão &bull; sem cobrança automática</p>
+      <p style="text-align:center;margin:1.75rem 0 0;color:var(--rk-muted)"><span data-en="Questions about the trial or access? See the">Dúvidas sobre o teste ou o acesso? Veja a</span> <a href="/support/" style="color:var(--rk-green);font-weight:700;text-decoration:underline">página de suporte</a>.</p>
+      <div style="text-align:center;margin-top:1.5rem"><a href="/comecar/" class="rk-btn rk-btn-green rk-btn-lg">Teste Grátis</a></div>
     </div>
   </section>
 
@@ -292,27 +274,27 @@
           <p data-en="Discover how to structure your first strength training sessions safely, with correct technique and consistency — at home or at the gym.">Descubra como estruturar seus primeiros treinos de força com segurança, técnica correta e constância — em casa ou na academia.</p>
         </div>
         <div class="rk-card-media">
-          <img src="/assets/02-academia-APROVADO.webp" alt="Como começar no treino de força sem complicação" loading="lazy" decoding="async">
+          <img src="/assets/blog-capas/como-comecar-no-treino-de-forca-sem-complicacao.webp" alt="Como começar no treino de força sem complicação" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/whats-in-your-food-a-simple-guide-to-ingredient-lists/" class="rk-card">
+      <a href="/articles/guia-simples-para-listas-de-ingredientes/" class="rk-card">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Nutrition">Nutrição</span>
           <h3 data-en="What&#x27;s in your food? A Simple Guide to Ingredient Lists">O que há na sua comida? Um guia simples para listas de ingredientes</h3>
           <p data-en="Have you ever looked at the ingredients on a package of food and wondered what half of them actually mean?">Você já olhou para os ingredientes de um pacote de comida e se perguntou o que metade deles realmente significa?</p>
         </div>
         <div class="rk-card-media">
-          <img src="/assets/03-alimentacao-APROVADO.webp" alt="O que há na sua comida? Um guia simples para listas de ingredientes" loading="lazy" decoding="async">
+          <img src="/assets/blog-capas/whats-in-your-food-a-simple-guide-to-ingredient-lists.webp" alt="O que há na sua comida? Um guia simples para listas de ingredientes" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/how-to-build-strength-if-youre-on-weight-loss-drugs/" class="rk-card">
+      <a href="/articles/forca-ao-tomar-medicamentos-para-perder-peso/" class="rk-card">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Training">Treino</span>
           <h3 data-en="How to Gain Strength If You&#x27;re Taking Weight Loss Medications">Como ganhar força se você estiver tomando medicamentos para perder peso</h3>
-          <p data-en="When it comes to weight loss, what works for some may not work for others. But one method that has become a big topic of discussion in ">Quando se trata de perda de peso, o que funciona para alguns pode não funcionar para outros. Mas um método que se tornou um grande assu</p>
+          <p data-en="When it comes to weight loss, what works for some may not work for others.">Quando se trata de perda de peso, o que funciona para alguns pode não funcionar para outros.</p>
         </div>
         <div class="rk-card-media">
-          <img src="/assets/optimized/treino-em-casa-com-halteres-e-app-f2-itness-1-800.webp" alt="Como ganhar força se você estiver tomando medicamentos para perder peso" loading="lazy" decoding="async">
+          <img src="/assets/blog-capas/how-to-build-strength-if-youre-on-weight-loss-drugs.webp" alt="Como ganhar força se você estiver tomando medicamentos para perder peso" loading="lazy" decoding="async">
         </div>
       </a>
       </div>
@@ -336,7 +318,7 @@
             <h3>Guia Definitivo de 5 Dias para Iniciantes</h3>
           </div>
           <div class="rk-card-media">
-            <img src="/assets/card-guia-5-dias-ruan.webp" alt="Guia Definitivo de 5 Dias para Iniciantes" style="object-position:center top" loading="lazy">
+            <img src="/assets/card-guia-5-dias-ruan.webp" alt="Guia Definitivo de 5 Dias para Iniciantes" style="object-position:center top" loading="lazy" decoding="async">
           </div>
         </a>
         <a href="/resources/marmitas-semana/" class="rk-card">
@@ -345,7 +327,7 @@
             <h3>15 Receitas Práticas para Preparar em Lote</h3>
           </div>
           <div class="rk-card-media">
-            <img src="/assets/optimized/card-15-receitas-travessa-800.webp" alt="15 Receitas Práticas para Preparar em Lote" loading="lazy">
+            <img src="/assets/optimized/card-15-receitas-travessa-800.webp" alt="15 Receitas Práticas para Preparar em Lote" loading="lazy" decoding="async">
           </div>
         </a>
         <a href="/resources/desafio-7-dias-sem-acucar/" class="rk-card">
@@ -354,7 +336,7 @@
             <h3>Desafio de 7 Dias Sem Açúcar</h3>
           </div>
           <div class="rk-card-media">
-            <img src="/assets/optimized/retrato-descontraido-na-academia-1-800.webp" alt="Desafio de 7 Dias Sem Açúcar" style="object-position:center 85%" loading="lazy">
+            <img src="/assets/optimized/retrato-descontraido-na-academia-1-800.webp" alt="Desafio de 7 Dias Sem Açúcar" style="object-position:center 85%" loading="lazy" decoding="async">
           </div>
         </a>
       </div>
@@ -365,12 +347,11 @@
   <section class="rk-journey-section" id="comecar-jornada">
     <div class="rk-container rk-split">
       <div class="rk-journey-screens">
-        <img src="/assets/mfit/mfit-tela-1-pt.webp" data-src-pt="/assets/mfit/mfit-tela-1-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-1-en.webp" alt="App MFIT Personal - Painel do Aluno" loading="lazy">
-        <img src="/assets/mfit/mfit-tela-2-pt.webp" data-src-pt="/assets/mfit/mfit-tela-2-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-2-en.webp" alt="App MFIT Personal - Plano de Treino e Alimentação" loading="lazy">
+        <img src="/assets/mfit/mfit-tela-1-pt.webp" data-src-pt="/assets/mfit/mfit-tela-1-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-1-en.webp" alt="App MFIT Personal - Painel do Aluno" loading="lazy" decoding="async">
+        <img src="/assets/mfit/mfit-tela-2-pt.webp" data-src-pt="/assets/mfit/mfit-tela-2-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-2-en.webp" alt="App MFIT Personal - Plano de Treino e Alimentação" loading="lazy" decoding="async">
       </div>
       <div>
-        <h2 class="rk-section-title">Comece sua jornada hoje mesmo</h2>
-        <p class="rk-section-sub" style="margin-bottom:2rem">Treino, alimentação prática e acompanhamento no MFIT, com direção do Coach Ruan Kovacs para você evoluir no seu nível.</p>
+        <h2 class="rk-section-title" style="margin-bottom:2rem">Comece sua jornada hoje mesmo</h2>
         <a href="/comecar/" class="rk-btn rk-btn-green rk-btn-lg">Teste Grátis</a>
       </div>
     </div>
@@ -384,28 +365,28 @@
       </div>
       <div>
         <div class="rk-faq-item">
-          <button type="button" class="rk-faq-question" aria-expanded="false"><span>O que está incluído no programa?</span><span class="rk-faq-plus">+</span></button>
-          <div class="rk-faq-answer"><p>Você recebe um plano de treinos estruturado no MFIT, receitas práticas para sua rotina, acompanhamento de evolução e suporte do Coach Ruan Kovacs.</p></div>
+          <button type="button" class="rk-faq-question" aria-expanded="false"><span>O que está incluído no Protocolo Essencial?</span><span class="rk-faq-plus">+</span></button>
+          <div class="rk-faq-answer"><p>Treinos estruturados no MFIT (15 a 45 min, casa ou academia) e receitas práticas para a rotina.</p></div>
         </div>
         <div class="rk-faq-item">
-          <button type="button" class="rk-faq-question" aria-expanded="false"><span>Preciso de equipamentos para os treinos?</span><span class="rk-faq-plus">+</span></button>
-          <div class="rk-faq-answer"><p>Muitos treinos podem ser feitos sem equipamentos em casa, e também montamos planos completos para academia ou formato híbrido.</p></div>
-        </div>
-        <div class="rk-faq-item">
-          <button type="button" class="rk-faq-question" aria-expanded="false"><span>E quando eu avançar para o Intermediário e Avançado?</span><span class="rk-faq-plus">+</span></button>
-          <div class="rk-faq-answer"><p>Seu plano evolui com progressão de carga, volume e novos estímulos conforme seu desempenho registrado no MFIT.</p></div>
-        </div>
-        <div class="rk-faq-item">
-          <button type="button" class="rk-faq-question" aria-expanded="false"><span>Preciso de academia?</span><span class="rk-faq-plus">+</span></button>
-          <div class="rk-faq-answer"><p>Não. O treino é adaptado para academia, casa ou rotina híbrida de acordo com o que você tem disponível.</p></div>
+          <button type="button" class="rk-faq-question" aria-expanded="false"><span>Preciso de academia ou equipamentos?</span><span class="rk-faq-plus">+</span></button>
+          <div class="rk-faq-answer"><p>Não. O treino se adapta ao que você tem: casa, academia ou híbrido, com ou sem equipamentos.</p></div>
         </div>
         <div class="rk-faq-item">
           <button type="button" class="rk-faq-question" aria-expanded="false"><span>Como funciona o treino de teste no MFIT?</span><span class="rk-faq-plus">+</span></button>
-          <div class="rk-faq-answer"><p>Você responde o questionário rápido em Teste Grátis e libera seu Trial de 1 dia no MFIT para experimentar a metodologia na prática.</p></div>
+          <div class="rk-faq-answer"><p>Você responde ao questionário, libera o treino de teste de 1 dia no MFIT e ele permanece liberado na sua conta — sem cartão e sem cobrança automática.</p></div>
         </div>
         <div class="rk-faq-item">
-          <button type="button" class="rk-faq-question" aria-expanded="false"><span>Quanto tempo duram os treinos?</span><span class="rk-faq-plus">+</span></button>
-          <div class="rk-faq-answer"><p>Os treinos variam entre 15 e 45 minutos para encaixar perfeitamente na sua rotina diária.</p></div>
+          <button type="button" class="rk-faq-question" aria-expanded="false"><span>O protocolo expira? Como funciona o suporte?</span><span class="rk-faq-plus">+</span></button>
+          <div class="rk-faq-answer"><p>Seu Protocolo Essencial não expira. O suporte simples dura 15 dias a partir da confirmação, para dúvidas de acesso, app e protocolo.</p></div>
+        </div>
+        <div class="rk-faq-item">
+          <button type="button" class="rk-faq-question" aria-expanded="false"><span>Qual a diferença para a Consultoria mensal?</span><span class="rk-faq-plus">+</span></button>
+          <div class="rk-faq-answer"><p>São formatos independentes, sem crédito ou abatimento: o Essencial organiza seu treino no MFIT; a Consultoria acrescenta acompanhamento individual, plano alimentar, análise de vídeo e ajustes de exercícios.</p></div>
+        </div>
+        <div class="rk-faq-item">
+          <button type="button" class="rk-faq-question" aria-expanded="false"><span>Como peço suporte?</span><span class="rk-faq-plus">+</span></button>
+          <div class="rk-faq-answer"><p><span data-en="Use the">Use a</span> <a href="/support/" style="color:var(--rk-green);font-weight:700;text-decoration:underline">página de suporte</a>.</p></div>
         </div>
       </div>
       <div style="text-align:center;margin-top:2.25rem">
@@ -420,10 +401,10 @@
     <div class="rk-footer-top">
       <div class="rk-footer-brand">
         <a href="/" class="rk-brand" aria-label="Ruan Kovacs">
-          <img src="/assets/optimized/kovian-logo-800.webp" alt="Logo Ruan Kovacs" width="42" height="42">
+          <img src="/assets/optimized/kovian-logo-800.webp" alt="Logo Ruan Kovacs" width="42" height="42" loading="lazy" decoding="async">
           <span>Ruan Kovacs</span>
         </a>
-        <p>Treino com direção, alimentação prática e acompanhamento no MFIT para evoluir no seu ritmo.</p>
+        <p>Treino com direção.</p>
         <a href="https://instagram.com/ruan.kovacs" target="_blank" rel="noopener noreferrer" class="rk-insta-link" aria-label="Instagram Ruan Kovacs">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle></svg> <span>@ruan.kovacs</span>
         </a>
@@ -453,6 +434,6 @@
   </div>
 </footer>
 <div id="cookie-consent" class="cookie-consent" role="region" aria-label="Consentimento de cookies" hidden style="position:fixed;z-index:9999;left:16px;right:16px;bottom:16px;max-width:540px;margin:auto;background:#111;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45)"><p style="margin:0 0 12px"><span data-en="We use essential cookies and, with your consent, analytics cookies to improve the site.">Usamos cookies essenciais e, com seu consentimento, cookies de medição para melhorar o site.</span> <a href="/privacy.html" style="color:#18e58c;text-decoration:underline">Privacidade</a></p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="cookie-reject" type="button" class="rk-btn rk-btn-sm" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)">Recusar</button><button id="cookie-accept" type="button" class="rk-btn rk-btn-green rk-btn-sm">Aceitar</button></div></div>
-<script src="/assets/tema/ruan-unified.js?v=6" defer></script>
+<script src="/assets/tema/ruan-unified.js?v=10" defer></script>
 <script src="/assets/site.js" defer></script>
 </body></html>

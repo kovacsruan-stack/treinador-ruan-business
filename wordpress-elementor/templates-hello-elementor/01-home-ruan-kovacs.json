@@ -1,0 +1,430 @@
+{
+  "version": "0.4",
+  "title": "Home — Ruan Kovacs (Elementor Gratuito)",
+  "type": "page",
+  "content": [
+    {
+      "id": "s00006",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#f6f7f9",
+        "padding": {
+          "unit": "px",
+          "top": "64",
+          "right": "24",
+          "bottom": "64",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00005",
+          "elType": "column",
+          "settings": {
+            "_column_size": 100
+          },
+          "elements": [
+            {
+              "id": "w00001",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Treino com direção do Coach Ruan Kovacs",
+                "header_size": "h1",
+                "align": "center",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00002",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p style=\"text-align:center\">Seu plano de treino e alimentação prática no MFIT, adaptado ao seu nível e à sua rotina.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00003",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "TESTE GRÁTIS",
+                "align": "center",
+                "link": {
+                  "url": "/comecar/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000",
+                "border_radius": {
+                  "unit": "px",
+                  "top": "99",
+                  "right": "99",
+                  "bottom": "99",
+                  "left": "99",
+                  "isLinked": true
+                }
+              },
+              "elements": []
+            },
+            {
+              "id": "w00004",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/optimized/retrato-fitness-com-espaco-negativo-800.webp",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s0000d",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "64",
+          "right": "24",
+          "bottom": "64",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00008",
+          "elType": "column",
+          "settings": {
+            "_column_size": 50
+          },
+          "elements": [
+            {
+              "id": "w00007",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/optimized/app-mfitpersonal-no-smartphone-800.webp",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c0000c",
+          "elType": "column",
+          "settings": {
+            "_column_size": 50
+          },
+          "elements": [
+            {
+              "id": "w00009",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Construa sua forma física no seu nível",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0000a",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Treinos para iniciantes, intermediários e avançados adaptados ao seu condicionamento físico, em casa ou na academia.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0000b",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "TESTE GRÁTIS",
+                "link": {
+                  "url": "/comecar/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00014",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "64",
+          "right": "24",
+          "bottom": "64",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00011",
+          "elType": "column",
+          "settings": {
+            "_column_size": 50
+          },
+          "elements": [
+            {
+              "id": "w0000e",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Comida deliciosa feita para você",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0000f",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Receitas práticas para a rotina e para toda a família.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00010",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "VER RECEITAS",
+                "link": {
+                  "url": "/recipes/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00013",
+          "elType": "column",
+          "settings": {
+            "_column_size": 50
+          },
+          "elements": [
+            {
+              "id": "w00012",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/optimized/comida-deliciosa-celular-panquecas-mao-800.webp",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s0001b",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "64",
+          "right": "24",
+          "bottom": "64",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00016",
+          "elType": "column",
+          "settings": {
+            "_column_size": 50
+          },
+          "elements": [
+            {
+              "id": "w00015",
+              "elType": "widget",
+              "widgetType": "video",
+              "settings": {
+                "video_type": "hosted",
+                "hosted_url": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/ruan-trabalho-institucional-web.mp4"
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c0001a",
+          "elType": "column",
+          "settings": {
+            "_column_size": 50
+          },
+          "elements": [
+            {
+              "id": "w00017",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Um plano simples para começar",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00018",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Faça o treino de teste no MFIT (Trial de 1 dia) e dê o pontapé inicial com clareza.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00019",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "TESTE GRÁTIS",
+                "link": {
+                  "url": "/comecar/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00023",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#f6f7f9",
+        "padding": {
+          "unit": "px",
+          "top": "64",
+          "right": "24",
+          "bottom": "64",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c0001e",
+          "elType": "column",
+          "settings": {
+            "_column_size": 50
+          },
+          "elements": [
+            {
+              "id": "w0001c",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/mfit/mfit-tela-1-pt.png",
+                  "id": ""
+                }
+              },
+              "elements": []
+            },
+            {
+              "id": "w0001d",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/mfit/mfit-tela-2-pt.png",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00022",
+          "elType": "column",
+          "settings": {
+            "_column_size": 50
+          },
+          "elements": [
+            {
+              "id": "w0001f",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Comece sua jornada hoje mesmo",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00020",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Treino, alimentação prática e acompanhamento no MFIT, com direção do Coach Ruan Kovacs.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00021",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "TESTE GRÁTIS",
+                "link": {
+                  "url": "/comecar/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

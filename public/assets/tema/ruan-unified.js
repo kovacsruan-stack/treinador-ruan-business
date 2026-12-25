@@ -59,7 +59,8 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Privacidade': 'Privacy',
 		'Preferências de cookies': 'Cookie preferences',
 		// Home Hero & Trust
-		'Treino com direção do Coach Ruan Kovacs': 'Guided Training with Coach Ruan Kovacs',
+		'Treino com direção': 'Guided training',
+		'Protocolo Essencial no MFIT, para o seu nível.': 'Essential Protocol on MFIT, built for your level.',
 		'Seu plano de treino e alimentação prática no MFIT, adaptado ao seu nível e à sua rotina.': 'Your structured workout and practical nutrition plan on MFIT, tailored to your level and routine.',
 		'Treino pelo seu nível': 'Built for your level',
 		'Iniciante, intermediário ou avançado, em casa ou na academia.': 'Beginner, intermediate, or advanced — at home or in the gym.',
@@ -72,7 +73,11 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Escolha por onde começar': 'Choose where you start',
 		'Treinos para iniciantes, intermediários e avançados adaptados ao seu condicionamento físico.': 'Beginner, intermediate, and advanced workouts tailored to your fitness level.',
 		'Treinos para cada momento': 'Workouts for every goal',
-		'Força, hipertrofia, emagrecimento e condicionamento para fazer na academia ou em casa.': 'Strength, muscle building, fat loss, and conditioning at home or in the gym.',
+		'Força, hipertrofia, emagrecimento e condicionamento, 15 a 45 min, na academia ou em casa.': 'Strength, muscle building, fat loss, and conditioning, 15 to 45 min, at home or in the gym.',
+		'Receitas práticas': 'Practical recipes',
+		'Opções simples para encaixar na rotina, sem complicação.': 'Simple options that fit your routine, no fuss.',
+		'Suporte simples por 15 dias': 'Simple 15-day support',
+		'Para dúvidas de acesso, app e protocolo. Seu Protocolo Essencial não expira.': 'For access, app, and protocol questions. Your Essential Protocol never expires.',
 		'Comida deliciosa feita para você': 'Delicious food made for you',
 		'Receitas práticas para a rotina': 'Practical everyday recipes',
 		'Opções rápidas e saborosas pensadas para quem quer resultado sem passar horas na cozinha.': 'Quick, tasty options designed for results without spending hours in the kitchen.',
@@ -153,7 +158,13 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Material Gratuito': 'Free Resource',
 		'Receita em Destaque': 'Featured Recipe',
 		'O que está incluído no programa?': "What's included in the programme?",
-		'Você recebe um plano de treinos estruturado no MFIT, receitas práticas para sua rotina, acompanhamento de evolução e suporte do Coach Ruan Kovacs.': 'You get a structured workout plan on MFIT, practical everyday recipes, progress tracking, and coaching support from Coach Ruan Kovacs.',
+		'Você recebe um plano de treinos estruturado no MFIT e receitas práticas para sua rotina. O protocolo comprado não expira, e o suporte do Essencial dura 15 dias após a compra, para dúvidas simples de acesso, uso do aplicativo e entendimento do protocolo — sem plano alimentar, análise de vídeo ou mudança de exercícios, que fazem parte da Consultoria mensal.': 'You get a structured workout plan on MFIT and practical everyday recipes. The purchased protocol does not expire, and Essential support runs for 15 days after purchase for simple questions about access, using the app and understanding your protocol — no meal plan, video review or exercise changes, which are part of the monthly Coaching.',
+		'Você responde ao questionário rápido em Teste Grátis, faz o cadastro e libera seu treino de teste no MFIT de 1 dia, para experimentar a metodologia na prática. O acesso ao treino de teste liberado fica com você: ele não é retirado se você decidir não comprar.': 'You answer the quick questionnaire under Free Trial, sign up and unlock the 1-day MFIT trial workout to try the method in practice. The trial access you unlock stays with you — it is not taken away if you choose not to buy.',
+		'Não há cobrança automática do teste: ele não vira compra sozinho. Se não quiser continuar, é só não seguir para a compra e nada é cobrado — não é preciso cancelar o teste, e o acesso ao treino de teste já liberado fica com você. Se quiser continuar, o preço aparece no fluxo de venda, antes de você confirmar qualquer compra.': 'There is no automatic charge from the trial: it does not turn into a purchase on its own. If you do not want to continue, simply do not go ahead with a purchase and nothing is charged — there is no need to cancel the trial, and the trial access already unlocked stays with you. If you continue, the price is shown in the purchase flow before you confirm anything.',
+		'O protocolo comprado expira? E o suporte?': 'Does the purchased protocol expire? And support?',
+		'Não: o protocolo comprado não expira. O suporte do Essencial dura 15 dias após a compra e cobre dúvidas simples — acesso, uso do aplicativo e entendimento do protocolo. Plano alimentar, análise de vídeo e mudança de exercícios não fazem parte do Essencial: são da Consultoria mensal.': 'No: the purchased protocol does not expire. Essential support runs for 15 days after purchase and covers simple questions — access, using the app and understanding your protocol. Meal plans, video review and exercise changes are not part of Essential: they belong to the monthly Coaching.',
+		'Se eu for para a Consultoria, tenho desconto pelo Essencial já comprado?': 'If I move to Coaching, do I get a discount for the Essential I already bought?',
+		'Não. A Consultoria é um serviço mensal separado, com acompanhamento individual, e o valor pago pelo Protocolo Essencial não é abatido dela. O preço aparece no fluxo de venda, antes de você confirmar qualquer compra.': 'No. Coaching is a separate monthly service with individual follow-up, and the amount paid for the Essential Protocol is not deducted from it. The price is shown in the purchase flow before you confirm anything.',
 		'Preciso de equipamentos para os treinos?': 'Do I need equipment for the workouts?',
 		'Muitos treinos podem ser feitos sem equipamentos em casa, e também montamos planos completos para academia ou formato híbrido.': 'Many workouts require no equipment at home, and we also build full gym or hybrid plans.',
 		'E quando eu avançar para o Intermediário e Avançado?': 'What happens as I progress to Intermediate and Advanced?',
@@ -197,6 +208,45 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Propor uma parceria': 'Propose a partnership',
 		'Envie os detalhes do seu projeto por e-mail.': 'Send your project details by email.',
 		'Enviar Proposta': 'Send Proposal',
+		'Receitas e guias gratuitos': 'Free recipes & guides',
+		'244 receitas práticas abertas e 17 materiais gratuitos em PDF para baixar.': '244 practical recipes and 17 free PDF guides to download.',
+		'Alimentação prática para a rotina': 'Practical everyday nutrition',
+		'244 receitas práticas abertas para a rotina.': '244 practical recipes for your routine.',
+		'Pequenos passos, constância semana após semana.': 'Small steps, consistency week after week.',
+		'O que está incluído no Protocolo Essencial?': 'What\'s included in the Essential Protocol?',
+		'Treinos estruturados no MFIT (15 a 45 min, casa ou academia) e receitas práticas para a rotina.': 'Structured workouts on MFIT (15 to 45 min, home or gym) and practical recipes for your routine.',
+		'Preciso de academia ou equipamentos?': 'Do I need a gym or equipment?',
+		'Não. O treino se adapta ao que você tem: casa, academia ou híbrido, com ou sem equipamentos.': 'No. Training adapts to what you have: home, gym, or hybrid, with or without equipment.',
+		'Você responde ao questionário, libera o treino de teste de 1 dia no MFIT e ele permanece liberado na sua conta — sem cartão e sem cobrança automática.': 'Answer the questionnaire, unlock your 1-day trial workout on MFIT, and it stays unlocked in your account — no card and no automatic charge.',
+		'O protocolo expira? Como funciona o suporte?': 'Does the protocol expire? How does support work?',
+		'Seu Protocolo Essencial não expira. O suporte simples dura 15 dias a partir da confirmação, para dúvidas de acesso, app e protocolo.': 'Your Essential Protocol never expires. Simple support lasts 15 days from confirmation, for access, app, and protocol questions.',
+		'Qual a diferença para a Consultoria mensal?': 'What\'s the difference from monthly Coaching?',
+		'São formatos independentes, sem crédito ou abatimento: o Essencial organiza seu treino no MFIT; a Consultoria acrescenta acompanhamento individual, plano alimentar, análise de vídeo e ajustes de exercícios.': 'They are independent formats, with no credit or deduction: Essential organises your training on MFIT; Coaching adds individual follow-up, a meal plan, video review, and exercise adjustments.',
+		'Como peço suporte?': 'How do I get support?',
+		'página de suporte': 'support page',
+		'Treino com direção.': 'Guided training.',
+		'Treino com direção, receitas práticas e suporte simples no MFIT para evoluir no seu ritmo.': 'Guided training, practical recipes, and simple support on MFIT to progress at your own pace.',
+		'Treino de teste de 1 dia no MFIT': '1-day trial workout on MFIT',
+		'Sem cartão e sem cobrança automática': 'No card and no automatic charge',
+		'O treino liberado permanece na sua conta': 'Your unlocked workout stays in your account',
+		'Seu Protocolo Essencial não expira. Suporte simples por 15 dias a partir da confirmação.': 'Your Essential Protocol never expires. Simple support for 15 days from confirmation.',
+		'🌍 Outro país': '🌍 Other country',
+		'Seu treino de teste de 1 dia está pronto para liberação.': 'Your 1-day trial workout is ready to unlock.',
+		'1 dia de treino no MFIT': '1 day of training on MFIT',
+		'Estamos confirmando sua compra': 'Confirming your order',
+		'Divisão de treino preferida (opcional)': 'Preferred training split (optional)',
+		'Aguarde só um instante. Assim que o pagamento for confirmado, liberaremos o acesso ao atendimento pelo WhatsApp.': 'Just a moment. As soon as payment is confirmed, we will unlock access to support.',
+		'Qual seu nível de experiência?': 'What is your experience level?',
+		'Responda estas perguntas rápidas para selecionarmos o protocolo mais adequado ao seu objetivo.': 'Answer these quick questions so we can select the protocol that best fits your goal.',
+		'Avançado': 'Advanced',
+		'Intermediário': 'Intermediate',
+		'Iniciante': 'Beginner',
+		'Vamos preparar seu treino': 'Let\'s prepare your training',
+		'Onde você treina?': 'Where do you train?',
+		'Condicionamento físico': 'Fitness conditioning',
+		'Qual é seu objetivo?': 'What is your goal?',
+		'Sem preferência': 'No preference',
+		'Não compartilhe este link de confirmação com outras pessoas.': 'Do not share this confirmation link with anyone else.',
 	};
 
 	// Save original PT text for every matching leaf element AND every element with data-en
@@ -206,7 +256,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		const en = el.getAttribute('data-en') || '';
 		if (pt && en) translatableEls.push({ el: el, pt: pt, en: en });
 	});
-	document.querySelectorAll('h1,h2,h3,h4,p,a,button,span,strong').forEach(function (el) {
+	document.querySelectorAll('h1,h2,h3,h4,p,a,button,span,strong,option,label,li,small,em').forEach(function (el) {
 		if (el.hasAttribute('data-en')) return;
 		if (el.children.length === 0) {
 			const txt = (el.textContent || '').trim();
@@ -261,13 +311,15 @@ document.addEventListener('DOMContentLoaded', function () {
 			'Seu nome': 'Your name',
 			'Seu melhor e-mail': 'Your best email',
 			'Seu e-mail': 'Your email',
-			'Seu WhatsApp com DDD (para envio do acesso)': 'Your WhatsApp / phone number (for trial access)',
-			'WhatsApp com DDD': 'WhatsApp / Phone number',
+			'Seu telefone com DDD (para envio do acesso)': 'Your phone number (for trial access)',
+			'Telefone com DDD (para envio do acesso)': 'Phone number (for trial access)',
 			'Buscar receita por nome...': 'Search recipe by name...',
 			'Qual é a sua dúvida?': 'How can we help you?',
 			'Seu nome / empresa': 'Your name / company',
 			'Seu e-mail corporativo': 'Your work email',
 			'Resumo da proposta': 'Brief summary of your proposal',
+			'+ código': '+ code',
+			'Qual é a sua dúvida? (inclua nome/e-mail do cadastro ou da compra, se for o caso)': 'How can we help? (include the name/email used to sign up)',
 		};
 		document.querySelectorAll('input[placeholder]').forEach(function (inp) {
 			if (!inp.dataset.phPt) inp.dataset.phPt = inp.placeholder;
@@ -541,7 +593,9 @@ document.addEventListener('DOMContentLoaded', function () {
 		const steps = onb.querySelectorAll('.rk-onb-step');
 		const backBtn = document.getElementById('rk-onb-back');
 		let current = 0;
-		const state = { goal: '', goal_en: '', barrier: '', barrier_en: '' };
+		const state = { goal:'', goal_en:'', level:'', level_en:'', training_location:'', training_location_en:'', food_preference:'', food_preference_en:'', session_duration:'', session_duration_en:'', weekly_frequency:'', weekly_frequency_en:'', barrier:'', barrier_en:'' };
+		let submissionId = '';
+		const startedAt = new Date().toISOString();
 
 		function showStep(idx) {
 			current = Math.max(0, Math.min(steps.length - 1, idx));
@@ -591,20 +645,38 @@ document.addEventListener('DOMContentLoaded', function () {
 				const submitBtn = leadForm.querySelector('button[type="submit"]');
 				if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
 				const fd = Object.fromEntries(new FormData(leadForm));
+				if (!submissionId) submissionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+				const questionnaire = {
+					objetivo: state.goal, objetivo_en: state.goal_en,
+					nivel: state.level, nivel_en: state.level_en,
+					local_treino: state.training_location, local_treino_en: state.training_location_en,
+					preferencia_alimentar: state.food_preference, preferencia_alimentar_en: state.food_preference_en,
+					duracao_treino: state.session_duration, duracao_treino_en: state.session_duration_en,
+					frequencia_semanal: state.weekly_frequency, frequencia_semanal_en: state.weekly_frequency_en,
+					barreira: state.barrier, barreira_en: state.barrier_en
+				};
+				let saved = false;
 				try {
-					await fetch('/api/lead', {
+					const res = await fetch('/api/lead', {
 						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ ...fd, objetivo: state.goal, barreira: state.barrier, lang: currentLang, origem: 'comecar-onboarding-9-passos' })
+						headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submissionId },
+						body: JSON.stringify({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' })
 					});
+					saved = res.ok;
 				} catch (_) {}
+				if (!saved) {
+					const err = document.getElementById('rk-onb-err');
+					if (err) err.textContent = currentLang === 'en' ? 'We could not save your answers. Please try again.' : 'Não conseguimos salvar suas respostas. Tente novamente.';
+					if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = currentLang === 'en' ? 'Unlock My 1-Day MFIT Trial Workout' : 'Liberar Treino de Teste no MFIT'; }
+					return;
+				}
 				const doneBox = document.getElementById('rk-onb-done');
 				const firstName = (fd.nome || 'Aluno').split(' ')[0];
 				const nameEl = document.getElementById('rk-onb-done-name');
 				if (nameEl) nameEl.textContent = firstName;
 				leadForm.style.display = 'none';
 				if (doneBox) doneBox.style.display = 'block';
-				window.rkTrack('onboarding_lead_submit', { goal: state.goal, barrier: state.barrier });
+				window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier });
 			});
 		}
 		showStep(0);
@@ -615,6 +687,31 @@ document.addEventListener('DOMContentLoaded', function () {
 	// =========================================================
 	document.querySelectorAll('.rk-capture-form').forEach(function (form) {
 		form.addEventListener('submit', async function (e) {
+			if (form.getAttribute('data-support-form') === '1') {
+				e.preventDefault();
+				const fd = Object.fromEntries(new FormData(form));
+				const btn = form.querySelector('button[type="submit"]');
+				if (btn) { btn.disabled = true; btn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
+				let ok = false;
+				try {
+					const res = await fetch('/api/lead', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ ...fd, consent: true, lang: currentLang, origem: 'suporte', pagina: location.pathname })
+					});
+					ok = res.ok;
+				} catch (_) {}
+				const msg = form.querySelector('.rk-form-msg');
+				if (msg) {
+					msg.style.display = 'block';
+					msg.textContent = ok
+						? (currentLang === 'en' ? 'Message sent. We will reply to the email you provided.' : 'Mensagem enviada. Responderemos no e-mail que você informou.')
+						: (currentLang === 'en' ? 'We could not send your message. Please try again in a moment.' : 'Não conseguimos enviar sua mensagem. Tente novamente em instantes.');
+				}
+				if (ok && btn) btn.style.display = 'none';
+				else if (btn) { btn.disabled = false; btn.textContent = currentLang === 'en' ? 'Send Message' : 'Enviar Mensagem'; }
+				return;
+			}
 			if (form.getAttribute('data-static-form') === '1') {
 				e.preventDefault();
 				const fd = Object.fromEntries(new FormData(form));
@@ -622,7 +719,7 @@ document.addEventListener('DOMContentLoaded', function () {
 					await fetch('/api/lead', {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname })
+						body: JSON.stringify({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, consent: !!(form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' })
 					});
 				} catch (_) {}
 				const msg = form.querySelector('.rk-form-msg');
@@ -665,3 +762,12 @@ document.querySelectorAll('.rk-video-box').forEach(function(box){
   }catch(err){}
  });
 });
+
+// Sincroniza ícone mudo com estado real
+document.querySelectorAll('.rk-video-box').forEach(function(box){
+ var vid=box.querySelector('video'),btn=box.querySelector('.rk-vid-mute'); if(!vid||!btn) return;
+ function sync(){btn.textContent=vid.muted?'🔇':'🔊';}
+ vid.addEventListener('volumechange',sync); sync();
+});
+
+(function(){if(location.pathname.startsWith('/comecar'))return;var a=document.createElement('a');a.href='/comecar/';a.className='rk-float-cta';function setTxt(){a.textContent=document.documentElement.lang==='en'?'Try Free':'Teste Grátis';}setTxt();new MutationObserver(setTxt).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});document.body.appendChild(a);addEventListener('scroll',function(){a.classList.toggle('is-on',scrollY>650&&scrollY<document.body.scrollHeight-innerHeight-500)},{passive:true})})();
