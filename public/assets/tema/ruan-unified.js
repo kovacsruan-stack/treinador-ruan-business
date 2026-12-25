@@ -274,6 +274,135 @@ document.addEventListener('DOMContentLoaded', function () {
 
 	let currentLang = 'pt';
 
+	// Accessible names (aria-label/alt/title/placeholder) follow the active language.
+	// Re-runnable: dynamic elements created after a language switch are covered by
+	// the MutationObserver below; writes only happen when the value changes.
+	function applyAccessibility() {
+	// Translate alt/aria labels that declare an EN version
+	document.querySelectorAll('img[data-alt-en]').forEach(function (img) {
+		if (!img.dataset.altPt) img.dataset.altPt = img.alt;
+		{ const n = currentLang === 'en' ? img.getAttribute('data-alt-en') : img.dataset.altPt; if (img.alt !== n) img.alt = n; }
+	});
+	document.querySelectorAll('[data-aria-en]').forEach(function (el) {
+		if (!el.dataset.ariaPt) el.dataset.ariaPt = el.getAttribute('aria-label') || '';
+		{ const n = currentLang === 'en' ? el.getAttribute('data-aria-en') : el.dataset.ariaPt; if (el.getAttribute('aria-label') !== n) el.setAttribute('aria-label', n); }
+	});
+	// Translate common accessible names, alt text and titles in EN
+	const ariaMap = {
+		'Menu Principal': 'Main menu', 'Menu do Rodapé': 'Footer menu', 'Idioma do site': 'Site language',
+		'Abrir menu': 'Open menu', 'Fechar menu': 'Close menu', 'Anterior': 'Previous', 'Próximo': 'Next',
+		'Fechar': 'Close', 'Reproduzir vídeo': 'Play video', 'Pausar vídeo': 'Pause video',
+		'Ativar ou desativar som': 'Toggle sound', 'Consentimento de cookies': 'Cookie consent',
+		'País do telefone': 'Phone country', 'Código do país': 'Country code',
+		'Instagram Ruan Kovacs': 'Ruan Kovacs on Instagram', 'Logo Ruan Kovacs': 'Ruan Kovacs logo',
+		'Pausar ou reproduzir vídeo': 'Pause or play video', 'Pausar animação': 'Pause animation',
+		'Reproduzir animação': 'Play animation', 'Pausar ou reproduzir animação': 'Pause or play animation',
+		'Ampliar relato de aluno em acompanhamento': 'Enlarge student coaching story',
+		'Ampliar relato': 'Enlarge student story', 'Suporte MFIT Ruan Kovacs': 'Ruan Kovacs MFIT support', 'Som': 'Sound',
+		'Fechar visualização': 'Close view', 'Menu administrativo': 'Admin menu'
+	};
+	document.querySelectorAll('[aria-label]').forEach(function (el) {
+		if (!el.dataset.ariaPt) el.dataset.ariaPt = el.getAttribute('aria-label') || '';
+		const pt = el.dataset.ariaPt;
+		let en = el.getAttribute('data-aria-en') || ariaMap[pt] || EN_DICT[pt] || pt.replace(/^Ampliar relato (\d+)$/, 'Open story $1').replace(/^Ir para depoimento (\d+) de (\d+)$/, 'Go to testimonial $1 of $2');
+		const nextAria = currentLang === 'en' ? en : pt; if (el.getAttribute('aria-label') !== nextAria) el.setAttribute('aria-label', nextAria);
+	});
+	const altMap = {
+		'Logo Ruan Kovacs': 'Ruan Kovacs logo', 'Painel MFIT': 'MFIT dashboard',
+		'Treino organizado no MFIT': 'Workout organised on MFIT', 'Treinos no MFIT': 'Workouts on MFIT',
+		'Evolução registrada no MFIT': 'Progress tracked on MFIT', 'Receitas práticas': 'Practical recipes',
+		'Treino em casa ou academia': 'Training at home or in the gym', 'Relato de aluno': 'Student story',
+		'Mensagem de relato de aluno': 'Student story message', 'Visualização em tela cheia': 'Fullscreen view',
+		'Alimentação prática para a rotina': 'Practical everyday nutrition',
+		'Construa sua forma física no seu nível': 'Build fitness from your own level',
+		'Construa força no seu nível': 'Build strength from your own level',
+		'Treino organizado no aplicativo MFIT': 'Workout organised in the MFIT app',
+		'Treinos estruturados e registro de evolução no MFIT': 'Structured workouts and progress tracking on MFIT',
+		'Suporte MFIT Ruan Kovacs': 'Ruan Kovacs MFIT support',
+		'12 Dias de Treino de Natal': '12 Days of Christmas Training',
+		'Receitas na Panela Elétrica de Ruan Kovacs': 'Electric Pressure Cooker Recipes by Ruan Kovacs',
+		'Receitas Quentes de Inverno': 'Warm Winter Recipes',
+		'7 Dias Sem Açúcar por Ruan Kovacs': '7 Days Sugar-Free by Ruan Kovacs',
+		'Refeições Econômicas por Ruan Kovacs': 'Budget Meals by Ruan Kovacs',
+		'Refeições Econômicas #2': 'Budget Meals #2',
+		'Sopas Simples e Nutritivas': 'Simple, Nutritious Soups',
+		'Organize Suas Refeições como um Profissional': 'Organise Your Meals Like a Pro',
+		'Guia para Iniciantes sobre Saúde Intestinal': "Beginner's Guide to Gut Health",
+		'Receitas Práticas para Estudantes': 'Practical Recipes for Students',
+		'Pacote de Atividades para Crianças': 'Kids Activity Pack',
+		'Sabores de Verão': 'Summer Flavours',
+		'Pessoa preparando refeição equilibrada': 'Person preparing a balanced meal',
+		'Pessoa preparando refeição equilibrada…': 'Person preparing a balanced meal',
+		'Mão segurando celular com panquecas e mirtilos sobre a mesa': 'Hand holding a phone with pancakes and blueberries on the table',
+		'Guia Definitivo de 5 Dias para Iniciantes': 'The Definitive 5-Day Beginner Guide',
+		'Marmitas para a Semana': 'Meal Prep for the Week',
+		'Corra seus primeiros quilômetros com Ruan Kovacs': 'Run Your First Kilometres with Ruan Kovacs',
+		'Planejamento Semanal de Treinos e Refeições': 'Weekly Workout and Meal Planner',
+		'Recomeço de 7 Dias na Primavera': '7-Day Spring Reset',
+		'Desafio de 7 Dias Sem Açúcar': '7-Day Sugar-Free Challenge',
+		'Ruan Kovacs na academia': 'Ruan Kovacs at the gym',
+		'Feedback de aluno': 'Student feedback',
+		'Tela do aplicativo MFIT Personal': 'MFIT Personal app screen',
+		'Painel de treino MFIT Personal': 'MFIT Personal training dashboard',
+		'Pilha de panquecas com mirtilos e mel': 'Stack of pancakes with blueberries and honey',
+		'Café da Manhã': 'Breakfast', 'Refeições Principais': 'Main Meals', 'Lanches': 'Snacks',
+		'Refeições em 15 Minutos': '15-Minute Meals', 'Até 30 Minutos': 'Under 30 Minutes',
+		'Uma Panela Só': 'One Pan', 'Para Toda a Família': 'Family Friendly',
+		'Versões Saudáveis': 'Healthy Fakeaways', 'Vegetarianas': 'Vegetarian',
+		'Pescetarianas': 'Pescatarian', 'Almoço para Levar': 'Lunch to Go',
+		'Sopas': 'Soups', 'Receitas Especiais': 'Special Recipes', 'Mais Populares': 'Most Popular',
+	};
+	document.querySelectorAll('img[alt]').forEach(function (img) {
+		if (!img.dataset.altPt) img.dataset.altPt = img.alt;
+		const pt = img.dataset.altPt;
+		let en = img.getAttribute('data-alt-en') || altMap[pt] || EN_DICT[pt];
+		if (!en) {
+			const card = img.closest('article, .rk-card, .rk-resource-card, .rk-blog-card, li, section');
+			const heading = card ? card.querySelector('h1[data-en],h2[data-en],h3[data-en]') : null;
+			if (heading) en = heading.getAttribute('data-en') || EN_DICT[(heading.textContent || '').trim()];
+		}
+		if (en) { const nextAlt = currentLang === 'en' ? en : pt; if (img.alt !== nextAlt) img.alt = nextAlt; }
+	});
+	document.querySelectorAll('[title]').forEach(function (el) {
+		if (!el.dataset.titlePtAttr) el.dataset.titlePtAttr = el.getAttribute('title') || '';
+		const pt = el.dataset.titlePtAttr;
+		const en = el.getAttribute('data-title-en') || ariaMap[pt] || altMap[pt] || EN_DICT[pt];
+		if (en) el.setAttribute('title', currentLang === 'en' ? en : pt);
+	});
+	const pageTitleEn = {
+		'/': 'Guided Training | Ruan Kovacs', '/comecar/': 'Start Your 1-Day Trial Workout | Ruan Kovacs',
+		'/resources/': 'Free Resources | Ruan Kovacs', '/support/': 'FAQ & Support | Ruan Kovacs',
+		'/articles/': 'Blog | Ruan Kovacs', '/recipes/': 'Recipes | Ruan Kovacs'
+	};
+	if (pageTitleEn[location.pathname]) {
+		if (!document.body.dataset.titlePt) document.body.dataset.titlePt = document.title;
+		document.title = currentLang === 'en' ? pageTitleEn[location.pathname] : document.body.dataset.titlePt;
+	}
+	// Translate common form placeholders
+	const phMap = {
+		'Seu nome completo': 'Your full name',
+		'Seu nome': 'Your name',
+		'Seu melhor e-mail': 'Your best email',
+		'Seu e-mail': 'Your email',
+		'Seu telefone com DDD (para envio do acesso)': 'Your phone number (for trial access)',
+		'Telefone com DDD (para envio do acesso)': 'Phone number (for trial access)',
+		'Buscar receita por nome...': 'Search recipe by name...',
+		'Qual é a sua dúvida?': 'How can we help you?',
+		'Seu nome / empresa': 'Your name / company',
+		'Seu e-mail corporativo': 'Your work email',
+		'Resumo da proposta': 'Brief summary of your proposal',
+		'+ código': '+ code',
+		'Qual é a sua dúvida? (inclua o nome e o e-mail do cadastro)': 'What is your question? (include the name and email used to sign up)',
+		'Ex.: força, sono, proteína': 'E.g. strength, sleep, protein',
+	};
+	document.querySelectorAll('input[placeholder]').forEach(function (inp) {
+		if (!inp.dataset.phPt) inp.dataset.phPt = inp.placeholder;
+		const ptPh = inp.dataset.phPt;
+		if (phMap[ptPh]) inp.placeholder = currentLang === 'en' ? phMap[ptPh] : ptPh;
+	});
+
+	}
+
 	function applyGlobalLang(lang, persist) {
 		currentLang = lang === 'en' ? 'en' : 'pt';
 		document.documentElement.lang = currentLang === 'en' ? 'en' : 'pt-BR';
@@ -311,111 +440,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			if (nextSrc) img.src = nextSrc;
 		});
 
-		// Translate alt/aria labels that declare an EN version
-		document.querySelectorAll('img[data-alt-en]').forEach(function (img) {
-			if (!img.dataset.altPt) img.dataset.altPt = img.alt;
-			img.alt = currentLang === 'en' ? img.getAttribute('data-alt-en') : img.dataset.altPt;
-		});
-		document.querySelectorAll('[data-aria-en]').forEach(function (el) {
-			if (!el.dataset.ariaPt) el.dataset.ariaPt = el.getAttribute('aria-label') || '';
-			el.setAttribute('aria-label', currentLang === 'en' ? el.getAttribute('data-aria-en') : el.dataset.ariaPt);
-		});
-		// Translate common accessible names, alt text and titles in EN
-		const ariaMap = {
-			'Menu Principal': 'Main menu', 'Menu do Rodapé': 'Footer menu', 'Idioma do site': 'Site language',
-			'Abrir menu': 'Open menu', 'Fechar menu': 'Close menu', 'Anterior': 'Previous', 'Próximo': 'Next',
-			'Fechar': 'Close', 'Reproduzir vídeo': 'Play video', 'Pausar vídeo': 'Pause video',
-			'Ativar ou desativar som': 'Toggle sound', 'Consentimento de cookies': 'Cookie consent',
-			'País do telefone': 'Phone country', 'Código do país': 'Country code',
-			'Instagram Ruan Kovacs': 'Ruan Kovacs on Instagram', 'Logo Ruan Kovacs': 'Ruan Kovacs logo',
-			'Pausar ou reproduzir vídeo': 'Pause or play video', 'Pausar animação': 'Pause animation',
-			'Reproduzir animação': 'Play animation', 'Pausar ou reproduzir animação': 'Pause or play animation',
-			'Ampliar relato de aluno em acompanhamento': 'Enlarge student coaching story',
-			'Ampliar relato': 'Enlarge student story', 'Suporte MFIT Ruan Kovacs': 'Ruan Kovacs MFIT support'
-		};
-		document.querySelectorAll('[aria-label]').forEach(function (el) {
-			if (!el.dataset.ariaPt) el.dataset.ariaPt = el.getAttribute('aria-label') || '';
-			const pt = el.dataset.ariaPt;
-			let en = el.getAttribute('data-aria-en') || ariaMap[pt] || EN_DICT[pt] || pt.replace(/^Ampliar relato (\d+)$/, 'Open story $1').replace(/^Ir para depoimento (\d+) de (\d+)$/, 'Go to testimonial $1 of $2');
-			el.setAttribute('aria-label', currentLang === 'en' ? en : pt);
-		});
-		const altMap = {
-			'Logo Ruan Kovacs': 'Ruan Kovacs logo', 'Painel MFIT': 'MFIT dashboard',
-			'Treino organizado no MFIT': 'Workout organised on MFIT', 'Treinos no MFIT': 'Workouts on MFIT',
-			'Evolução registrada no MFIT': 'Progress tracked on MFIT', 'Receitas práticas': 'Practical recipes',
-			'Treino em casa ou academia': 'Training at home or in the gym', 'Relato de aluno': 'Student story',
-			'Mensagem de relato de aluno': 'Student story message', 'Visualização em tela cheia': 'Fullscreen view',
-			'Alimentação prática para a rotina': 'Practical everyday nutrition',
-			'Construa sua forma física no seu nível': 'Build fitness from your own level',
-			'Construa força no seu nível': 'Build strength from your own level',
-			'Treino organizado no aplicativo MFIT': 'Workout organised in the MFIT app',
-			'Treinos estruturados e registro de evolução no MFIT': 'Structured workouts and progress tracking on MFIT',
-			'Suporte MFIT Ruan Kovacs': 'Ruan Kovacs MFIT support',
-			'12 Dias de Treino de Natal': '12 Days of Christmas Training',
-			'Receitas na Panela Elétrica de Ruan Kovacs': 'Electric Pressure Cooker Recipes by Ruan Kovacs',
-			'Receitas Quentes de Inverno': 'Warm Winter Recipes',
-			'7 Dias Sem Açúcar por Ruan Kovacs': '7 Days Sugar-Free by Ruan Kovacs',
-			'Refeições Econômicas por Ruan Kovacs': 'Budget Meals by Ruan Kovacs',
-			'Refeições Econômicas #2': 'Budget Meals #2',
-			'Sopas Simples e Nutritivas': 'Simple, Nutritious Soups',
-			'Organize Suas Refeições como um Profissional': 'Organise Your Meals Like a Pro',
-			'Guia para Iniciantes sobre Saúde Intestinal': "Beginner's Guide to Gut Health",
-			'Receitas Práticas para Estudantes': 'Practical Recipes for Students',
-			'Pacote de Atividades para Crianças': 'Kids Activity Pack',
-			'Sabores de Verão': 'Summer Flavours',
-			'Pessoa preparando refeição equilibrada': 'Person preparing a balanced meal',
-			'Pessoa preparando refeição equilibrada…': 'Person preparing a balanced meal',
-			'Mão segurando celular com panquecas e mirtilos sobre a mesa': 'Hand holding a phone with pancakes and blueberries on the table',
-		};
-		document.querySelectorAll('img[alt]').forEach(function (img) {
-			if (!img.dataset.altPt) img.dataset.altPt = img.alt;
-			const pt = img.dataset.altPt;
-			let en = img.getAttribute('data-alt-en') || altMap[pt] || EN_DICT[pt];
-			if (!en) {
-				const card = img.closest('article, .rk-card, .rk-resource-card, .rk-blog-card, li, section');
-				const heading = card ? card.querySelector('h1[data-en],h2[data-en],h3[data-en]') : null;
-				if (heading) en = heading.getAttribute('data-en') || EN_DICT[(heading.textContent || '').trim()];
-			}
-			if (en) img.alt = currentLang === 'en' ? en : pt;
-		});
-		document.querySelectorAll('[title]').forEach(function (el) {
-			if (!el.dataset.titlePtAttr) el.dataset.titlePtAttr = el.getAttribute('title') || '';
-			const pt = el.dataset.titlePtAttr;
-			const en = el.getAttribute('data-title-en') || ariaMap[pt] || altMap[pt] || EN_DICT[pt];
-			if (en) el.setAttribute('title', currentLang === 'en' ? en : pt);
-		});
-		const pageTitleEn = {
-			'/': 'Guided Training | Ruan Kovacs', '/comecar/': 'Start Your 1-Day Trial Workout | Ruan Kovacs',
-			'/resources/': 'Free Resources | Ruan Kovacs', '/support/': 'FAQ & Support | Ruan Kovacs',
-			'/articles/': 'Blog | Ruan Kovacs', '/recipes/': 'Recipes | Ruan Kovacs'
-		};
-		if (pageTitleEn[location.pathname]) {
-			if (!document.body.dataset.titlePt) document.body.dataset.titlePt = document.title;
-			document.title = currentLang === 'en' ? pageTitleEn[location.pathname] : document.body.dataset.titlePt;
-		}
-		// Translate common form placeholders
-		const phMap = {
-			'Seu nome completo': 'Your full name',
-			'Seu nome': 'Your name',
-			'Seu melhor e-mail': 'Your best email',
-			'Seu e-mail': 'Your email',
-			'Seu telefone com DDD (para envio do acesso)': 'Your phone number (for trial access)',
-			'Telefone com DDD (para envio do acesso)': 'Phone number (for trial access)',
-			'Buscar receita por nome...': 'Search recipe by name...',
-			'Qual é a sua dúvida?': 'How can we help you?',
-			'Seu nome / empresa': 'Your name / company',
-			'Seu e-mail corporativo': 'Your work email',
-			'Resumo da proposta': 'Brief summary of your proposal',
-			'+ código': '+ code',
-			'Qual é a sua dúvida? (inclua o nome e o e-mail do cadastro)': 'What is your question? (include the name and email used to sign up)',
-			'Ex.: força, sono, proteína': 'E.g. strength, sleep, protein',
-		};
-		document.querySelectorAll('input[placeholder]').forEach(function (inp) {
-			if (!inp.dataset.phPt) inp.dataset.phPt = inp.placeholder;
-			const ptPh = inp.dataset.phPt;
-			if (phMap[ptPh]) inp.placeholder = currentLang === 'en' ? phMap[ptPh] : ptPh;
-		});
-
+		applyAccessibility();
 		// Switch ALL feedback cards to PT or EN automatically
 		document.querySelectorAll('.rk-feedback-card').forEach(function (card) {
 			const img = card.querySelector('img');
@@ -489,6 +514,17 @@ document.addEventListener('DOMContentLoaded', function () {
 			applyGlobalLang(navLang.startsWith('pt') ? 'pt' : 'en', false);
 		}
 	})();
+
+	// Dynamic elements (carousel dots, lightbox, cookie banner, late menus)
+	// created after the language was applied still get accessible names in
+	// the active language, including a persisted EN on first load.
+	let a11yTimer = 0;
+	const a11yObserver = new MutationObserver(function () {
+		if (a11yTimer) return;
+		a11yTimer = setTimeout(function () { a11yTimer = 0; applyAccessibility(); }, 60);
+	});
+	if (document.body) a11yObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label', 'alt', 'placeholder', 'title'] });
+	window.addEventListener('load', function () { applyAccessibility(); setTimeout(applyAccessibility, 700); });
 
 	// =========================================================
 	// 2. Mobile Header Drawer Toggle

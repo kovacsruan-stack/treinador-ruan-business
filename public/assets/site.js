@@ -71,11 +71,13 @@ function trackMetaEvent(name, parameters = {}) {
 }
 
 function hideCookieConsent() {
-  document.querySelector('#cookie-consent').hidden = true;
+  const el = document.querySelector('#cookie-consent');
+  if (el) el.hidden = true;
 }
 
 function showCookieConsent() {
-  document.querySelector('#cookie-consent').hidden = false;
+  const el = document.querySelector('#cookie-consent');
+  if (el) el.hidden = false;
 }
 
 async function initializeMetaPixel() {
@@ -144,15 +146,17 @@ function saveMarketingConsent(accepted) {
   });
 }
 
+// Null-safe: pages without the banner (or with the preferences button as
+// [data-cookie-preferences]) must not abort the rest of this script.
 document
   .querySelector('#cookie-accept')
-  .addEventListener('click', () => saveMarketingConsent(true));
+  ?.addEventListener('click', () => saveMarketingConsent(true));
 document
   .querySelector('#cookie-reject')
-  .addEventListener('click', () => saveMarketingConsent(false));
+  ?.addEventListener('click', () => saveMarketingConsent(false));
 document
-  .querySelector('#cookie-preferences')
-  .addEventListener('click', showCookieConsent);
+  .querySelectorAll('#cookie-preferences, [data-cookie-preferences]')
+  .forEach((el) => el.addEventListener('click', showCookieConsent));
 
 const leadForm = document.querySelector('#lead-form');
 const leadMessage = document.querySelector('#lead-message');
