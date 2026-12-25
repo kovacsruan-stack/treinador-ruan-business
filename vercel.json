@@ -96,6 +96,36 @@
       "source": "/privacy-en.html",
       "destination": "/privacy-en",
       "permanent": true
+    },
+    {
+      "source": "/termos",
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
+      "source": "/termos/",
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
+      "source": "/termos.html",
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
+      "source": "/privacidade",
+      "destination": "/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/privacidade/",
+      "destination": "/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/privacidade.html",
+      "destination": "/privacy",
+      "permanent": true
     }
   ]
 }
