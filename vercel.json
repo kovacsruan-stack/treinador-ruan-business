@@ -76,6 +76,26 @@
       "source": "/articles/hamburguer-smash-caseiro-com-batatas/",
       "destination": "/articles/hamburguer-prensado-caseiro-com-batatas/",
       "permanent": true
+    },
+    {
+      "source": "/terms.html",
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
+      "source": "/terms-en.html",
+      "destination": "/terms-en",
+      "permanent": true
+    },
+    {
+      "source": "/privacy.html",
+      "destination": "/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/privacy-en.html",
+      "destination": "/privacy-en",
+      "permanent": true
     }
   ]
 }
