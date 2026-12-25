@@ -208,6 +208,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		'página de suporte': 'support page',
 		'Treino com direção.': 'Guided training.',
 		'Treino com direção, receitas práticas e suporte simples no MFIT para evoluir no seu ritmo.': 'Guided training, practical recipes, and simple support on MFIT to progress at your own pace.',
+		'Treino com direção, alimentação prática e acompanhamento no MFIT para evoluir no seu ritmo.': 'Guided training, practical nutrition, and simple support on MFIT to progress at your own pace.',
 		'Treino de teste de 1 dia no MFIT': '1-day trial workout on MFIT',
 		'Sem cartão e sem renovação automática': 'No card and no automatic renewal',
 		'O treino liberado permanece na sua conta': 'Your unlocked workout stays in your account',
