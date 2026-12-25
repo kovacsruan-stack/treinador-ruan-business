@@ -19,16 +19,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/tema/ruan-unified.css?v=2">
+<link rel="stylesheet" href="/assets/tema/ruan-unified.css?v=9">
 
 
 </head>
 <body class="rk-onb-page" data-title-en="Start Your Free Trial | Ruan Kovacs">
   <div class="rk-onb-shell">
     <div class="rk-onb-card" id="rk-onboarding">
-      <div class="rk-onb-top">
+      <div class="rk-onb-progress" aria-hidden="true" style="height:6px;background:rgba(0,0,0,.12);border-radius:999px;overflow:hidden;margin-bottom:1rem"><span style="display:block;height:100%;width:12%;background:var(--rk-green,#35d07f);border-radius:999px"></span></div><div class="rk-onb-top">
         <a href="/" class="rk-brand" aria-label="Ruan Kovacs">
-          <img src="/assets/optimized/kovian-logo-800.webp" alt="Logo Ruan Kovacs" width="38" height="38">
+          <img src="/assets/optimized/kovian-logo-800.webp" alt="Logo Ruan Kovacs" width="38" height="38" decoding="async">
           <span>Ruan Kovacs</span>
         </a>
         <div style="display:flex;align-items:center;gap:0.75rem">
@@ -43,17 +43,18 @@
       <!-- TELA 1: Boas-vindas -->
       <section class="rk-onb-step is-active" data-step="0">
         <h1 class="rk-onb-h1" data-en="Welcome to the training method by Ruan Kovacs">Bem-vindo ao método de treino por <em>Ruan Kovacs</em></h1>
-        <p class="rk-onb-sub" data-en="Get your structured workout and practical nutrition plan — all organised inside the MFIT app.">Receba seu plano estruturado de treino e alimentação prática — tudo organizado no app MFIT.</p>
+        <p class="rk-onb-sub" data-en="Essential Protocol: structured training and practical recipes, all organised inside the MFIT app.">Protocolo Essencial: treino estruturado e receitas práticas, tudo organizado no app MFIT.</p>
         <div class="rk-onb-badges">
           <div><strong data-en="1-Day Trial">Trial de 1 dia</strong><span data-en="MFIT Trial Workout">Treino de teste no MFIT</span></div>
           <div><strong data-en="100% Tailored">100% Adaptado</strong><span data-en="Home or gym">Casa ou academia</span></div>
           <div><strong data-en="Practical Recipes">Receitas Práticas</strong><span data-en="Easy for busy days">Fáceis para a rotina</span></div>
         </div>
         <div class="rk-onb-mockup-card">
-          <img src="/assets/mfit/mfit-tela-1-pt.webp" data-src-pt="/assets/mfit/mfit-tela-1-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-1-en.webp" alt="Painel MFIT">
-          <img src="/assets/mfit/mfit-tela-2-pt.webp" data-src-pt="/assets/mfit/mfit-tela-2-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-2-en.webp" alt="Plano de Treino MFIT">
+          <img src="/assets/mfit/mfit-tela-1-pt.webp" data-src-pt="/assets/mfit/mfit-tela-1-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-1-en.webp" alt="Painel MFIT" decoding="async">
+          <img src="/assets/mfit/mfit-tela-2-pt.webp" data-src-pt="/assets/mfit/mfit-tela-2-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-2-en.webp" alt="Plano de Treino MFIT" loading="lazy" decoding="async">
         </div>
         <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Get Started">Começar Agora</button>
+        <p data-en="1-day trial &bull; no card to start &bull; no automatic charge" style="text-align:center;margin:0.9rem 0 0;color:rgba(255,255,255,0.85);font-weight:600">Trial de 1 dia &bull; sem cartão para começar &bull; sem cobrança automática</p>
       </section>
 
       <!-- TELA 2: Objetivo -->
@@ -71,23 +72,82 @@
         <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue" disabled>Continuar</button>
       </section>
 
+
+      <!-- Perguntas de personalização -->
+      <section class="rk-onb-step" data-step="q-level">
+        <h1 class="rk-onb-h1" data-en="What is your current training level?">Qual é seu nível atual de treino?</h1>
+        <p class="rk-onb-sub" data-en="Choose the option closest to your routine today.">Escolha a opção mais próxima da sua rotina hoje.</p>
+        <div class="rk-onb-options" data-key="level">
+          <button type="button" class="rk-onb-opt" data-val="Iniciante" data-val-en="Beginner"><span data-en="Beginner">Iniciante</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Intermediário" data-val-en="Intermediate"><span data-en="Intermediate">Intermediário</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Avançado" data-val-en="Advanced"><span data-en="Advanced">Avançado</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Voltando após uma pausa" data-val-en="Returning after a break"><span data-en="Returning after a break">Voltando após uma pausa</span><span class="rk-onb-radio"></span></button>
+        </div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue" disabled>Continuar</button>
+      </section>
+      <section class="rk-onb-step" data-step="q-location">
+        <h1 class="rk-onb-h1" data-en="Where will you train?">Onde você vai treinar?</h1>
+        <p class="rk-onb-sub" data-en="This helps match the workout to your equipment.">Isso ajuda a adaptar o treino aos equipamentos disponíveis.</p>
+        <div class="rk-onb-options" data-key="training_location">
+          <button type="button" class="rk-onb-opt" data-val="Academia completa" data-val-en="Full gym"><span data-en="Full gym">Academia completa</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Casa com halteres" data-val-en="Home with dumbbells"><span data-en="Home with dumbbells">Casa com halteres</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Casa sem equipamentos" data-val-en="Home without equipment"><span data-en="Home without equipment">Casa sem equipamentos</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Academia e casa" data-val-en="Gym and home"><span data-en="Gym and home">Academia e casa</span><span class="rk-onb-radio"></span></button>
+        </div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue" disabled>Continuar</button>
+      </section>
+      <section class="rk-onb-step" data-step="q-food">
+        <h1 class="rk-onb-h1" data-en="Which recipes fit you best?">Quais receitas combinam com você?</h1>
+        <p class="rk-onb-sub" data-en="This helps suggest practical recipes that fit your routine.">Serve para indicar receitas práticas que encaixam na sua rotina.</p>
+        <div class="rk-onb-options" data-key="food_preference">
+          <button type="button" class="rk-onb-opt" data-val="Sem restrição" data-val-en="No restriction"><span data-en="No restriction">Sem restrição</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Vegetariana" data-val-en="Vegetarian"><span data-en="Vegetarian">Vegetariana</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Vegana" data-val-en="Vegan"><span data-en="Vegan">Vegana</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Prefiro refeições rápidas" data-val-en="I prefer quick meals"><span data-en="I prefer quick meals">Prefiro refeições rápidas</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="Tenho restrição ou alergia" data-val-en="I have a restriction or allergy"><span data-en="I have a restriction or allergy">Tenho restrição ou alergia</span><span class="rk-onb-radio"></span></button>
+        </div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue" disabled>Continuar</button>
+      </section>
+      <section class="rk-onb-step" data-step="q-duration">
+        <h1 class="rk-onb-h1" data-en="How much time do you have per workout?">Quanto tempo você tem por treino?</h1>
+        <p class="rk-onb-sub" data-en="Pick a realistic duration you can repeat.">Escolha uma duração realista que você consiga repetir.</p>
+        <div class="rk-onb-options" data-key="session_duration">
+          <button type="button" class="rk-onb-opt" data-val="Até 20 minutos" data-val-en="Up to 20 minutes"><span data-en="Up to 20 minutes">Até 20 minutos</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="30 minutos" data-val-en="30 minutes"><span data-en="30 minutes">30 minutos</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="45 minutos" data-val-en="45 minutes"><span data-en="45 minutes">45 minutos</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="60 minutos ou mais" data-val-en="60 minutes or more"><span data-en="60 minutes or more">60 minutos ou mais</span><span class="rk-onb-radio"></span></button>
+        </div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue" disabled>Continuar</button>
+      </section>
+      <section class="rk-onb-step" data-step="q-frequency">
+        <h1 class="rk-onb-h1" data-en="How many days per week can you train?">Quantos dias por semana você consegue treinar?</h1>
+        <p class="rk-onb-sub" data-en="Consistency matters more than an impossible schedule.">Constância importa mais que uma agenda impossível.</p>
+        <div class="rk-onb-options" data-key="weekly_frequency">
+          <button type="button" class="rk-onb-opt" data-val="2 dias" data-val-en="2 days"><span data-en="2 days">2 dias</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="3 dias" data-val-en="3 days"><span data-en="3 days">3 dias</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="4 dias" data-val-en="4 days"><span data-en="4 days">4 dias</span><span class="rk-onb-radio"></span></button>
+          <button type="button" class="rk-onb-opt" data-val="5 dias ou mais" data-val-en="5 days or more"><span data-en="5 days or more">5 dias ou mais</span><span class="rk-onb-radio"></span></button>
+        </div>
+        <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue" disabled>Continuar</button>
+      </section>
+
       <!-- TELA 3: Valor 1 (App MFIT) -->
       <section class="rk-onb-step" data-step="2">
         <h1 class="rk-onb-h1" data-en="We've got you. Our method helps you build healthy habits that actually stick">Conte com a gente. Nosso método ajuda você a <em>construir hábitos saudáveis que realmente ficam</em></h1>
-        <p class="rk-onb-sub"><span data-en="Structured training and practical nutrition plan so you can">Plano estruturado de treino e alimentação prática para você</span> <span id="rk-onb-goal-echo" data-en="progress">evoluir</span> <span data-en="at a realistic pace.">em um ritmo realista.</span></p>
+        <p class="rk-onb-sub"><span data-en="Structured training and practical recipes so you can">Treino estruturado e receitas práticas para você</span> <span id="rk-onb-goal-echo" data-en="progress">evoluir</span> <span data-en="at a realistic pace.">em um ritmo realista.</span></p>
         <div class="rk-onb-mockup-card">
-          <img src="/assets/mfit/mfit-mao-pt.webp" data-src-pt="/assets/mfit/mfit-mao-pt.webp" data-src-en="/assets/mfit-en/mfit-mao-en.webp" alt="Treinos no MFIT">
-          <img src="/assets/mfit/mfit-tela-2-pt.webp" data-src-pt="/assets/mfit/mfit-tela-2-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-2-en.webp" alt="Acompanhamento no MFIT">
+          <img src="/assets/mfit/mfit-mao-pt.webp" data-src-pt="/assets/mfit/mfit-mao-pt.webp" data-src-en="/assets/mfit-en/mfit-mao-en.webp" alt="Treinos no MFIT" loading="lazy" decoding="async">
+          <img src="/assets/mfit/mfit-tela-2-pt.webp" data-src-pt="/assets/mfit/mfit-tela-2-pt.webp" data-src-en="/assets/mfit-en/mfit-tela-2-en.webp" alt="Acompanhamento no MFIT" loading="lazy" decoding="async">
         </div>
         <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue">Continuar</button>
       </section>
 
       <!-- TELA 4: Valor 2 (Alimentação Prática) -->
       <section class="rk-onb-step" data-step="3">
-        <h1 class="rk-onb-h1" data-en="Practical nutrition that fits your daily routine">Alimentação prática que <em>encaixa na sua rotina</em></h1>
-        <p class="rk-onb-sub" data-en="Hundreds of quick, tasty recipes to support your results without restrictive diets.">Centenas de receitas simples, rápidas e saborosas para sustentar seus resultados sem dietas malucas.</p>
+        <h1 class="rk-onb-h1" data-en="Practical recipes that fit your daily routine">Receitas práticas que <em>encaixam na sua rotina</em></h1>
+        <p class="rk-onb-sub" data-en="244 quick, tasty recipes to support your results without restrictive diets.">244 receitas simples, rápidas e saborosas para sustentar seus resultados sem dietas malucas.</p>
         <div class="rk-onb-mockup-card">
-          <img src="/assets/optimized/comida-deliciosa-celular-panquecas-mao-800.webp" alt="Receitas práticas">
+          <img src="/assets/optimized/comida-deliciosa-celular-panquecas-mao-800.webp" alt="Receitas práticas" loading="lazy" decoding="async">
         </div>
         <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue">Continuar</button>
       </section>
@@ -97,7 +157,7 @@
         <h1 class="rk-onb-h1" data-en="Efficient workouts designed for busy schedules">Treinos eficientes pensados para <em>rotinas corridas</em></h1>
         <p class="rk-onb-sub" data-en="Focused sessions at home or in the gym, with demo videos and progress tracked on MFIT.">Sessões diretas ao ponto em casa ou na academia, com vídeos demonstrativos e evolução registrada no MFIT.</p>
         <div class="rk-onb-mockup-card">
-          <img src="/assets/optimized/treino-em-casa-com-halteres-e-app-f2-itness-1-800.webp" alt="Treino em casa ou academia">
+          <img src="/assets/optimized/treino-em-casa-com-halteres-e-app-f2-itness-1-800.webp" alt="Treino em casa ou academia" loading="lazy" decoding="async">
         </div>
         <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue">Continuar</button>
       </section>
@@ -113,28 +173,28 @@
         </div>
         <div class="rk-carousel-track" style="margin-bottom:1.75rem">
         <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-08.jpg" data-src-pt="/assets/alunos/relato-transformacao-08.jpg" data-src-en="/assets/alunos-en/feedback-en-01.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 1">
-          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-08.jpg" alt="Resultado de aluno 1" loading="lazy"></div>
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-08.jpg" alt="Resultado de aluno 1" loading="lazy" decoding="async"></div>
         </article>
         <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-07.jpg" data-src-pt="/assets/alunos/relato-transformacao-07.jpg" data-src-en="/assets/alunos-en/feedback-en-02.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 2">
-          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-07.jpg" alt="Resultado de aluno 2" loading="lazy"></div>
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-07.jpg" alt="Resultado de aluno 2" loading="lazy" decoding="async"></div>
         </article>
         <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-09.jpg" data-src-pt="/assets/alunos/relato-transformacao-09.jpg" data-src-en="/assets/alunos-en/feedback-en-03.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 3">
-          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-09.jpg" alt="Resultado de aluno 3" loading="lazy"></div>
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-09.jpg" alt="Resultado de aluno 3" loading="lazy" decoding="async"></div>
         </article>
         <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-01.jpg" data-src-pt="/assets/alunos/relato-transformacao-01.jpg" data-src-en="/assets/alunos-en/feedback-en-04.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 4">
-          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-01.jpg" alt="Resultado de aluno 4" loading="lazy"></div>
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-01.jpg" alt="Resultado de aluno 4" loading="lazy" decoding="async"></div>
         </article>
         <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-02.jpg" data-src-pt="/assets/alunos/relato-transformacao-02.jpg" data-src-en="/assets/alunos-en/feedback-en-05.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 5">
-          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-02.jpg" alt="Resultado de aluno 5" loading="lazy"></div>
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-02.jpg" alt="Resultado de aluno 5" loading="lazy" decoding="async"></div>
         </article>
         <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-03.jpg" data-src-pt="/assets/alunos/relato-transformacao-03.jpg" data-src-en="/assets/alunos-en/feedback-en-06.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 6">
-          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-03.jpg" alt="Resultado de aluno 6" loading="lazy"></div>
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-03.jpg" alt="Resultado de aluno 6" loading="lazy" decoding="async"></div>
         </article>
         <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-04.jpg" data-src-pt="/assets/alunos/relato-transformacao-04.jpg" data-src-en="/assets/alunos-en/feedback-en-07.webp" style="flex:0 0 260px" aria-label="Ampliar relato 7">
-          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-04.jpg" alt="Resultado de aluno 7" loading="lazy"></div>
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-04.jpg" alt="Resultado de aluno 7" loading="lazy" decoding="async"></div>
         </article>
         <article class="rk-feedback-card" data-lightbox="/assets/alunos/relato-transformacao-05.jpg" data-src-pt="/assets/alunos/relato-transformacao-05.jpg" data-src-en="/assets/alunos-en/feedback-en-08.jpg" style="flex:0 0 260px" aria-label="Ampliar relato 8">
-          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-05.jpg" alt="Resultado de aluno 8" loading="lazy"></div>
+          <div class="rk-feedback-photo" style="aspect-ratio:auto;height:100%"><img src="/assets/alunos/relato-transformacao-05.jpg" alt="Resultado de aluno 8" loading="lazy" decoding="async"></div>
         </article></div>
         <button type="button" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-onb-next data-en="Continue">Continuar</button>
       </section>
@@ -159,7 +219,7 @@
         <h1 class="rk-onb-h1" data-en="You can do this." style="text-align:center">Você consegue.</h1>
         <p class="rk-onb-sub" data-en="Ruan Kovacs believes in keeping things simple:" style="text-align:center">Ruan Kovacs acredita em <strong style="color:var(--rk-green)">manter as coisas simples:</strong></p>
         <div class="rk-video-box" style="margin-bottom:1.75rem">
-          <video class="site-video" playsinline poster="/assets/ruan-trabalho-institucional-poster.jpg">
+          <video class="site-video" playsinline poster="/assets/ruan-trabalho-institucional-poster.jpg" preload="metadata">
             <source src="/assets/ruan-trabalho-institucional-web.mp4" type="video/mp4">
           </video>
           <button type="button" class="rk-vid-btn rk-vid-play" aria-label="Reproduzir vídeo">▶</button>
@@ -171,20 +231,24 @@
       <!-- TELA 9: Cadastro + Acesso ao Treino de Teste no MFIT (Trial de 1 dia) -->
       <section class="rk-onb-step" data-step="8">
         <h1 class="rk-onb-h1" data-en="Unlock your 1-day MFIT trial workout">Libere seu <em>treino de teste no MFIT</em></h1>
-        <p class="rk-onb-sub" data-en="No-commitment 1-day trial. Fill in your details below for instant access.">Trial de 1 dia sem compromisso. Preencha seus dados abaixo para receber o acesso imediato.</p>
+        <p class="rk-onb-sub" data-en="No-commitment 1-day trial, with no card and no payment to start. Fill in your details below for instant access.">Trial de 1 dia sem compromisso, sem cartão e sem pagamento para começar. Preencha seus dados abaixo para receber o acesso imediato.</p>
+        <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:14px;padding:1rem 1.1rem;margin:0 0 1.25rem;color:rgba(255,255,255,0.92);line-height:1.55">
+          <ul style="margin:0;padding-left:1.2rem"><li>Treino de teste de 1 dia no MFIT</li><li>Sem cartão e sem cobrança automática</li><li>O treino liberado permanece na sua conta</li></ul><p style="margin:.75rem 0 0">Seu Protocolo Essencial não expira. Suporte simples por 15 dias a partir da confirmação.</p>
+          <p style="margin:0.6rem 0 0"><span data-en="Need help?">Precisa de ajuda?</span> <a href="/support/" data-en="Support page" style="color:var(--rk-green);font-weight:700;text-decoration:underline">Página de suporte</a></p>
+        </div>
         <form id="rk-onb-form" class="rk-capture-form" style="max-width:100%">
           <input type="text" name="nome" placeholder="Seu nome completo" required autocomplete="name">
           <input type="email" name="email" placeholder="Seu melhor e-mail" required autocomplete="email">
-          <input type="text" name="whatsapp" placeholder="WhatsApp com DDD" required autocomplete="tel">
-          <label class="rk-check"><input type="checkbox" required><span><span data-en="I am over 18, have read the">Tenho mais de 18 anos, li a</span> <a href="/privacy.html" data-en="Privacy Policy" style="color:var(--rk-green);text-decoration:underline">Política de Privacidade</a> <span data-en="and accept the">e aceito os</span> <a href="/terms.html" data-en="Terms" style="color:var(--rk-green);text-decoration:underline">Termos</a>.</span></label>
-          <label class="rk-check"><input type="checkbox"><span data-en="I want to receive free recipes and training tips from Ruan Kovacs by email.">Quero receber receitas e dicas gratuitas de Ruan Kovacs por e-mail.</span></label>
+          <div class="rk-phone-row"><select name="phone_country" aria-label="País do telefone"><option value="+55" selected>🇧🇷 +55</option><option value="+351">🇵🇹 +351</option><option value="+1">🇺🇸 +1</option><option value="+34">🇪🇸 +34</option><option value="+44">🇬🇧 +44</option><option value="+49">🇩🇪 +49</option><option value="+33">🇫🇷 +33</option><option value="+39">🇮🇹 +39</option><option value="+54">🇦🇷 +54</option><option value="+56">🇨🇱 +56</option><option value="+57">🇨🇴 +57</option><option value="+52">🇲🇽 +52</option><option value="other">🌍 Outro país</option></select><input type="tel" name="phone_country_code" placeholder="+ código" inputmode="tel" maxlength="5" style="display:none;max-width:92px" aria-label="Código do país"><input type="tel" name="whatsapp" placeholder="Telefone com DDD (para envio do acesso)" inputmode="tel" maxlength="15" required autocomplete="tel-national"></div>
+          <label class="rk-check"><input type="checkbox" name="consent" required><span><span data-en="I am over 18, have read the">Tenho mais de 18 anos, li a</span> <a href="/privacy.html" data-en="Privacy Policy" style="color:var(--rk-green);text-decoration:underline">Política de Privacidade</a> <span data-en="and accept the">e aceito os</span> <a href="/terms.html" data-en="Terms" style="color:var(--rk-green);text-decoration:underline">Termos</a>.</span></label>
+          <label class="rk-check"><input type="checkbox" name="marketing_opt_in"><span data-en="I want to receive free recipes and training tips from Ruan Kovacs by email.">Quero receber receitas e dicas gratuitas de Ruan Kovacs por e-mail.</span></label>
           <p id="rk-onb-err" style="color:#fca5a5;margin:0"></p>
           <button type="submit" class="rk-btn rk-btn-green rk-btn-lg rk-btn-full" data-en="Unlock My 1-Day MFIT Trial Workout">Liberar Treino de Teste no MFIT</button>
         </form>
         <div id="rk-onb-done" style="display:none;text-align:center;padding:1.5rem 0">
           <span class="rk-pill" data-en="Access Unlocked">Acesso Liberado</span>
           <h2 style="color:#fff;font-size:2rem;margin:0.75rem 0"><span data-en="Welcome,">Bem-vindo(a),</span> <span id="rk-onb-done-name"></span>!</h2>
-          <p data-en="Your details are in! Click below to start your 1-day MFIT trial workout." style="color:rgba(255,255,255,0.85);margin:0 0 1.75rem">Seu cadastro foi recebido. Clique abaixo para acessar seu treino de teste no MFIT (Trial de 1 dia).</p>
+          <p style="color:rgba(255,255,255,0.92);margin:0 0 1rem">Seu treino de teste de 1 dia está pronto para liberação.</p><ul style="color:#fff;margin:0 0 1.5rem;padding-left:1.2rem"><li>1 dia de treino no MFIT</li><li>Sem cartão e sem cobrança automática</li><li>O treino liberado permanece na sua conta</li></ul>
           <a href="https://desafio.mfitpersonal.com.br/desafio/157r" class="rk-btn rk-btn-green rk-btn-lg" data-en="Start My MFIT Trial Workout →">Acessar Treino de Teste no MFIT →</a>
         </div>
       </section>
@@ -195,10 +259,10 @@
     <div class="rk-footer-top">
       <div class="rk-footer-brand">
         <a href="/" class="rk-brand" aria-label="Ruan Kovacs">
-          <img src="/assets/optimized/kovian-logo-800.webp" alt="Logo Ruan Kovacs" width="42" height="42">
+          <img src="/assets/optimized/kovian-logo-800.webp" alt="Logo Ruan Kovacs" width="42" height="42" loading="lazy" decoding="async">
           <span>Ruan Kovacs</span>
         </a>
-        <p>Treino com direção, alimentação prática e acompanhamento no MFIT para evoluir no seu ritmo.</p>
+        <p>Treino com direção, receitas práticas e suporte simples no MFIT para evoluir no seu ritmo.</p>
         <a href="https://instagram.com/ruan.kovacs" target="_blank" rel="noopener noreferrer" class="rk-insta-link" aria-label="Instagram Ruan Kovacs">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle></svg> <span>@ruan.kovacs</span>
         </a>
@@ -228,6 +292,6 @@
   </div>
 </footer>
 <div id="cookie-consent" class="cookie-consent" role="region" aria-label="Consentimento de cookies" hidden style="position:fixed;z-index:9999;left:16px;right:16px;bottom:16px;max-width:540px;margin:auto;background:#111;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45)"><p style="margin:0 0 12px"><span data-en="We use essential cookies and, with your consent, analytics cookies to improve the site.">Usamos cookies essenciais e, com seu consentimento, cookies de medição para melhorar o site.</span> <a href="/privacy.html" style="color:#18e58c;text-decoration:underline">Privacidade</a></p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="cookie-reject" type="button" class="rk-btn rk-btn-sm" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)">Recusar</button><button id="cookie-accept" type="button" class="rk-btn rk-btn-green rk-btn-sm">Aceitar</button></div></div>
-<script src="/assets/tema/ruan-unified.js?v=6" defer></script>
+<script src="/assets/tema/ruan-unified.js?v=10" defer></script>
 <script src="/assets/site.js" defer></script>
-</body></html>
+<script>(()=>{const i=document.querySelector("input[name=whatsapp]"),c=document.querySelector("select[name=phone_country]"),o=document.querySelector("input[name=phone_country_code]");if(!i||!c)return;const syncOther=()=>{if(o){o.style.display=c.value==="other"?"":"none";o.required=c.value==="other"}};c.addEventListener("change",syncOther);syncOther();const mask=()=>{let v=i.value.replace(/\D/g,"");if(c.value==="+55"){v=v.slice(0,11);i.value=v.length>6?`(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`:v.length>2?`(${v.slice(0,2)}) ${v.slice(2)}`:v}else i.value=v.slice(0,15)};i.addEventListener("input",mask);c.addEventListener("change",mask)})()</script></body></html>

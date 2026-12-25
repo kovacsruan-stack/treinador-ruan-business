@@ -292,7 +292,7 @@
   setTimeout(f, 700);
   setTimeout(f, 1800);
 })();
-/* Essencial final: comida local, MFIT x2, hero mobile gradiente, rodape menus topo, feedbacks grade fullscreen, preco unico US29.90/89 */
+/* Essencial final: comida local, MFIT x2, hero mobile gradiente, rodape menus topo, feedbacks grade fullscreen. SEM preco no site (decisao 24/12/2026): preco so no fluxo de venda/checkout. */
 (function () {
   function run() {
     try {
@@ -314,14 +314,8 @@
           i.alt = 'Pilha de panquecas com mirtilos e mel';
         }
       });
-      document.querySelectorAll('[data-price-essencial]').forEach(function (e) {
-        e.textContent = 'US$ 29.90';
-      });
-      document
-        .querySelectorAll('[data-price-consultoria]')
-        .forEach(function (e) {
-          e.textContent = 'US$ 89/mês';
-        });
+      /* precos nao sao exibidos no site: elementos [data-price-*] ficam vazios/ocultos */
+      document.querySelectorAll('[data-price-essencial],[data-price-consultoria]').forEach(function (e) { e.textContent = ''; e.style.display = 'none'; });
       var home =
         location.pathname === '/' || location.pathname === '/index.html';
       var foot = document.querySelector('footer');
@@ -391,13 +385,6 @@
             });
           });
         }
-        if (foot && !document.getElementById('preco-final')) {
-          var p = document.createElement('section');
-          p.id = 'preco-final';
-          p.innerHTML =
-            '<h2 style="text-align:center">Preço único, sem pegadinha</h2><div class="preco-final"><article><h3>Protocolo Essencial</h3><p><strong style="font-size:2rem">US$ 29.90</strong></p><p>Pagamento único.</p><a href="/comecar/">Começar agora</a></article><article><h3>Consultoria</h3><p><strong style="font-size:2rem">US$ 89/mês</strong></p><p>Acompanhamento individual.</p><a href="/comecar/">Começar agora</a></article></div>';
-          foot.parentNode.insertBefore(p, foot);
-        }
       }
       if (/^\/(recipes|resources)/.test(location.pathname)) {
         document.querySelectorAll('h2,h3').forEach(function (h) {
@@ -415,7 +402,7 @@
           b.style.cssText =
             'max-width:900px;margin:18px auto;padding:16px 20px;border-radius:16px;background:#dcfce7;color:#111;text-align:center;font-weight:700';
           b.textContent =
-            'Conteúdo gratuito desta página. O Protocolo Essencial completo custa US$ 29.90 (pagamento único); a Consultoria, US$ 89/mês.';
+            'Conteúdo gratuito desta página. Para conhecer o Protocolo Essencial completo e a Consultoria mensal, comece pelo treino de teste no MFIT.';
           var main = document.querySelector('main') || document.body;
           main.insertBefore(b, main.firstChild);
         }
