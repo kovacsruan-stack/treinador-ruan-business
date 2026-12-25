@@ -315,12 +315,7 @@
         }
       });
       /* precos nao sao exibidos no site: elementos [data-price-*] ficam vazios/ocultos */
-      document
-        .querySelectorAll('[data-price-essencial],[data-price-consultoria]')
-        .forEach(function (e) {
-          e.textContent = '';
-          e.style.display = 'none';
-        });
+      document.querySelectorAll('[data-price-essencial],[data-price-consultoria]').forEach(function (e) { e.textContent = ''; e.style.display = 'none'; });
       var home =
         location.pathname === '/' || location.pathname === '/index.html';
       var foot = document.querySelector('footer');
