@@ -42,7 +42,7 @@
               "elType": "widget",
               "widgetType": "text-editor",
               "settings": {
-                "editor": "<p>Acesse todos os meus pacotes de receitas gratuitos, e-books e PDFs para baixar em um só lugar. — Ruan Kovacs</p>"
+                "editor": "<p>Acesse todos os meus guias gratuitos em PDF para baixar em um só lugar. — Ruan Kovacs</p>"
               },
               "elements": []
             }
@@ -612,7 +612,7 @@
               "elType": "widget",
               "widgetType": "heading",
               "settings": {
-                "title": "15 Receitas Práticas para Preparar em Lote",
+                "title": "Marmitas para a Semana",
                 "header_size": "h2",
                 "title_color": "#000000"
               },

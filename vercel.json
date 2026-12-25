@@ -56,6 +56,26 @@
       "source": "/materiais/",
       "destination": "/resources",
       "permanent": false
+    },
+    {
+      "source": "/articles/fibermaxxing-como-incluir-mais-fibras",
+      "destination": "/articles/mais-fibras-no-dia-a-dia",
+      "permanent": true
+    },
+    {
+      "source": "/articles/fibermaxxing-como-incluir-mais-fibras/",
+      "destination": "/articles/mais-fibras-no-dia-a-dia/",
+      "permanent": true
+    },
+    {
+      "source": "/articles/hamburguer-smash-caseiro-com-batatas",
+      "destination": "/articles/hamburguer-prensado-caseiro-com-batatas",
+      "permanent": true
+    },
+    {
+      "source": "/articles/hamburguer-smash-caseiro-com-batatas/",
+      "destination": "/articles/hamburguer-prensado-caseiro-com-batatas/",
+      "permanent": true
     }
   ]
 }

@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/tema/ruan-unified.css?v=9">
+<link rel="stylesheet" href="/assets/tema/ruan-unified.css?v=11">
 
 
 </head>
@@ -37,7 +37,7 @@
         <li><a href="/recipes/">Receitas</a></li>
         <li><a href="/resources/">Materiais Gratuitos</a></li>
         <li><a href="/articles/" class="is-current">Blog</a></li>
-        <li><a href="/#duvidas">Dúvidas</a></li>
+        <li><a href="/#duvidas">Dúvidas e Suporte</a></li>
       </ul>
     </nav>
     <div class="rk-header-right">
@@ -57,7 +57,7 @@
     <a href="/recipes/">Receitas</a>
     <a href="/resources/">Materiais Gratuitos</a>
     <a href="/articles/">Blog</a>
-    <a href="/#duvidas">Dúvidas</a>
+    <a href="/#duvidas">Dúvidas e Suporte</a>
   </div>
 </header>
 <main>
@@ -70,9 +70,34 @@
       </div>
     </section>
   </div>
+    <section class="rk-section rk-section-white" style="padding-bottom:0">
+    <div class="rk-container">
+      <div class="rk-blog-tools" role="search">
+        <label class="rk-blog-search">
+          <span data-en="Search articles">Buscar artigos</span>
+          <input type="search" id="rk-blog-search" placeholder="Ex.: força, sono, proteína" data-placeholder-en="E.g. strength, sleep, protein" autocomplete="off">
+        </label>
+        <label class="rk-blog-filter">
+          <span data-en="Category">Categoria</span>
+          <select id="rk-blog-category">
+            <option value="" data-en="All categories">Todas as categorias</option>
+            <option value="forca" data-en="Strength">Força</option>
+            <option value="treino" data-en="Training">Treino</option>
+            <option value="nutricao" data-en="Nutrition">Nutrição</option>
+            <option value="receitas" data-en="Recipes">Receitas</option>
+            <option value="preparo-de-refeicoes" data-en="Meal prep">Preparo de Refeições</option>
+            <option value="bem-estar" data-en="Well-being">Bem-estar</option>
+            <option value="motivacao" data-en="Motivation">Motivação</option>
+            <option value="iniciantes" data-en="Beginners">Iniciantes</option>
+          </select>
+        </label>
+      </div>
+      <p id="rk-blog-empty" class="rk-blog-empty" hidden data-en="No articles found. Try another search or category.">Nenhum artigo encontrado. Tente outra busca ou categoria.</p>
+    </div>
+  </section>
   <section class="rk-section rk-section-white">
-    <div class="rk-container rk-grid-3">
-      <a href="/articles/como-comecar-no-treino-de-forca-sem-complicacao/" class="rk-card">
+    <div class="rk-container rk-grid-3" id="rk-blog-grid">
+      <a href="/articles/como-comecar-no-treino-de-forca-sem-complicacao/" class="rk-card" data-category="forca">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Strength">Força</span>
           <h3 data-en="How to start strength training without complications">Como começar no treino de força sem complicação</h3>
@@ -82,7 +107,7 @@
           <img src="/assets/blog-capas/como-comecar-no-treino-de-forca-sem-complicacao.webp" alt="Como começar no treino de força sem complicação" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/guia-simples-para-listas-de-ingredientes/" class="rk-card">
+      <a href="/articles/guia-simples-para-listas-de-ingredientes/" class="rk-card" data-category="nutricao">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Nutrition">Nutrição</span>
           <h3 data-en="What&#x27;s in your food? A Simple Guide to Ingredient Lists">O que há na sua comida? Um guia simples para listas de ingredientes</h3>
@@ -92,17 +117,17 @@
           <img src="/assets/blog-capas/whats-in-your-food-a-simple-guide-to-ingredient-lists.webp" alt="O que há na sua comida? Um guia simples para listas de ingredientes" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/forca-ao-tomar-medicamentos-para-perder-peso/" class="rk-card">
+      <a href="/articles/forca-ao-tomar-medicamentos-para-perder-peso/" class="rk-card" data-category="treino">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Training">Treino</span>
           <h3 data-en="How to Gain Strength If You&#x27;re Taking Weight Loss Medications">Como ganhar força se você estiver tomando medicamentos para perder peso</h3>
-          <p data-en="When it comes to weight loss, what works for some may not work for others.">Quando se trata de perda de peso, o que funciona para alguns pode não funcionar para outros.</p>
+          <p data-en="Strength training helps preserve muscle and energy while using weight-loss medication. See how to start safely.">O treino de força ajuda a preservar massa muscular e disposição durante o uso de medicamentos para perder peso. Veja como começar com segurança.</p>
         </div>
         <div class="rk-card-media">
           <img src="/assets/blog-capas/how-to-build-strength-if-youre-on-weight-loss-drugs.webp" alt="Como ganhar força se você estiver tomando medicamentos para perder peso" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/progressao-de-carga-o-segredo-para-evoluir/" class="rk-card">
+      <a href="/articles/progressao-de-carga-o-segredo-para-evoluir/" class="rk-card" data-category="forca">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Strength">Força</span>
           <h3 data-en="Load progression: the secret to getting off the plateau">Progressão de carga: o segredo para sair do platô</h3>
@@ -112,7 +137,7 @@
           <img src="/assets/blog-capas/progressao-de-carga-o-segredo-para-evoluir.webp" alt="Progressão de carga: o segredo para sair do platô" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/treino-em-casa-ou-academia-qual-escolher/" class="rk-card">
+      <a href="/articles/treino-em-casa-ou-academia-qual-escolher/" class="rk-card" data-category="treino">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Training">Treino</span>
           <h3 data-en="Training at home or at the gym: which generates more results?">Treino em casa ou na academia: qual gera mais resultado?</h3>
@@ -122,7 +147,7 @@
           <img src="/assets/blog-capas/treino-em-casa-ou-academia-qual-escolher.webp" alt="Treino em casa ou na academia: qual gera mais resultado?" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/como-voltar-a-treinar-depois-de-meses-parado/" class="rk-card">
+      <a href="/articles/como-voltar-a-treinar-depois-de-meses-parado/" class="rk-card" data-category="iniciantes">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Beginners">Iniciantes</span>
           <h3 data-en="How to get back to training after months off without getting injured">Como voltar a treinar depois de meses parado sem se lesionar</h3>
@@ -132,7 +157,7 @@
           <img src="/assets/blog-capas/como-voltar-a-treinar-depois-de-meses-parado.webp" alt="Como voltar a treinar depois de meses parado sem se lesionar" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/caminhar-e-treino-como-fazer-valer/" class="rk-card">
+      <a href="/articles/caminhar-e-treino-como-fazer-valer/" class="rk-card" data-category="treino">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Training">Treino</span>
           <h3 data-en="Yes, walking is a workout: here&#x27;s how to make it worth it">Sim, caminhar é um treino: veja como fazer valer a pena</h3>
@@ -142,17 +167,17 @@
           <img src="/assets/blog-capas/yes-walking-is-a-workout-heres-how-to-make-it-count.webp" alt="Sim, caminhar é um treino: veja como fazer valer a pena" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/fibermaxxing-como-incluir-mais-fibras/" class="rk-card">
+      <a href="/articles/mais-fibras-no-dia-a-dia/" class="rk-card" data-category="nutricao">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Nutrition">Nutrição</span>
-          <h3 data-en="Fibermaxxing explained: how to include more fiber in your diet">Fibermaxxing explicado: como incluir mais fibras em sua dieta</h3>
+          <h3 data-en="More fiber every day: how to add it without the fuss">Mais fibras no dia a dia: como incluir sem complicação</h3>
           <p data-en="If you have spent any time on social media recently, you may have come across fibremaxxing, the trend that encourages eating more fiber and a greater variety of plants.">Se você passou algum tempo nas redes sociais recentemente, pode ter se deparado com o “fibremaxxing”, tendência que incentiva comer mais fibras e uma maior variedade de plantas.</p>
         </div>
         <div class="rk-card-media">
-          <img src="/assets/blog-capas/fibremaxxing-explained-how-to-get-more-fibre-into-your-diet.webp" alt="Fibermaxxing explicado: como incluir mais fibras em sua dieta" loading="lazy" decoding="async">
+          <img src="/assets/blog-capas/fibremaxxing-explained-how-to-get-more-fibre-into-your-diet.webp" alt="Mais fibras no dia a dia: como incluir sem complicação" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/sono-recuperacao-e-constancia-pilares-do-resultado/" class="rk-card">
+      <a href="/articles/sono-recuperacao-e-constancia-pilares-do-resultado/" class="rk-card" data-category="bem-estar">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Wellbeing">Bem-estar</span>
           <h3 data-en="Sleep, recovery and constancy: the forgotten pillars of results">Sono, recuperação e constância: os pilares esquecidos do resultado</h3>
@@ -162,7 +187,7 @@
           <img src="/assets/blog-capas/sono-recuperacao-e-constancia-pilares-do-resultado.webp" alt="Sono, recuperação e constância: os pilares esquecidos do resultado" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/proteina-no-dia-a-dia-quanto-comer-e-onde-encontrar/" class="rk-card">
+      <a href="/articles/proteina-no-dia-a-dia-quanto-comer-e-onde-encontrar/" class="rk-card" data-category="nutricao">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Nutrition">Nutrição</span>
           <h3 data-en="Protein in everyday life: how much to eat and how to distribute it in meals">Proteína no dia a dia: quanto comer e como distribuir nas refeições</h3>
@@ -172,7 +197,7 @@
           <img src="/assets/blog-capas/proteina-no-dia-a-dia-quanto-comer-e-onde-encontrar.webp" alt="Proteína no dia a dia: quanto comer e como distribuir nas refeições" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/rotina-alimentar-pratica-dia-a-dia/" class="rk-card">
+      <a href="/articles/rotina-alimentar-pratica-dia-a-dia/" class="rk-card" data-category="preparo-de-refeicoes">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Meal Prep">Preparo de Refeições</span>
           <h3 data-en="A practical everyday eating routine">Rotina alimentar prática no dia a dia</h3>
@@ -182,17 +207,17 @@
           <img src="/assets/blog-capas/rotina-alimentar-pratica-dia-a-dia.webp" alt="Rotina alimentar prática no dia a dia" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/hamburguer-smash-caseiro-com-batatas/" class="rk-card">
+      <a href="/articles/hamburguer-prensado-caseiro-com-batatas/" class="rk-card" data-category="receitas">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Recipes">Receitas</span>
-          <h3 data-en="Homemade smash burger with fries">Hambúrguer smash caseiro com batatas fritas</h3>
-          <p data-en="A homemade smash burger with cheese, special sauce and crispy fries, made in a frying pan in about 40 minutes.">Um hambúrguer smash caseiro com queijo, molho especial e batatas fritas crocantes, feito na frigideira em cerca de 40 minutos.</p>
+          <h3 data-en="Homemade pressed burger with fries">Hambúrguer prensado caseiro com batatas fritas</h3>
+          <p data-en="A homemade pressed burger with cheese, special sauce and crispy fries, made in a frying pan in about 40 minutes.">Um hambúrguer prensado caseiro com queijo, molho especial e batatas fritas crocantes, feito na frigideira em cerca de 40 minutos.</p>
         </div>
         <div class="rk-card-media">
-          <img src="/assets/blog-capas/smash-and-grab-burger-with-chips.webp" alt="Hambúrguer smash caseiro com batatas fritas" loading="lazy" decoding="async">
+          <img src="/assets/blog-capas/smash-and-grab-burger-with-chips.webp" alt="Hambúrguer prensado caseiro com batatas fritas" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/como-organizar-suas-refeicoes-da-semana-em-1-hora/" class="rk-card">
+      <a href="/articles/como-organizar-suas-refeicoes-da-semana-em-1-hora/" class="rk-card" data-category="preparo-de-refeicoes">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Meal Prep">Preparo de Refeições</span>
           <h3 data-en="How to organize your meals for the week in less than 1 hour">Como organizar suas refeições da semana em menos de 1 hora</h3>
@@ -202,7 +227,7 @@
           <img src="/assets/blog-capas/como-organizar-suas-refeicoes-da-semana-em-1-hora.webp" alt="Como organizar suas refeições da semana em menos de 1 hora" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/como-manter-o-foco-nos-finais-de-semana-sem-radicalismo/" class="rk-card">
+      <a href="/articles/como-manter-o-foco-nos-finais-de-semana-sem-radicalismo/" class="rk-card" data-category="motivacao">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Motivation">Motivação</span>
           <h3 data-en="How to stay focused on weekends without radicalism">Como manter o foco nos finais de semana sem radicalismo</h3>
@@ -212,7 +237,7 @@
           <img src="/assets/blog-capas/como-manter-o-foco-nos-finais-de-semana-sem-radicalismo.webp" alt="Como manter o foco nos finais de semana sem radicalismo" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/5-sinais-de-progresso-que-nao-aparecem-na-balanca/" class="rk-card">
+      <a href="/articles/5-sinais-de-progresso-que-nao-aparecem-na-balanca/" class="rk-card" data-category="motivacao">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Motivation">Motivação</span>
           <h3 data-en="5 signs that you are making progress that don&#x27;t appear on the scale">5 sinais de que você está progredindo e que não aparecem na balança</h3>
@@ -222,7 +247,7 @@
           <img src="/assets/blog-capas/5-signs-youre-making-progress-that-dont-show-up-on-the-scales.webp" alt="5 sinais de que você está progredindo e que não aparecem na balança" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/perimenopausa-e-treino-de-forca/" class="rk-card">
+      <a href="/articles/perimenopausa-e-treino-de-forca/" class="rk-card" data-category="treino">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Training">Treino</span>
           <h3 data-en="Perimenopause and Strength Training: Why It&#x27;s More Important Than Ever">Perimenopausa e treinamento de força: por que é mais importante do que nunca</h3>
@@ -232,7 +257,7 @@
           <img src="/assets/blog-capas/perimenopause-and-strength-training-why-it-matters-more-than-ever.webp" alt="Perimenopausa e treinamento de força: por que é mais importante do que nunca" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/por-que-desejo-acucar/" class="rk-card">
+      <a href="/articles/por-que-desejo-acucar/" class="rk-card" data-category="nutricao">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Nutrition">Nutrição</span>
           <h3 data-en="Why am I craving sugar?">Por que estou desejando açúcar?</h3>
@@ -242,7 +267,7 @@
           <img src="/assets/blog-capas/why-am-i-craving-sugar.webp" alt="Por que estou desejando açúcar?" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/alimentacao-equilibrada-para-dias-corridos/" class="rk-card">
+      <a href="/articles/alimentacao-equilibrada-para-dias-corridos/" class="rk-card" data-category="preparo-de-refeicoes">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Meal Prep">Preparo de Refeições</span>
           <h3 data-en="Balanced diet in practice for busy days">Alimentação equilibrada na prática para dias corridos</h3>
@@ -252,7 +277,7 @@
           <img src="/assets/blog-capas/alimentacao-equilibrada-para-dias-corridos.webp" alt="Alimentação equilibrada na prática para dias corridos" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/erro-comum-na-perda-de-peso/" class="rk-card">
+      <a href="/articles/erro-comum-na-perda-de-peso/" class="rk-card" data-category="motivacao">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Motivation">Motivação</span>
           <h3 data-en="One of the most common mistakes people make when losing weight">Um dos erros mais comuns que as pessoas cometem na perda de peso</h3>
@@ -262,7 +287,7 @@
           <img src="/assets/blog-capas/one-of-the-most-common-weight-loss-mistakes-people-make.webp" alt="Um dos erros mais comuns que as pessoas cometem na perda de peso" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/quanto-tempo-de-treino-voce-realmente-precisa-por-dia/" class="rk-card">
+      <a href="/articles/quanto-tempo-de-treino-voce-realmente-precisa-por-dia/" class="rk-card" data-category="treino">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Training">Treino</span>
           <h3 data-en="How much training time do you really need per day?">Quanto tempo de treino você realmente precisa por dia?</h3>
@@ -272,7 +297,7 @@
           <img src="/assets/blog-capas/quanto-tempo-de-treino-voce-realmente-precisa-por-dia.webp" alt="Quanto tempo de treino você realmente precisa por dia?" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/treino-de-core-e-abdomen-o-que-realmente-funciona/" class="rk-card">
+      <a href="/articles/treino-de-core-e-abdomen-o-que-realmente-funciona/" class="rk-card" data-category="treino">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Training">Treino</span>
           <h3 data-en="Core and abs training: what really works">Treino de core e abdômen: o que realmente funciona</h3>
@@ -282,7 +307,7 @@
           <img src="/assets/blog-capas/treino-de-core-e-abdomen-o-que-realmente-funciona.webp" alt="Treino de core e abdômen: o que realmente funciona" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/casal-94-e-88-anos-rotina-de-exercicios/" class="rk-card">
+      <a href="/articles/casal-94-e-88-anos-rotina-de-exercicios/" class="rk-card" data-category="treino">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Training">Treino</span>
           <h3 data-en="At 94 and 88, this couple is crushing their workout routine">Aos 94 e 88 anos, este casal está destruindo sua rotina de exercícios</h3>
@@ -292,7 +317,7 @@
           <img src="/assets/blog-capas/at-94-and-88-this-couple-is-smashing-their-fitness-routine.webp" alt="Aos 94 e 88 anos, este casal está destruindo sua rotina de exercícios" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/como-acompanhar-sua-evolucao-de-treino-no-mfit/" class="rk-card">
+      <a href="/articles/como-acompanhar-sua-evolucao-de-treino-no-mfit/" class="rk-card" data-category="treino">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Training">Treino</span>
           <h3 data-en="How to follow your training progress in MFIT step by step">Como acompanhar sua evolução de treino no MFIT passo a passo</h3>
@@ -302,7 +327,7 @@
           <img src="/assets/blog-capas/como-acompanhar-sua-evolucao-de-treino-no-mfit.webp" alt="Como acompanhar sua evolução de treino no MFIT passo a passo" loading="lazy" decoding="async">
         </div>
       </a>
-      <a href="/articles/cardio-ou-musculacao-como-se-comparam/" class="rk-card">
+      <a href="/articles/cardio-ou-musculacao-como-se-comparam/" class="rk-card" data-category="treino">
         <div class="rk-card-body">
           <span class="rk-pill" data-en="Training">Treino</span>
           <h3 data-en="Cardio vs. bodybuilding – how do they compare?">Cardio vs. musculação – como eles se comparam?</h3>
@@ -312,6 +337,13 @@
           <img src="/assets/blog-capas/cardio-vs-weight-training-how-do-they-compare.webp" alt="Cardio vs. musculação – como eles se comparam?" loading="lazy" decoding="async">
         </div>
       </a></div>
+  </section>
+  <section class="rk-section rk-section-light">
+    <div class="rk-container" style="text-align:center;max-width:760px">
+      <h2 class="rk-section-title" data-en="Ready to train with direction?">Pronto para treinar com direção?</h2>
+      <p class="rk-section-sub" data-en="Try the 1-day trial workout on MFIT and see the method in practice.">Experimente o treino de teste de 1 dia no MFIT e veja o método na prática.</p>
+      <p style="margin-top:1.5rem"><a href="/comecar/" class="rk-btn rk-btn-green rk-btn-lg">Teste Grátis</a></p>
+    </div>
   </section>
 </main>
 <footer class="rk-footer">
@@ -334,7 +366,7 @@
           <li><a href="/recipes/">Receitas</a></li>
           <li><a href="/resources/">Materiais Gratuitos</a></li>
           <li><a href="/articles/">Blog</a></li>
-          <li><a href="/#duvidas">Dúvidas</a></li>
+          <li><a href="/#duvidas">Dúvidas e Suporte</a></li>
           <li><a href="/mission/">Missão</a></li>
           <li><a href="/support/">Suporte</a></li>
         </ul>
@@ -352,6 +384,25 @@
   </div>
 </footer>
 <div id="cookie-consent" class="cookie-consent" role="region" aria-label="Consentimento de cookies" hidden style="position:fixed;z-index:9999;left:16px;right:16px;bottom:16px;max-width:540px;margin:auto;background:#111;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45)"><p style="margin:0 0 12px"><span data-en="We use essential cookies and, with your consent, analytics cookies to improve the site.">Usamos cookies essenciais e, com seu consentimento, cookies de medição para melhorar o site.</span> <a href="/privacy.html" style="color:#18e58c;text-decoration:underline">Privacidade</a></p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="cookie-reject" type="button" class="rk-btn rk-btn-sm" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)">Recusar</button><button id="cookie-accept" type="button" class="rk-btn rk-btn-green rk-btn-sm">Aceitar</button></div></div>
-<script src="/assets/tema/ruan-unified.js?v=10" defer></script>
+<script src="/assets/tema/ruan-unified.js?v=11" defer></script>
 <script src="/assets/site.js" defer></script>
+<script>
+(function(){
+  var search=document.getElementById('rk-blog-search');
+  var select=document.getElementById('rk-blog-category');
+  var empty=document.getElementById('rk-blog-empty');
+  var cards=Array.prototype.slice.call(document.querySelectorAll('#rk-blog-grid .rk-card'));
+  function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+  function apply(){
+    var q=norm(search.value.trim()), cat=select.value, visible=0;
+    cards.forEach(function(card){
+      var ok=(!q||norm(card.textContent).indexOf(q)>-1)&&(!cat||card.getAttribute('data-category')===cat);
+      card.hidden=!ok; if(ok)visible++;
+    });
+    empty.hidden=visible!==0;
+  }
+  search.addEventListener('input',apply);
+  select.addEventListener('change',apply);
+})();
+</script>
 </body></html>
