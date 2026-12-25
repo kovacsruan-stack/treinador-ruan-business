@@ -292,7 +292,7 @@
   setTimeout(f, 700);
   setTimeout(f, 1800);
 })();
-/* Essencial final: comida local, MFIT x2, hero mobile gradiente, rodape menus topo, feedbacks grade fullscreen. SEM preco no site (decisao 24/12/2026): preco so no fluxo de venda/checkout. */
+/* Essencial final: comida local, MFIT x2, hero mobile gradiente, rodape menus topo, feedbacks grade fullscreen. SEM preco no site (decisao 24/12/2026): valor so na etapa de confirmacao. */
 (function () {
   function run() {
     try {
