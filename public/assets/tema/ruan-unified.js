@@ -322,12 +322,16 @@ document.addEventListener('DOMContentLoaded', function () {
 			'Fechar': 'Close', 'Reproduzir vídeo': 'Play video', 'Pausar vídeo': 'Pause video',
 			'Ativar ou desativar som': 'Toggle sound', 'Consentimento de cookies': 'Cookie consent',
 			'País do telefone': 'Phone country', 'Código do país': 'Country code',
-			'Instagram Ruan Kovacs': 'Ruan Kovacs on Instagram', 'Logo Ruan Kovacs': 'Ruan Kovacs logo'
+			'Instagram Ruan Kovacs': 'Ruan Kovacs on Instagram', 'Logo Ruan Kovacs': 'Ruan Kovacs logo',
+			'Pausar ou reproduzir vídeo': 'Pause or play video', 'Pausar animação': 'Pause animation',
+			'Reproduzir animação': 'Play animation', 'Pausar ou reproduzir animação': 'Pause or play animation',
+			'Ampliar relato de aluno em acompanhamento': 'Enlarge student coaching story',
+			'Ampliar relato': 'Enlarge student story', 'Suporte MFIT Ruan Kovacs': 'Ruan Kovacs MFIT support'
 		};
 		document.querySelectorAll('[aria-label]').forEach(function (el) {
 			if (!el.dataset.ariaPt) el.dataset.ariaPt = el.getAttribute('aria-label') || '';
 			const pt = el.dataset.ariaPt;
-			let en = el.getAttribute('data-aria-en') || ariaMap[pt] || pt.replace(/^Ampliar relato (\d+)$/, 'Open story $1');
+			let en = el.getAttribute('data-aria-en') || ariaMap[pt] || EN_DICT[pt] || pt.replace(/^Ampliar relato (\d+)$/, 'Open story $1').replace(/^Ir para depoimento (\d+) de (\d+)$/, 'Go to testimonial $1 of $2');
 			el.setAttribute('aria-label', currentLang === 'en' ? en : pt);
 		});
 		const altMap = {
@@ -336,23 +340,40 @@ document.addEventListener('DOMContentLoaded', function () {
 			'Evolução registrada no MFIT': 'Progress tracked on MFIT', 'Receitas práticas': 'Practical recipes',
 			'Treino em casa ou academia': 'Training at home or in the gym', 'Relato de aluno': 'Student story',
 			'Mensagem de relato de aluno': 'Student story message', 'Visualização em tela cheia': 'Fullscreen view',
-			'Alimentação prática para a rotina': 'Practical everyday nutrition'
+			'Alimentação prática para a rotina': 'Practical everyday nutrition',
+			'Construa sua forma física no seu nível': 'Build fitness from your own level',
+			'Construa força no seu nível': 'Build strength from your own level',
+			'Treino organizado no aplicativo MFIT': 'Workout organised in the MFIT app',
+			'Treinos estruturados e registro de evolução no MFIT': 'Structured workouts and progress tracking on MFIT',
+			'Suporte MFIT Ruan Kovacs': 'Ruan Kovacs MFIT support',
+			'12 Dias de Treino de Natal': '12 Days of Christmas Training',
+			'Receitas na Panela Elétrica de Ruan Kovacs': 'Electric Pressure Cooker Recipes by Ruan Kovacs',
+			'Receitas Quentes de Inverno': 'Warm Winter Recipes',
+			'7 Dias Sem Açúcar por Ruan Kovacs': '7 Days Sugar-Free by Ruan Kovacs',
+			'Refeições Econômicas por Ruan Kovacs': 'Budget Meals by Ruan Kovacs',
+			'Refeições Econômicas #2': 'Budget Meals #2',
+			'Sopas Simples e Nutritivas': 'Simple, Nutritious Soups',
+			'Organize Suas Refeições como um Profissional': 'Organise Your Meals Like a Pro',
+			'Guia para Iniciantes sobre Saúde Intestinal': "Beginner's Guide to Gut Health",
+			'Receitas Práticas para Estudantes': 'Practical Recipes for Students',
+			'Pacote de Atividades para Crianças': 'Kids Activity Pack',
+			'Sabores de Verão': 'Summer Flavours'
 		};
 		document.querySelectorAll('img[alt]').forEach(function (img) {
 			if (!img.dataset.altPt) img.dataset.altPt = img.alt;
 			const pt = img.dataset.altPt;
-			let en = img.getAttribute('data-alt-en') || altMap[pt];
+			let en = img.getAttribute('data-alt-en') || altMap[pt] || EN_DICT[pt];
 			if (!en) {
 				const card = img.closest('article, .rk-card, .rk-resource-card, .rk-blog-card, li, section');
 				const heading = card ? card.querySelector('h1[data-en],h2[data-en],h3[data-en]') : null;
-				if (heading) en = heading.getAttribute('data-en');
+				if (heading) en = heading.getAttribute('data-en') || EN_DICT[(heading.textContent || '').trim()];
 			}
 			if (en) img.alt = currentLang === 'en' ? en : pt;
 		});
 		document.querySelectorAll('[title]').forEach(function (el) {
 			if (!el.dataset.titlePtAttr) el.dataset.titlePtAttr = el.getAttribute('title') || '';
 			const pt = el.dataset.titlePtAttr;
-			const en = el.getAttribute('data-title-en') || ariaMap[pt] || EN_DICT[pt];
+			const en = el.getAttribute('data-title-en') || ariaMap[pt] || altMap[pt] || EN_DICT[pt];
 			if (en) el.setAttribute('title', currentLang === 'en' ? en : pt);
 		});
 		const pageTitleEn = {
