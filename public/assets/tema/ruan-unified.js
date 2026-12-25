@@ -52,6 +52,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Materiais gratuitos': 'Free Resources',
 		'Blog': 'Blog',
 		'Dúvidas': 'FAQ',
+		'Dúvidas e Suporte': 'FAQ & Support',
 		'Teste Grátis': 'Try Free',
 		'Missão': 'Mission',
 		'Suporte': 'Support',
@@ -97,7 +98,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Ver todos': 'View all',
 		'Abrir Todos': 'Open all',
 		'Ver todas': 'View all',
-		'Baixe nossos pacotes de receitas e e-books gratuitos para viver uma vida mais saudável.': 'Download our free recipe packs and e-books to live a healthier life.',
+		'Baixe os guias gratuitos em PDF com receitas práticas para a rotina.': 'Download free PDF guides with practical recipes for your routine.',
 		'Comece sua jornada hoje mesmo': 'Start your journey today',
 		'Treino, alimentação prática e acompanhamento no MFIT, com direção do Coach Ruan Kovacs para você evoluir no seu nível.': 'Training, practical nutrition, and coaching on MFIT with Coach Ruan Kovacs to progress at your own level.',
 		'Perguntas frequentes': 'Frequently asked questions',
@@ -178,9 +179,9 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Treino com direção, alimentação prática e acompanhamento no MFIT para evoluir no seu ritmo.': 'Guided training, practical nutrition, and MFIT coaching to progress at your own pace.',
 		'© 2026 Ruan Kovacs. Todos os direitos reservados.': '© 2026 Ruan Kovacs. All rights reserved.',
 		'Guia Definitivo de 5 Dias para Iniciantes': '5-Day Ultimate Beginner Guide',
-		'15 Receitas Práticas para Preparar em Lote': '15 Batch-Cook Meal Prep Recipes',
+		'Marmitas para a Semana': 'Meal Prep for the Week',
 		'Desafio de 7 Dias Sem Açúcar': '7-Day Sugar-Free Guide',
-		'Acesse todos os meus pacotes de receitas gratuitos, e-books e PDFs para baixar em um só lugar.': 'Access all my free recipe packs, e-books, and downloadable PDFs in one place.',
+		'Acesse todos os meus guias gratuitos em PDF para baixar em um só lugar.': 'Access all my free PDF guides to download in one place.',
 		'Escolha o guia abaixo, cadastre seu e-mail e receba direto na sua caixa de entrada. Espero que goste!': 'Choose a guide below, enter your email, and unlock instant download. Enjoy!',
 		'Preencha seu nome e e-mail abaixo para liberar o download imediato do PDF completo em Português (PT-BR) e Inglês (EN).': 'Enter your name and email below to unlock instant download of your complete free PDF guide.',
 		'Por Ruan Kovacs': 'By Ruan Kovacs',
@@ -227,7 +228,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Treino com direção.': 'Guided training.',
 		'Treino com direção, receitas práticas e suporte simples no MFIT para evoluir no seu ritmo.': 'Guided training, practical recipes, and simple support on MFIT to progress at your own pace.',
 		'Treino de teste de 1 dia no MFIT': '1-day trial workout on MFIT',
-		'Sem cartão e sem cobrança automática': 'No card and no automatic charge',
+		'Sem cartão e sem renovação automática': 'No card and no automatic renewal',
 		'O treino liberado permanece na sua conta': 'Your unlocked workout stays in your account',
 		'Seu Protocolo Essencial não expira. Suporte simples por 15 dias a partir da confirmação.': 'Your Essential Protocol never expires. Simple support for 15 days from confirmation.',
 		'🌍 Outro país': '🌍 Other country',
@@ -247,6 +248,18 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Qual é seu objetivo?': 'What is your goal?',
 		'Sem preferência': 'No preference',
 		'Não compartilhe este link de confirmação com outras pessoas.': 'Do not share this confirmation link with anyone else.',
+		'Treino organizado no aplicativo': 'Your workout organised in the app',
+		'Acompanhe sua evolução': 'Track your progress',
+		'Buscar artigos': 'Search articles',
+		'Categoria': 'Category',
+		'Todas as categorias': 'All categories',
+		'Preparo de Refeições': 'Meal prep',
+		'Bem-estar': 'Well-being',
+		'Motivação': 'Motivation',
+		'Iniciantes': 'Beginners',
+		'Nenhum artigo encontrado. Tente outra busca ou categoria.': 'No articles found. Try another search or category.',
+		'Pronto para treinar com direção?': 'Ready to train with direction?',
+		'Experimente o treino de teste de 1 dia no MFIT e veja o método na prática.': 'Try the 1-day trial workout on MFIT and see the method in practice.',
 	};
 
 	// Save original PT text for every matching leaf element AND every element with data-en
@@ -305,6 +318,15 @@ document.addEventListener('DOMContentLoaded', function () {
 			if (nextSrc) img.src = nextSrc;
 		});
 
+		// Translate alt/aria labels that declare an EN version
+		document.querySelectorAll('img[data-alt-en]').forEach(function (img) {
+			if (!img.dataset.altPt) img.dataset.altPt = img.alt;
+			img.alt = currentLang === 'en' ? img.getAttribute('data-alt-en') : img.dataset.altPt;
+		});
+		document.querySelectorAll('[data-aria-en]').forEach(function (el) {
+			if (!el.dataset.ariaPt) el.dataset.ariaPt = el.getAttribute('aria-label') || '';
+			el.setAttribute('aria-label', currentLang === 'en' ? el.getAttribute('data-aria-en') : el.dataset.ariaPt);
+		});
 		// Translate common form placeholders
 		const phMap = {
 			'Seu nome completo': 'Your full name',
@@ -319,7 +341,8 @@ document.addEventListener('DOMContentLoaded', function () {
 			'Seu e-mail corporativo': 'Your work email',
 			'Resumo da proposta': 'Brief summary of your proposal',
 			'+ código': '+ code',
-			'Qual é a sua dúvida? (inclua nome/e-mail do cadastro ou da compra, se for o caso)': 'How can we help? (include the name/email used to sign up)',
+			'Qual é a sua dúvida? (inclua o nome e o e-mail do cadastro)': 'What is your question? (include the name and email used to sign up)',
+			'Ex.: força, sono, proteína': 'E.g. strength, sleep, protein',
 		};
 		document.querySelectorAll('input[placeholder]').forEach(function (inp) {
 			if (!inp.dataset.phPt) inp.dataset.phPt = inp.placeholder;

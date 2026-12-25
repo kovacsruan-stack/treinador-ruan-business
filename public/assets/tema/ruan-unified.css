@@ -142,7 +142,7 @@ h1, h2, h3, h4 {
 	display: flex;
 	align-items: center;
 	list-style: none;
-	gap: 1.55rem;
+	gap: 1.1rem;
 	margin: 0;
 	padding: 0;
 }
@@ -1073,3 +1073,15 @@ img,video{max-width:100%}
 .rk-hero-micro{color:#fff!important;text-shadow:0 1px 8px rgba(0,0,0,.7)}
 
 .rk-phone-row{display:flex;gap:.6rem}.rk-phone-row select{flex:0 0 118px;padding:.95rem .7rem;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--rk-surface);color:var(--rk-white);font-size:1rem}.rk-phone-row input{flex:1;min-width:0}
+
+/* P1 2026-12-25: legendas MFIT + busca/filtro blog */
+.rk-journey-figure{margin:0;text-align:center}
+.rk-journey-figure figcaption{margin-top:.65rem;font-weight:700;color:var(--rk-muted);font-size:.95rem}
+.rk-blog-tools{display:flex;gap:1rem;flex-wrap:wrap;align-items:end}
+.rk-blog-search,.rk-blog-filter{display:flex;flex-direction:column;gap:.4rem;font-weight:700}
+.rk-blog-search{flex:1 1 280px}
+.rk-blog-filter{flex:0 1 240px}
+.rk-blog-tools input,.rk-blog-tools select{width:100%;min-height:48px;border:1px solid var(--rk-border);border-radius:12px;padding:.75rem 1rem;font:inherit;background:#fff;color:#000}
+.rk-blog-empty{margin:1rem 0 0;color:var(--rk-muted);font-weight:600}
+#rk-blog-grid .rk-card[hidden]{display:none}
+@media(max-width:600px){.rk-blog-tools{flex-direction:column;align-items:stretch}.rk-blog-filter{flex-basis:auto}.rk-journey-figure figcaption{font-size:.88rem}}
