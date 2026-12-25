@@ -292,7 +292,7 @@
   setTimeout(f, 700);
   setTimeout(f, 1800);
 })();
-/* Essencial final: comida local, MFIT x2, hero mobile gradiente, rodape menus topo, feedbacks grade fullscreen. SEM preco no site (decisao 24/12/2026): preco so no fluxo de venda/checkout. */
+/* Essencial final: comida local, MFIT x2, hero mobile gradiente, rodape menus topo, feedbacks grade fullscreen. SEM preco no site (decisao 24/12/2026): valor so na etapa de confirmacao. */
 (function () {
   function run() {
     try {
@@ -315,12 +315,7 @@
         }
       });
       /* precos nao sao exibidos no site: elementos [data-price-*] ficam vazios/ocultos */
-      document
-        .querySelectorAll('[data-price-essencial],[data-price-consultoria]')
-        .forEach(function (e) {
-          e.textContent = '';
-          e.style.display = 'none';
-        });
+      document.querySelectorAll('[data-price-essencial],[data-price-consultoria]').forEach(function (e) { e.textContent = ''; e.style.display = 'none'; });
       var home =
         location.pathname === '/' || location.pathname === '/index.html';
       var foot = document.querySelector('footer');
