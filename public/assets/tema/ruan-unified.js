@@ -248,6 +248,10 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Corra seus primeiros quilômetros com Ruan Kovacs': 'Run Your First Kilometres with Ruan Kovacs',
 		'Planejamento Semanal de Treinos e Refeições': 'Weekly Workout & Meal Planner',
 		'Recomeço de 7 Dias na Primavera': '7-Day Spring Reset',
+		'Experimente o treino de teste de 1 dia no MFIT.': 'Try the 1-day trial workout on MFIT.',
+		'Experimente o treino teste de 1 dia no MFIT.': 'Try the 1-day trial workout on MFIT.',
+		'Você responde ao questionário, libera o treino de teste de 1 dia no MFIT e ele permanece liberado na sua conta.': 'Answer the questionnaire, unlock your 1-day trial workout on MFIT, and it stays unlocked in your account.',
+		'Política de Privacidade': 'Privacy Policy',
 	};
 
 	// Save original PT text for every matching leaf element AND every element with data-en
@@ -357,7 +361,10 @@ document.addEventListener('DOMContentLoaded', function () {
 			'Guia para Iniciantes sobre Saúde Intestinal': "Beginner's Guide to Gut Health",
 			'Receitas Práticas para Estudantes': 'Practical Recipes for Students',
 			'Pacote de Atividades para Crianças': 'Kids Activity Pack',
-			'Sabores de Verão': 'Summer Flavours'
+			'Sabores de Verão': 'Summer Flavours',
+			'Pessoa preparando refeição equilibrada': 'Person preparing a balanced meal',
+			'Pessoa preparando refeição equilibrada…': 'Person preparing a balanced meal',
+			'Mão segurando celular com panquecas e mirtilos sobre a mesa': 'Hand holding a phone with pancakes and blueberries on the table',
 		};
 		document.querySelectorAll('img[alt]').forEach(function (img) {
 			if (!img.dataset.altPt) img.dataset.altPt = img.alt;
