@@ -1,0 +1,237 @@
+{
+  "version": "0.4",
+  "title": "Receitas — Ruan Kovacs (Elementor Gratuito)",
+  "type": "page",
+  "content": [
+    {
+      "id": "s00027",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#f6f7f9",
+        "padding": {
+          "unit": "px",
+          "top": "64",
+          "right": "24",
+          "bottom": "64",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00026",
+          "elType": "column",
+          "settings": {
+            "_column_size": 100
+          },
+          "elements": [
+            {
+              "id": "w00024",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Receitas",
+                "header_size": "h1",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00025",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>244 receitas reais em 15 coleções, traduzidas para PT-BR.</p>"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00037",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "64",
+          "right": "24",
+          "bottom": "64",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c0002c",
+          "elType": "column",
+          "settings": {
+            "_column_size": 33
+          },
+          "elements": [
+            {
+              "id": "w00028",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://images.ctfassets.net/450abldm8aui/51RWcWznTqUCOPsvgiYSvv/fe55698bb98160832fedae0edadb1617/Almond_Honey_Pancakes_with_Blueberries.jpg?w=1600&q=90&fm=jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            },
+            {
+              "id": "w00029",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Panquecas de Amêndoa e Mel com Mirtilos",
+                "header_size": "h3",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0002a",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Aumente o seu jogo de panquecas com esta receita incrível. Mega simples, mega saboroso.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0002b",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "VER RECEITA",
+                "link": {
+                  "url": "/recipes/almond-and-honey-pancakes-with-blueberries/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00031",
+          "elType": "column",
+          "settings": {
+            "_column_size": 33
+          },
+          "elements": [
+            {
+              "id": "w0002d",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://images.ctfassets.net/450abldm8aui/bYxWVb3SMTETJwIjgEp9L/2b040f0f6216bf267520810698b5409f/Breakfast_Apple_Berry_Crumble.jpg?w=1600&q=90&fm=jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            },
+            {
+              "id": "w0002e",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Crumble de café da manhã com maçã e frutas vermelhas",
+                "header_size": "h3",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0002f",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Comece bem o dia com este café da manhã reconfortante. Esta receita também é ótima para cozinhar em lote.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00030",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "VER RECEITA",
+                "link": {
+                  "url": "/recipes/apple-and-berry-breakfast-crumble/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00036",
+          "elType": "column",
+          "settings": {
+            "_column_size": 33
+          },
+          "elements": [
+            {
+              "id": "w00032",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://images.ctfassets.net/450abldm8aui/5Fx7OlUi3udoAVZt4XPxoS/84390e0d882f1c431ebaa52f5155e1e8/Apple_Cinnamon_Breakfast_Muffins.jpg?w=1600&q=90&fm=jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            },
+            {
+              "id": "w00033",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Muffins de café da manhã com maçã e canela",
+                "header_size": "h3",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00034",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Faça um lote desses muffins para um café da manhã fácil para viagem.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00035",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "VER RECEITA",
+                "link": {
+                  "url": "/recipes/apple-and-cinnamon-breakfast-muffins/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

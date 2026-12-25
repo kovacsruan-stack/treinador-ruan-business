@@ -1,0 +1,1469 @@
+{
+  "version": "0.4",
+  "title": "Materiais Gratuitos — Ruan Kovacs (Elementor Gratuito)",
+  "type": "page",
+  "content": [
+    {
+      "id": "s0003d",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#f6f7f9",
+        "padding": {
+          "unit": "px",
+          "top": "64",
+          "right": "24",
+          "bottom": "64",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c0003a",
+          "elType": "column",
+          "settings": {
+            "_column_size": 55
+          },
+          "elements": [
+            {
+              "id": "w00038",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Materiais gratuitos",
+                "header_size": "h1",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00039",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Acesse todos os meus pacotes de receitas gratuitos, e-books e PDFs para baixar em um só lugar. — Ruan Kovacs</p>"
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c0003c",
+          "elType": "column",
+          "settings": {
+            "_column_size": 45
+          },
+          "elements": [
+            {
+              "id": "w0003b",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/optimized/retrato-descontraido-na-academia-1-800.webp",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00044",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c0003f",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w0003e",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/12-dias-fitness.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00043",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w00040",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "12 Dias de Treino de Natal",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00041",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Se você quer se manter ativo durante dezembro sem abrir mão de aproveitar as festas, encare o plano de 12 Dias de Treino com nosso calendário prático em PDF para manter o foco.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00042",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/12-dias-fitness/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s0004b",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00046",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w00045",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/receitas-panela-lenta.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c0004a",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w00047",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Receitas na Panela Elétrica de Ruan Kovacs",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00048",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Panelas elétricas facilitam muito quando você quer uma refeição deliciosa sem passar horas na cozinha. Adicione os ingredientes, deixe cozinhar e aproveite um jantar caseiro nutritivo.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00049",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/receitas-panela-lenta/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00052",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c0004d",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w0004c",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/pratos-quentes-inverno.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00051",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w0004e",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Receitas Quentes de Inverno",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0004f",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Quando está frio lá fora, nada supera uma refeição reconfortante e nutritiva. Confira 20 das minhas receitas favoritas para aquecer seus dias com muito sabor.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00050",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/pratos-quentes-inverno/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00059",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00054",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w00053",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/desafio-7-dias-sem-acucar.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00058",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w00055",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "7 Dias Sem Açúcar por Ruan Kovacs",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00056",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Você não precisa ser perfeito nem cortar o açúcar para sempre. Mas se quiser se sentir melhor no corpo e na mente, experimente ficar 7 dias sem açúcar adicionado com este guia simples.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00057",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/desafio-7-dias-sem-acucar/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00060",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c0005b",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w0005a",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/guia-iniciante-5-dias.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c0005f",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w0005c",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Guia Definitivo de 5 Dias para Iniciantes",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0005d",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Começar não é fácil — exige tempo e dedicação, mas também pode ser leve e sustentável. Meu guia para iniciantes ajuda você a dar os primeiros passos e acompanhar sua evolução.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0005e",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/guia-iniciante-5-dias/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00067",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00062",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w00061",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/refeicoes-economicas-1.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00066",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w00063",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Refeições Econômicas por Ruan Kovacs",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00064",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Baixe uma seleção gratuita com 18 receitas incríveis e acessíveis, pensadas para caber no orçamento do dia a dia sem abrir mão de sabor e proteína.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00065",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/refeicoes-economicas-1/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s0006e",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00069",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w00068",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/marmitas-semana.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c0006d",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w0006a",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "15 Receitas Práticas para Preparar em Lote",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0006b",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Preparar suas refeições com antecedência torna a alimentação saudável muito mais fácil e sem estresse. Quando você já tem comida pronta, fica simples manter o foco.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0006c",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/marmitas-semana/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00075",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00070",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w0006f",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/primeira-corrida.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00074",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w00071",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Corra Sua Primeira Milha com Ruan Kovacs",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00072",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Você não precisa ser rápido para começar a correr. Correr é para todas as idades e níveis. Criei este guia simples de 4 semanas para iniciantes completos.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00073",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/primeira-corrida/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s0007c",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00077",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w00076",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/sopas-simples.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c0007b",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w00078",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Sopas Simples e Nutritivas",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00079",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Nada supera uma tigela quentinha de sopa em dias frios. Este pacote reúne 8 receitas de sopas leves, cremosas e cheias de nutrientes.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0007a",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/sopas-simples/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00083",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c0007e",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w0007d",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/organizacao-refeicoes.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00082",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w0007f",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Organize Suas Refeições como um Profissional",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00080",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Quando você tem comida pronta, evita escolhas por impulso que não nutrem bem o seu corpo. Este guia traz 15 receitas saborosas para cozinhar de uma vez.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00081",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/organizacao-refeicoes/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s0008a",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00085",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w00084",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/saude-intestinal.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00089",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w00086",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Guia para Iniciantes sobre Saúde Intestinal",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00087",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Por que cuidar do intestino é tão importante e o que fazer para melhorá-lo? Descubra hábitos simples e alimentos que transformam sua digestão e disposição.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00088",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/saude-intestinal/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00091",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c0008c",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w0008b",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/refeicoes-economicas-2.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00090",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w0008d",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Refeições Econômicas #2",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0008e",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Ainda mais opções acessíveis para variar o cardápio da semana: 19 receitas nutritivas, rápidas e econômicas para toda a família.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0008f",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/refeicoes-economicas-2/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00098",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c00093",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w00092",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/03-alimentacao-APROVADO.webp",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c00097",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w00094",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Receitas Práticas para Estudantes",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00095",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Morando sozinho ou na correria dos estudos? Separei 10 receitas simples, acessíveis e muito saborosas para cozinhar sem complicação.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w00096",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/refeicoes-estudantes/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s0009f",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c0009a",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w00099",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/planner-semanal.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c0009e",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w0009b",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Planner Semanal de Treinos e Refeições",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0009c",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Quando você planeja seus treinos da semana, a chance de cumprir todos aumenta muito. Use nosso planner gratuito para imprimir, anotar suas refeições e treinos.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w0009d",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/planner-semanal/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s000a6",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c000a1",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w000a0",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/optimized/treino-em-casa-com-halteres-e-app-f2-itness-1-800.webp",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c000a5",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w000a2",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Pacote de Atividades para Crianças",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w000a3",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Criado para tornar o movimento e a alimentação saudável divertidos em família. Inclui 10 atividades com jogos, receitas e certificado especial.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w000a4",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/atividades-criancas/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s000ad",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c000a8",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w000a7",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/resources/reset-7-dias.jpg",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c000ac",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w000a9",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Reset de 7 Dias de Primavera",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w000aa",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>Use este guia gratuito para renovar a disposição. Traz 7 receitas frescas para o dia a dia e treinos rápidos para fazer em casa.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w000ab",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/reset-7-dias/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s000b4",
+      "elType": "section",
+      "settings": {
+        "background_background": "classic",
+        "background_color": "#ffffff",
+        "padding": {
+          "unit": "px",
+          "top": "36",
+          "right": "24",
+          "bottom": "36",
+          "left": "24",
+          "isLinked": false
+        }
+      },
+      "elements": [
+        {
+          "id": "c000af",
+          "elType": "column",
+          "settings": {
+            "_column_size": 48
+          },
+          "elements": [
+            {
+              "id": "w000ae",
+              "elType": "widget",
+              "widgetType": "image",
+              "settings": {
+                "image": {
+                  "url": "https://treinador-ruan-business.vercel.app/assets/optimized/card-15-receitas-travessa-800.webp",
+                  "id": ""
+                }
+              },
+              "elements": []
+            }
+          ]
+        },
+        {
+          "id": "c000b3",
+          "elType": "column",
+          "settings": {
+            "_column_size": 52
+          },
+          "elements": [
+            {
+              "id": "w000b0",
+              "elType": "widget",
+              "widgetType": "heading",
+              "settings": {
+                "title": "Sabores de Verão",
+                "header_size": "h2",
+                "title_color": "#000000"
+              },
+              "elements": []
+            },
+            {
+              "id": "w000b1",
+              "elType": "widget",
+              "widgetType": "text-editor",
+              "settings": {
+                "editor": "<p>De saladas refrescantes a grelhados leves e sobremesas naturais, preparamos 18 receitas equilibradas, nutritivas e super saborosas para os dias quentes.</p>"
+              },
+              "elements": []
+            },
+            {
+              "id": "w000b2",
+              "elType": "widget",
+              "widgetType": "button",
+              "settings": {
+                "text": "BAIXAR GRÁTIS",
+                "link": {
+                  "url": "/resources/comidas-verao/"
+                },
+                "background_color": "#18e58c",
+                "button_text_color": "#000000"
+              },
+              "elements": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
