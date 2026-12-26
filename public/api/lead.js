@@ -387,7 +387,7 @@ async function handler(request) {
     });
   }
 
-  const delivery = { webhook: null, email: null, trialUrl: TRIAL_URL };
+  const delivery = { webhook: null, email: null, participantEmail: null, brevoConfigured: Boolean(process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL), trialUrl: TRIAL_URL };
 
   if (hasWebhook) {
     let webhookValid = false;
@@ -432,7 +432,8 @@ async function handler(request) {
     );
   }
 
-  const failed = Object.values(delivery).some((v) => v === false);
+  if (process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL && fields.email) { const en = fields.lang === 'en'; const subject = en ? 'Your test workout is here' : 'Seu treino de teste chegou'; delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { name: 'Ruan Kovacs', email: process.env.LEAD_FROM_EMAIL }, to: [{ email: fields.email, name: fields.nome }], subject, htmlContent: '<p>' + subject + '</p><p><a href="' + TRIAL_URL + '">' + TRIAL_URL + '</a></p>', textContent: subject + ': ' + TRIAL_URL }, { 'api-key': process.env.BREVO_API_KEY }); }
+    const failed = Object.values(delivery).some((v) => v === false);
   if (failed) {
     // Não marca idempotência: o cliente pode tentar de novo sem duplicar no
     // receptor que deduplica por Idempotency-Key.
