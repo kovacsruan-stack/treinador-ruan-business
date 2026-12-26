@@ -303,6 +303,18 @@ export class StripeWebhookService {
     riskContext: StripeRiskContext | null,
   ): Promise<{ received: true; duplicate?: true }> {
     try {
+      if (event.type === 'checkout.session.completed') {
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (
+          session.customer_details?.name == null ||
+          session.customer_details?.email == null
+        ) {
+          const runtime = await this.resolveStripeRuntime();
+          event.data.object = await runtime.client.checkout.sessions.retrieve(
+            session.id,
+          );
+        }
+      }
       return await this.prisma.$transaction(
         async (tx) => {
           const existing = await tx.webhookEvent.findUnique({
