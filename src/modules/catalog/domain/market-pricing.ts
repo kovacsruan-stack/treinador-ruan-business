@@ -6,7 +6,7 @@ export interface MarketPrice {
   amount: string;
   stripePriceId: string;
   lookupKey: string;
-  upgradeCouponId?: string;
+  billingType: 'one_time' | 'recurring_month';
 }
 const EUROZONE = new Set([
   'AT',
@@ -46,121 +46,57 @@ export function marketLanguage(countryCode?: string | null): 'pt' | 'en' {
     ? 'pt'
     : 'en';
 }
-const ESSENTIAL: Record<MarketCode, MarketPrice> = {
-  BR: {
-    market: 'BR',
-    currency: 'BRL',
-    amount: '47.90',
-    stripePriceId: 'price_1UlzbXJKSqr8gbEaaSDsRPTL',
-    lookupKey: 'protocolo_essencial_brl_4790',
-  },
-  PT: {
-    market: 'PT',
-    currency: 'EUR',
-    amount: '29.90',
-    stripePriceId: 'price_1Um3MJJKSqr8gbEapajU2X1d',
-    lookupKey: 'protocolo_essencial_eur_2990_pt',
-  },
-  EU: {
-    market: 'EU',
-    currency: 'EUR',
-    amount: '29.90',
-    stripePriceId: 'price_1Um3MJJKSqr8gbEapajU2X1d',
-    lookupKey: 'protocolo_essencial_eur_2990_pt',
-  },
-  US: {
-    market: 'US',
+const WORLD_PRICES: Record<ProductCode, Omit<MarketPrice, 'market'>> = {
+  'TREINO-ESSENCIAL': {
     currency: 'USD',
     amount: '29.90',
     stripePriceId: 'price_1UpBjzJKSqr8gbEa8iOg6JtB',
-    lookupKey: 'protocolo_essencial_usd_2990_us',
+    lookupKey: 'protocolo_essencial_usd_2990_world',
+    billingType: 'one_time',
   },
-  CA: {
-    market: 'CA',
-    currency: 'CAD',
-    amount: '39.90',
-    stripePriceId: 'price_1UpBk3JKSqr8gbEaTgNPzKra',
-    lookupKey: 'protocolo_essencial_cad_3990_ca',
-  },
-  OTHER: {
-    market: 'OTHER',
-    currency: 'USD',
-    amount: '29.90',
-    stripePriceId: 'price_1UpBjzJKSqr8gbEa8iOg6JtB',
-    lookupKey: 'protocolo_essencial_usd_2990_us',
-  },
-};
-const COACHING: Record<MarketCode, MarketPrice> = {
-  BR: {
-    market: 'BR',
-    currency: 'BRL',
-    amount: '197.00',
-    stripePriceId: 'price_1Um3NlJKSqr8gbEazKA0MrlF',
-    lookupKey: 'consultoria_acompanhada_brl_19700_month_br',
-    upgradeCouponId: '3OBXzbt7',
-  },
-  PT: {
-    market: 'PT',
-    currency: 'EUR',
-    amount: '69.00',
-    stripePriceId: 'price_1Um3MQJKSqr8gbEaazfanwBH',
-    lookupKey: 'consultoria_acompanhada_eur_6900_month_pt',
-    upgradeCouponId: 'stYMeYb3',
-  },
-  EU: {
-    market: 'EU',
-    currency: 'EUR',
-    amount: '69.00',
-    stripePriceId: 'price_1UpEGTJKSqr8gbEakrW5BWra',
-    lookupKey: 'consultoria_acompanhada_eur_6900_month_eu',
-    upgradeCouponId: 'stYMeYb3',
-  },
-  US: {
-    market: 'US',
+  'CONSULTORIA-ACOMPANHADA': {
     currency: 'USD',
     amount: '89.00',
     stripePriceId: 'price_1UpEGQJKSqr8gbEaydL58Anb',
-    lookupKey: 'consultoria_acompanhada_usd_8900_month_us',
-    upgradeCouponId: 'cUsp7zmI',
-  },
-  CA: {
-    market: 'CA',
-    currency: 'CAD',
-    amount: '119.00',
-    stripePriceId: 'price_1UpEGSJKSqr8gbEa2pQVM78u',
-    lookupKey: 'consultoria_acompanhada_cad_11900_month_ca',
-    upgradeCouponId: 'X3rbqJ7Q',
-  },
-  OTHER: {
-    market: 'OTHER',
-    currency: 'USD',
-    amount: '89.00',
-    stripePriceId: 'price_1UpEGQJKSqr8gbEaydL58Anb',
-    lookupKey: 'consultoria_acompanhada_usd_8900_month_us',
-    upgradeCouponId: 'cUsp7zmI',
+    lookupKey: 'consultoria_acompanhada_usd_8900_month_world',
+    billingType: 'recurring_month',
   },
 };
-export const MARKET_PRICES: Record<
-  ProductCode,
-  Record<MarketCode, MarketPrice>
-> = {
-  'TREINO-ESSENCIAL': ESSENTIAL,
-  'CONSULTORIA-ACOMPANHADA': COACHING,
-};
+
+export const CHECKOUT_METADATA = {
+  protocol_expiration: 'none',
+  support_days: '15',
+  support_scope: 'simple_questions',
+  upgrade_credit: 'none',
+} as const;
+
 export function priceForCountry(
   product: ProductCode,
   countryCode?: string | null,
 ): MarketPrice {
   const market = resolveMarket(countryCode);
-  const base = MARKET_PRICES[product][market];
-  const suffix = `${product.replace(/-/g, '_')}_${market}`;
-  const priceOverride = process.env[`STRIPE_PRICE_${suffix}`]?.trim();
-  const couponOverride = process.env[`STRIPE_COUPON_${suffix}`]?.trim();
-  return {
-    ...base,
-    stripePriceId: priceOverride?.startsWith('price_')
-      ? priceOverride
-      : base.stripePriceId,
-    upgradeCouponId: couponOverride ? couponOverride : base.upgradeCouponId,
-  };
+  const base = WORLD_PRICES[product];
+  const envKey =
+    product === 'TREINO-ESSENCIAL'
+      ? 'STRIPE_PRICE_TREINO_ESSENCIAL_USD'
+      : 'STRIPE_PRICE_CONSULTORIA_ACOMPANHADA_USD';
+  const override = process.env[envKey]?.trim();
+  const appEnv = (process.env.APP_ENV ?? '').trim().toLowerCase();
+  const stripeMode = (process.env.STRIPE_MODE ?? '').trim().toLowerCase();
+  const isHomologation = ['homologation', 'staging', 'test'].includes(appEnv);
+  if (
+    isHomologation &&
+    (stripeMode !== 'test' || !override?.startsWith('price_'))
+  ) {
+    throw new Error(
+      'Homologação exige STRIPE_MODE=test e price ID USD de teste explícito.',
+    );
+  }
+  if (appEnv === 'production' && stripeMode && stripeMode !== 'live') {
+    throw new Error('Produção exige STRIPE_MODE=live.');
+  }
+  if (override && !override.startsWith('price_')) {
+    throw new Error(`${envKey} inválido.`);
+  }
+  return { market, ...base, stripePriceId: override ?? base.stripePriceId };
 }
