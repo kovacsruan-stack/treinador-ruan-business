@@ -304,7 +304,7 @@ export class StripeWebhookService {
   ): Promise<{ received: true; duplicate?: true }> {
     try {
       if (event.type === 'checkout.session.completed') {
-        const session = event.data.object as Stripe.Checkout.Session;
+        const session = event.data.object;
         if (
           session.customer_details?.name == null ||
           session.customer_details?.email == null
