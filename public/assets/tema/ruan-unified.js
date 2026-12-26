@@ -710,6 +710,36 @@ document.addEventListener('DOMContentLoaded', function () {
 		renderRecipes();
 	}
 
+	// Retry do lead contra cold start do backend gratuito: reenvia o MESMO
+	// payload com a MESMA Idempotency-Key/client_submission_id, entao o
+	// servidor e o backend deduplicam e nao gravam lead duplicado.
+	// So repete em falha de rede ou 502/503/429 (receptor acordando).
+	async function rkPostLeadWithRetry(payload, submissionId, onRetry) {
+		const delays = [0, 3000, 8000];
+		let lastStatus = 0;
+		for (let attempt = 0; attempt < delays.length; attempt += 1) {
+			if (delays[attempt] > 0) {
+				if (onRetry) onRetry(attempt);
+				await new Promise(function (resolve) { setTimeout(resolve, delays[attempt]); });
+			}
+			try {
+				const res = await fetch('/api/lead', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submissionId },
+					body: JSON.stringify(payload)
+				});
+				lastStatus = res.status;
+				if (res.ok) return true;
+				if (!(res.status === 502 || res.status === 503 || res.status === 429)) return false;
+			} catch (_) { lastStatus = 0; }
+		}
+		return false;
+	}
+	function rkNewSubmissionId() {
+		return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+	}
+
+
 	// =========================================================
 	// 8. 9-Step Interactive Onboarding (/comecar/)
 	// =========================================================
@@ -763,7 +793,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
 		if (backBtn) backBtn.addEventListener('click', function () { showStep(current - 1); });
 
-		const leadForm = document.getElementById('rk-onb-form');
+	
+	const leadForm = document.getElementById('rk-onb-form');
 		if (leadForm) {
 			leadForm.addEventListener('submit', async function (e) {
 				e.preventDefault();
@@ -780,15 +811,9 @@ document.addEventListener('DOMContentLoaded', function () {
 					frequencia_semanal: state.weekly_frequency, frequencia_semanal_en: state.weekly_frequency_en,
 					barreira: state.barrier, barreira_en: state.barrier_en
 				};
-				let saved = false;
-				try {
-					const res = await fetch('/api/lead', {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submissionId },
-						body: JSON.stringify({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' })
-					});
-					saved = res.ok;
-				} catch (_) {}
+				const saved = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
+					if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
+				});
 				if (!saved) {
 					const err = document.getElementById('rk-onb-err');
 					if (err) err.textContent = currentLang === 'en' ? 'We could not save your answers. Please try again.' : 'Não conseguimos salvar suas respostas. Tente novamente.';
@@ -817,15 +842,8 @@ document.addEventListener('DOMContentLoaded', function () {
 				const fd = Object.fromEntries(new FormData(form));
 				const btn = form.querySelector('button[type="submit"]');
 				if (btn) { btn.disabled = true; btn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
-				let ok = false;
-				try {
-					const res = await fetch('/api/lead', {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ ...fd, consent: true, lang: currentLang, origem: 'suporte', pagina: location.pathname })
-					});
-					ok = res.ok;
-				} catch (_) {}
+				if (!form.dataset.submissionId) form.dataset.submissionId = rkNewSubmissionId();
+				const ok = await rkPostLeadWithRetry({ ...fd, consent: true, lang: currentLang, origem: 'suporte', pagina: location.pathname, client_submission_id: form.dataset.submissionId }, form.dataset.submissionId);
 				const msg = form.querySelector('.rk-form-msg');
 				if (msg) {
 					msg.style.display = 'block';
@@ -840,13 +858,8 @@ document.addEventListener('DOMContentLoaded', function () {
 			if (form.getAttribute('data-static-form') === '1') {
 				e.preventDefault();
 				const fd = Object.fromEntries(new FormData(form));
-				try {
-					await fetch('/api/lead', {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, consent: !!(form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' })
-					});
-				} catch (_) {}
+				if (!form.dataset.submissionId) form.dataset.submissionId = rkNewSubmissionId();
+				await rkPostLeadWithRetry({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, client_submission_id: form.dataset.submissionId, consent: !!(form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' }, form.dataset.submissionId);
 				const msg = form.querySelector('.rk-form-msg');
 				if (msg) {
 					msg.style.display = 'block';

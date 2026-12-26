@@ -21,7 +21,17 @@ const { createHash } = require('node:crypto');
 const MAX_BODY_BYTES = 32 * 1024;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_DEFAULT = 10;
-const WEBHOOK_TIMEOUT_MS = 8000;
+// Cold start Render Free medido em 33s (25/12/2026): timeout precisa cobrir
+// a acordada do servico. Configuravel por env, limitado a 55s para caber
+// no maxDuration=60 da funcao. LEAD_WEBHOOK_TIMEOUT_MS=45000 (padrao).
+function envInt(name, fallback, min, max) {
+  const n = Number.parseInt(process.env[name] || '', 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+const WEBHOOK_TIMEOUT_MS = envInt('LEAD_WEBHOOK_TIMEOUT_MS', 45000, 1000, 55000);
+const WEBHOOK_ATTEMPTS = envInt('LEAD_WEBHOOK_ATTEMPTS', 2, 1, 3);
+const WEBHOOK_RETRY_DELAY_MS = envInt('LEAD_WEBHOOK_RETRY_DELAY_MS', 3000, 0, 15000);
 const CONSENT_TEXT_VERSION_DEFAULT = 'privacy-terms-v1';
 
 const DEFAULT_ALLOWED_ORIGINS = new Set([
@@ -208,7 +218,7 @@ function validate(data) {
   };
 }
 
-async function postJson(url, payload, extraHeaders = {}) {
+async function postJsonOnce(url, payload, extraHeaders = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), WEBHOOK_TIMEOUT_MS);
   try {
@@ -218,12 +228,26 @@ async function postJson(url, payload, extraHeaders = {}) {
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
-    return res.ok;
+    // 5xx/429 = receptor acordando/indisponivel: vale retry com a MESMA
+    // Idempotency-Key (receptor deduplica). 4xx = erro definitivo.
+    return { ok: res.ok, retryable: res.status >= 500 || res.status === 429 };
   } catch {
-    return false;
+    return { ok: false, retryable: true }; // timeout/rede: cold start provavel
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function postJson(url, payload, extraHeaders = {}, attempts = 1) {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const result = await postJsonOnce(url, payload, extraHeaders);
+    if (result.ok) return true;
+    if (!result.retryable || attempt === attempts) return false;
+    if (WEBHOOK_RETRY_DELAY_MS > 0) {
+      await new Promise((resolve) => setTimeout(resolve, WEBHOOK_RETRY_DELAY_MS * attempt));
+    }
+  }
+  return false;
 }
 
 function logEvent(event, detail) {
@@ -366,10 +390,15 @@ async function handler(request) {
     }
     const secret = process.env.LEAD_WEBHOOK_SECRET || '';
     delivery.webhook = webhookValid
-      ? await postJson(webhookUrl, payload, {
-          'Idempotency-Key': idempotencyKey,
-          ...(secret ? { 'X-Lead-Secret': secret } : {}),
-        })
+      ? await postJson(
+          webhookUrl,
+          payload,
+          {
+            'Idempotency-Key': idempotencyKey,
+            ...(secret ? { 'X-Lead-Secret': secret } : {}),
+          },
+          WEBHOOK_ATTEMPTS,
+        )
       : false;
   }
 
@@ -448,5 +477,6 @@ async function nodeHandler(req, res) {
 }
 
 module.exports = nodeHandler;
+module.exports.config = { maxDuration: 60 };
 module.exports.fetch = handler;
 module.exports.default = nodeHandler;
