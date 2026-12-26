@@ -310,7 +310,7 @@ export class StripeWebhookService {
           session.customer_details?.email == null
         ) {
           const runtime = await this.resolveStripeRuntime();
-          event.data.object = await runtime.client.checkout.sessions.retrieve(
+          event.data.object = await runtime.stripe.checkout.sessions.retrieve(
             session.id,
           );
         }
