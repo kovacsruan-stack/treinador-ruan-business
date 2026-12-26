@@ -664,6 +664,30 @@ export class StripeWebhookService {
     }
   }
 
+  private assertCheckoutMetadata(
+    session: Stripe.Checkout.Session,
+    expectedProductCode?: string,
+  ): void {
+    const metadata = session.metadata ?? {};
+    const productCode = metadata.product_code ?? metadata.productCode;
+    if (
+      (expectedProductCode && productCode !== expectedProductCode) ||
+      metadata.protocol_expiration !== 'none' ||
+      metadata.support_days !== '15' ||
+      metadata.support_scope !== 'simple_questions' ||
+      metadata.upgrade_credit !== 'none' ||
+      metadata.base_currency !== 'USD' ||
+      !['2990', '8900'].includes(metadata.base_amount_minor ?? '') ||
+      (session.total_details?.amount_discount ?? 0) !== 0 ||
+      !session.amount_total ||
+      session.amount_total <= 0
+    ) {
+      throw new BadRequestException(
+        'Metadata, desconto ou valor base da sessão Stripe inválido.',
+      );
+    }
+  }
+
   private async completeDirectCheckout(
     tx: Prisma.TransactionClient,
     session: Stripe.Checkout.Session,
@@ -697,6 +721,7 @@ export class StripeWebhookService {
       );
     }
 
+    this.assertCheckoutMetadata(session, productCode);
     const product = await tx.product.findFirst({
       where: { code: productCode, status: 'ACTIVE' },
       select: {
@@ -714,15 +739,8 @@ export class StripeWebhookService {
       );
     }
 
-    const expectedAmount = Math.round(Number(product.price) * 100);
-    if (
-      !Number.isSafeInteger(expectedAmount) ||
-      session.amount_total !== expectedAmount ||
-      session.currency?.toUpperCase() !== product.currency
-    ) {
-      throw new BadRequestException(
-        'Valor ou moeda da sessão direta não corresponde ao catálogo.',
-      );
+    if (session.metadata?.base_amount_minor !== '2990') {
+      throw new BadRequestException('Valor base da sessão direta inválido.');
     }
 
     const existingOrder = await tx.order.findUnique({
@@ -810,8 +828,8 @@ export class StripeWebhookService {
         customerId,
         provider: 'stripe',
         providerOrderId: session.id,
-        currency: product.currency,
-        total: product.price,
+        currency: 'USD',
+        total: '29.90',
         metaMarketingConsent: trackingConsent,
         metaFbp: safeFbp,
         metaFbc: safeFbc,
@@ -824,7 +842,7 @@ export class StripeWebhookService {
             productId: product.id,
             productCodeSnapshot: product.code,
             productNameSnapshot: product.name,
-            unitPriceSnapshot: product.price,
+            unitPriceSnapshot: '29.90',
             quantity: 1,
           },
         },
@@ -884,10 +902,20 @@ export class StripeWebhookService {
       return;
 
     const expectedAmount = Math.round(Number(order.total) * 100);
+    const metadata = session.metadata ?? {};
+    const metadataMatches =
+      metadata.base_currency === order.currency &&
+      Number(metadata.base_amount_minor) === expectedAmount &&
+      metadata.protocol_expiration === 'none' &&
+      metadata.support_days === '15' &&
+      metadata.support_scope === 'simple_questions' &&
+      metadata.upgrade_credit === 'none' &&
+      (session.total_details?.amount_discount ?? 0) === 0;
     if (
       !Number.isSafeInteger(expectedAmount) ||
-      session.amount_total !== expectedAmount ||
-      session.currency?.toUpperCase() !== order.currency
+      !session.amount_total ||
+      session.amount_total <= 0 ||
+      !metadataMatches
     ) {
       await tx.auditLog.create({
         data: {

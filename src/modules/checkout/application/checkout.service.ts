@@ -23,6 +23,7 @@ import { CreateCheckoutDto } from '../presentation/dto/create-checkout.dto';
 import { signCheckoutAccessToken } from './checkout-access-token';
 import {
   marketLanguage,
+  CHECKOUT_METADATA,
   priceForCountry,
   resolveMarket,
 } from '../../catalog/domain/market-pricing';
@@ -33,8 +34,6 @@ const CHECKOUT_SESSION_TTL_SECONDS = 24 * 60 * 60;
 const UUID_V4_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STRIPE_IDEMPOTENCY_RECOVERY_WINDOW_MS = 25 * 60 * 60 * 1000;
-const CONSULTORIA_CAPACITY = 20;
-const CONSULTORIA_PENDING_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface CheckoutTrackingContext {
   clientUserAgent: string | null;
@@ -164,8 +163,6 @@ export class CheckoutService {
       );
     }
     const isConsultoria = input.productCode === 'CONSULTORIA-ACOMPANHADA';
-    const applyUpgradeCoupon =
-      isConsultoria && input.applyUpgradeCoupon === true;
 
     const idempotencyKey = requestIdempotencyKey.trim().toLowerCase();
     if (!UUID_V4_PATTERN.test(idempotencyKey)) {
@@ -201,7 +198,6 @@ export class CheckoutService {
       marketingConsent: input.marketingConsent === true,
       leadId: input.leadId ?? null,
       countryCode: input.countryCode?.toUpperCase() ?? null,
-      ...(applyUpgradeCoupon ? { applyUpgradeCoupon } : {}),
     });
 
     const product = await this.prisma.product.findFirst({
@@ -232,24 +228,11 @@ export class CheckoutService {
       stripePriceId: marketPrice.stripePriceId,
     };
     const listAmount = Number(marketPrice.amount);
-    const discountAmount = applyUpgradeCoupon
-      ? Number(priceForCountry('TREINO-ESSENCIAL', input.countryCode).amount)
-      : 0;
-    const firstMonthTotal = (listAmount - discountAmount).toFixed(2);
-    if (applyUpgradeCoupon && !marketPrice.upgradeCouponId) {
-      throw new ServiceUnavailableException(
-        'Cupom de upgrade não configurado.',
-      );
-    }
+    const discountAmount = 0;
+    const firstMonthTotal = listAmount.toFixed(2);
     let order = await this.findCheckoutOrder(idempotencyKey);
     if (order) this.assertSameCheckoutRequest(order, fingerprint);
 
-    if (!order && isConsultoria) {
-      await this.assertConsultoriaCapacity();
-      if (applyUpgradeCoupon) {
-        await this.assertUpgradeCouponEligible(phone, market);
-      }
-    }
     if (!order) {
       const orderId = randomUUID();
       try {
@@ -343,7 +326,7 @@ export class CheckoutService {
               total: firstMonthTotal,
               listAmount: listAmount.toFixed(2),
               discountAmount: discountAmount.toFixed(2),
-              couponId: applyUpgradeCoupon ? marketPrice.upgradeCouponId : null,
+              couponId: null,
               metaMarketingConsent: input.marketingTrackingConsent === true,
               metaFbp:
                 input.marketingTrackingConsent === true
@@ -479,9 +462,14 @@ export class CheckoutService {
       orderId: order.id,
       localCustomerId: order.customerId,
       productCode: product.code,
+      product_code: product.code,
       market,
       countryCode: input.countryCode?.toUpperCase() ?? '',
       language,
+      base_currency: marketPrice.currency,
+      base_amount_minor: String(Math.round(Number(marketPrice.amount) * 100)),
+      idempotency_key: idempotencyKey,
+      ...CHECKOUT_METADATA,
     };
 
     let session: Stripe.Checkout.Session;
@@ -489,9 +477,8 @@ export class CheckoutService {
       session = await stripe.checkout.sessions.create(
         {
           mode: isConsultoria ? 'subscription' : 'payment',
-          ...(applyUpgradeCoupon
-            ? { discounts: [{ coupon: marketPrice.upgradeCouponId! }] }
-            : {}),
+          adaptive_pricing: { enabled: true },
+          allow_promotion_codes: false,
           expires_at:
             Math.floor(Date.now() / 1000) + CHECKOUT_SESSION_TTL_SECONDS,
           success_url: `${successUrl!}${successUrl!.includes('?') ? '&' : '?'}session_id={CHECKOUT_SESSION_ID}`,
@@ -506,7 +493,7 @@ export class CheckoutService {
             },
           ],
           ...(isConsultoria
-            ? { subscription_data: { trial_period_days: 1, metadata } }
+            ? { subscription_data: { metadata } }
             : { payment_intent_data: { metadata } }),
           metadata,
         },
@@ -630,6 +617,11 @@ export class CheckoutService {
       flow: 'direct_v1',
       orderId,
       productCode: product.code,
+      product_code: product.code,
+      base_currency: directPrice.currency,
+      base_amount_minor: String(Math.round(Number(directPrice.amount) * 100)),
+      idempotency_key: idempotencyKey,
+      ...CHECKOUT_METADATA,
       marketingTrackingConsent: trackingConsent ? 'true' : 'false',
       metaFbp: trackingConsent ? (input.metaFbp ?? '') : '',
       metaFbc: trackingConsent ? (input.metaFbc ?? '') : '',
@@ -644,6 +636,8 @@ export class CheckoutService {
       session = await stripe.checkout.sessions.create(
         {
           mode: 'payment',
+          adaptive_pricing: { enabled: true },
+          allow_promotion_codes: false,
           customer_creation: 'always',
           phone_number_collection: { enabled: true },
           name_collection: { individual: { enabled: true } },
@@ -750,6 +744,9 @@ export class CheckoutService {
       productCode: product.code,
       environment:
         this.config.get<string>('NODE_ENV') === 'production' ? 'live' : 'test',
+      product_code: product.code,
+      idempotency_key: idempotencyKey,
+      ...CHECKOUT_METADATA,
     };
 
     let paymentLink: Stripe.PaymentLink;
@@ -757,6 +754,8 @@ export class CheckoutService {
       paymentLink = await stripe.paymentLinks.create(
         {
           line_items: [{ price: product.stripePriceId, quantity: 1 }],
+          adaptive_pricing: { enabled: true },
+          allow_promotion_codes: false,
           metadata,
           payment_intent_data: { metadata },
           restrictions: { completed_sessions: { limit: 1 } },
@@ -801,80 +800,6 @@ export class CheckoutService {
     return { checkoutUrl: paymentLink.url, orderReference: order.id };
   }
 
-  private async assertConsultoriaCapacity(): Promise<void> {
-    const priceIds = ['BR', 'PT', 'DE', 'US', 'CA', null].map(
-      (c) => priceForCountry('CONSULTORIA-ACOMPANHADA', c).stripePriceId,
-    );
-    const [active, pending] = await Promise.all([
-      this.prisma.stripeSubscription.count({
-        where: {
-          stripePriceId: { in: [...new Set(priceIds)] },
-          status: { in: ['active', 'trialing', 'past_due'] },
-        },
-      }),
-      this.prisma.order.count({
-        where: {
-          status: 'PENDING',
-          createdAt: {
-            gt: new Date(Date.now() - CONSULTORIA_PENDING_WINDOW_MS),
-          },
-          items: { some: { productCodeSnapshot: 'CONSULTORIA-ACOMPANHADA' } },
-        },
-      }),
-    ]);
-    if (active + pending >= CONSULTORIA_CAPACITY) {
-      throw new ConflictException(
-        'Capacidade da Consultoria lotada no momento. Entre para a lista de espera.',
-      );
-    }
-  }
-
-  private async assertUpgradeCouponEligible(
-    phone: string,
-    market: string,
-  ): Promise<void> {
-    const windowDays = Number(
-      this.config.get<string>('CONSULTORIA_UPGRADE_WINDOW_DAYS') ?? '30',
-    );
-    const since = new Date(
-      Date.now() -
-        (Number.isFinite(windowDays) && windowDays > 0 ? windowDays : 30) *
-          86400000,
-    );
-    const customer = await this.prisma.customer.findUnique({
-      where: { phoneE164: phone },
-      select: { id: true },
-    });
-    const eligible = customer
-      ? await this.prisma.order.findFirst({
-          where: {
-            customerId: customer.id,
-            status: 'PAID',
-            market,
-            paidAt: { gte: since },
-            items: { some: { productCodeSnapshot: 'TREINO-ESSENCIAL' } },
-          },
-          select: { id: true },
-        })
-      : null;
-    const alreadyUsed = customer
-      ? await this.prisma.order.findFirst({
-          where: {
-            customerId: customer.id,
-            status: 'PAID',
-            couponId: { not: null },
-            items: { some: { productCodeSnapshot: 'CONSULTORIA-ACOMPANHADA' } },
-          },
-          select: { id: true },
-        })
-      : null;
-    if (!eligible || alreadyUsed) {
-      throw new BadRequestException(
-        'Cupom de upgrade válido somente para quem pagou o Protocolo Essencial neste mercado dentro da janela de upgrade, uma única vez.',
-      );
-    }
-  }
-
   private async findCheckoutOrder(
     idempotencyKey: string,
   ): Promise<CheckoutOrderReference | null> {
@@ -911,7 +836,6 @@ export class CheckoutService {
     marketingConsent: boolean;
     leadId: string | null;
     countryCode: string | null;
-    applyUpgradeCoupon?: boolean;
   }): string {
     const secret = this.config.get<string>('CHECKOUT_ACCESS_TOKEN_SECRET');
     if (!secret || secret.length < 32) {
