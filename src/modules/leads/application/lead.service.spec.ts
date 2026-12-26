@@ -198,4 +198,88 @@ describe('LeadService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
+
+  describe('captureSite (webhook do site Essencial)', () => {
+    const siteInput = {
+      timestamp: '2026-12-25T17:00:00.000Z',
+      nome: 'Teste Ficticio',
+      email: 'TESTE@example.com',
+      whatsapp: '31999999999',
+      origem: 'comecar-onboarding',
+      pagina: '/comecar/',
+      material: 'onboarding',
+      objetivo: 'Emagrecer',
+      barreira: 'Falta de tempo',
+      questionario: {
+        objetivo: 'Emagrecer',
+        nivel: 'Iniciante',
+        local_treino: 'Casa sem equipamento',
+        preferencia_alimentar: 'Sem restricao',
+        duracao_treino: '20-30 min',
+        frequencia_semanal: '3x',
+        barreira: 'Falta de tempo',
+      },
+      questionario_versao: 'onboarding-v2',
+      client_submission_id: 'client-123',
+      lang: 'pt',
+      country: 'BR',
+      consent: {
+        granted: true,
+        text_version: 'consent-v1',
+        marketing_opt_in: true,
+        granted_at: '2026-12-25T17:00:00.000Z',
+      },
+      idempotency_key: 'a'.repeat(64),
+    };
+
+    it('grava questionario completo em qualificationData sem perder campos', async () => {
+      tx.lead.upsert.mockResolvedValue({
+        id: 'lead-site-1',
+        contactChannel: 'WHATSAPP',
+        marketingConsentAt: new Date(),
+      });
+      await expect(service.captureSite(siteInput)).resolves.toEqual({
+        id: 'lead-site-1',
+        status: 'RECEIVED',
+      });
+      const create = tx.lead.upsert.mock.calls[0][0].create;
+      expect(create.email).toBe('teste@example.com');
+      expect(create.phoneE164).toBe('+5531999999999');
+      expect(create.source).toBe('site:comecar-onboarding');
+      expect(create.qualificationData.questionario.nivel).toBe('Iniciante');
+      expect(create.qualificationData.questionario.frequencia_semanal).toBe(
+        '3x',
+      );
+      expect(create.qualificationData.consent.granted).toBe(true);
+      expect(create.qualificationData.origem).toBe('comecar-onboarding');
+      expect(create.submissionKey).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
+      expect(tx.leadConsentEvent.createMany).toHaveBeenCalled();
+      expect(tx.leadFollowUp.createMany).toHaveBeenCalled();
+    });
+
+    it('mesma idempotency_key gera mesma submissionKey (dedupe)', async () => {
+      tx.lead.upsert.mockResolvedValue({
+        id: 'lead-site-1',
+        contactChannel: 'WHATSAPP',
+        marketingConsentAt: new Date(),
+      });
+      await service.captureSite(siteInput);
+      await service.captureSite(siteInput);
+      const first = tx.lead.upsert.mock.calls[0][0].where.submissionKey;
+      const second = tx.lead.upsert.mock.calls[1][0].where.submissionKey;
+      expect(second).toBe(first);
+    });
+
+    it('rejeita sem consentimento', async () => {
+      await expect(
+        service.captureSite({
+          ...siteInput,
+          consent: { granted: false },
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+  });
 });
