@@ -22,7 +22,7 @@ Prova 26/12: painel MFIT logado (user.mfitpersonal.com.br), busca ruangko@muse.a
 
 ## 3 Mensagem 24h PT/EN (dry-run, nao enviada)
 Gatilho D+1 10:00 America/Sao_Paulo via LeadFollowUp existente, dryRun=true padrao; sem preco de site; parar se opt-out/convertido/perdido/pendente. So liberar link de treino Essencial/Consultoria apos confirmacao de informações e onboarding.
-PT: Ola, {nome}! Como foi seu treino de teste? Se quiser continuar, posso te apresentar o Essencial ou a Consultoria e confirmar sua informações e onboarding antes de liberar o link do treino respectivo. Prefere Essencial ou Consultoria? Responda SAIR para nao receber.
+PT: Ola, {nome}! Como foi seu treino de teste? Se quiser continuar, posso te apresentar o Essencial ou a Consultoria e confirmar suas informações e onboarding antes de liberar o link do treino respectivo. Prefere Essencial ou Consultoria? Responda SAIR para nao receber.
 EN: Hi, {name}! How was your trial workout? If you would like to continue, I can introduce Essential or Coaching and confirm your information and onboarding before releasing the respective training link. Do you prefer Essential or Coaching? Reply STOP to opt out.
 
 ## 4 Ajuste 24h Essencial/Consultoria (dry-run homologacao, sem envio real)
