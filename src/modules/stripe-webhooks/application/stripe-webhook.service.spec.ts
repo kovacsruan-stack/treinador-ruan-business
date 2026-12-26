@@ -283,6 +283,7 @@ describe('StripeWebhookService', () => {
         currency: 'usd',
         payment_link: 'plink_test_1',
         metadata: {
+          product_code: 'essencial',
           base_currency: 'USD',
           base_amount_minor: '2990',
           protocol_expiration: 'none',
@@ -1680,7 +1681,7 @@ describe('StripeWebhookService subscription and checkout lifecycle', () => {
       status: 'PENDING',
       customerId: 'customer-1',
       leadId: 'lead-1',
-      total: 149.9,
+      total: 89,
       currency: 'USD',
       items: [{ id: 'item-1' }],
     };
@@ -1709,11 +1710,12 @@ describe('StripeWebhookService subscription and checkout lifecycle', () => {
       {
         id: 'cs_paid_1',
         payment_status: 'paid',
-        amount_total: 14990,
+        amount_total: 8900,
         currency: 'usd',
         metadata: {
+          product_code: 'consultoria',
           base_currency: 'USD',
-          base_amount_minor: '2990',
+          base_amount_minor: '8900',
           protocol_expiration: 'none',
           support_days: '15',
           support_scope: 'simple_questions',
@@ -1747,7 +1749,7 @@ describe('StripeWebhookService subscription and checkout lifecycle', () => {
           eventName: 'Purchase',
           sourceOrderId: 'order-1',
           ctwaClid: 'ctwa-click-id',
-          value: 149.9,
+          value: 89,
           currency: 'USD',
         }),
         update: {},
@@ -1863,6 +1865,7 @@ describe('StripeWebhookService subscription and checkout lifecycle', () => {
         amount_total: 2990,
         currency: 'usd',
         metadata: {
+          product_code: 'essencial',
           base_currency: 'USD',
           base_amount_minor: '2990',
           protocol_expiration: 'none',
@@ -1892,6 +1895,7 @@ describe('StripeWebhookService subscription and checkout lifecycle', () => {
         id: 'cs_unpaid_1',
         payment_status: 'unpaid',
         metadata: {
+          product_code: 'essencial',
           base_currency: 'USD',
           base_amount_minor: '2990',
           protocol_expiration: 'none',
