@@ -322,7 +322,7 @@ async function handler(request) {
 
   if (deliveredKeys.has(idempotencyKey)) {
     logEvent('lead_duplicate', { hash: shortHash, origem: fields.origem, pagina: fields.pagina });
-    return json(request, 200, { ok: true, duplicate: true, idempotency_key: idempotencyKey });
+    return json(request, 200, { ok: true, duplicate: true, delivery: { trialUrl: TRIAL_URL }, idempotency_key: idempotencyKey });
   }
 
   const headerCountry = clean(request.headers.get('x-vercel-ip-country'), 2).toUpperCase();
@@ -353,7 +353,7 @@ async function handler(request) {
   const hasResend = resendKey !== '' && notifyEmail !== '';
   const allowLogOnly = process.env.LEAD_ALLOW_LOG_ONLY === 'true';
 
-  if (!hasWebhook && !hasResend && !allowLogOnly) {
+  if (!hasWebhook && !hasResend && !resendKey && !(process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) && !allowLogOnly) {
     // Não fingir sucesso: sem canal de entrega o lead se perderia.
     logEvent('lead_delivery_not_configured', { hash: shortHash, origem: fields.origem });
     return json(request, 503, {
@@ -403,7 +403,7 @@ async function handler(request) {
     );
   }
 
-  const failed = Object.values(delivery).some((v) => v === false);
+  const trialSubject = fields.lang === 'en' ? 'Your trial workout' : 'Seu treino de teste'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is your trial workout: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY }); } else if (resendKey) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>', to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}` }); } const failed = delivery.webhook === false || delivery.email === false;
   if (failed) {
     // Não marca idempotência: o cliente pode tentar de novo sem duplicar no
     // receptor que deduplica por Idempotency-Key.
@@ -427,7 +427,7 @@ async function handler(request) {
     log_only: !hasWebhook && !hasResend,
   });
 
-  return json(request, 200, { ok: true, duplicate: false, idempotency_key: idempotencyKey });
+  return json(request, 200, { ok: true, duplicate: false, delivery, idempotency_key: idempotencyKey });
 }
 
 
