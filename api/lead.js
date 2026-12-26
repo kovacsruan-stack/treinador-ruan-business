@@ -21,7 +21,18 @@ const { createHash } = require('node:crypto');
 const MAX_BODY_BYTES = 32 * 1024;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_DEFAULT = 10;
-const WEBHOOK_TIMEOUT_MS = 8000;
+const WEBHOOK_TIMEOUT_MS = 45000;
+const TRIAL_URL = 'https://www.mfitpersonal.com.br/157r';
+const LEAD_WEBHOOK_PATH = '/api/v1/leads/site';
+function resolveLeadWebhookUrl(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return '';
+  try {
+    const url = new URL(value);
+    if (!url.pathname || url.pathname === '/') url.pathname = LEAD_WEBHOOK_PATH;
+    return url.toString();
+  } catch { return value; }
+}
 const CONSENT_TEXT_VERSION_DEFAULT = 'privacy-terms-v1';
 
 const DEFAULT_ALLOWED_ORIGINS = new Set([
@@ -335,7 +346,7 @@ async function handler(request) {
     idempotency_key: idempotencyKey,
   };
 
-  const webhookUrl = process.env.LEAD_WEBHOOK_URL || '';
+  const webhookUrl = resolveLeadWebhookUrl(process.env.LEAD_WEBHOOK_URL);
   const resendKey = process.env.RESEND_API_KEY || '';
   const notifyEmail = process.env.LEAD_NOTIFY_EMAIL || '';
   const hasWebhook = webhookUrl !== '';
@@ -352,7 +363,7 @@ async function handler(request) {
     });
   }
 
-  const delivery = { webhook: null, email: null };
+  const delivery = { webhook: null, email: null, trialUrl: TRIAL_URL };
 
   if (hasWebhook) {
     let webhookValid = false;
