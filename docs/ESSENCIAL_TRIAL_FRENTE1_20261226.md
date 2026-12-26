@@ -25,5 +25,8 @@ Gatilho D+1 10:00 America/Sao_Paulo via LeadFollowUp existente, dryRun=true padr
 PT: Ola, {nome}! Como foi seu treino de teste? Se quiser continuar, posso te apresentar o Essencial ou a Consultoria e confirmar sua triagem/onboarding antes de liberar o link do treino respectivo. Prefere Essencial ou Consultoria? Responda SAIR para nao receber.
 EN: Hi, {name}! How was your trial workout? If you would like to continue, I can introduce Essential or Coaching and confirm your screening/onboarding before releasing the respective training link. Do you prefer Essential or Coaching? Reply STOP to opt out.
 
+## 4 Ajuste 24h Essencial/Consultoria (dry-run homologacao, sem envio real)
+Mensagem 24h PT/EN acima ajustada: oferecer Essencial ou Consultoria, confirmar triagem/onboarding primeiro e so depois liberar o link respectivo do treino escolhido. Nenhum link Essencial/Consultoria na mensagem 24h. Sem preco, sem WhatsApp, sem bio, sem CREF. Gatilho D+1 10:00 America/Sao_Paulo, dryRun=true, uma vez por lead, parar se opt-out/convertido/perdido/pendente. Aguardando aprovacao final do Ruan antes de qualquer envio real.
+
 ## Pendencias p/ liberar
 1 chave Brevo/Resend colada pelo Ruan na Vercel; 2 remetente verificado; 3 aprovar texto PT/EN; 4 merge/deploy fora desta homologacao; 5 teste unico com ruangko@muse.ai sem novo cadastro.
