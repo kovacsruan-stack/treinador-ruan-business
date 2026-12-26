@@ -363,7 +363,7 @@ async function handler(request) {
     });
   }
 
-  const delivery = { webhook: null, email: null, trialUrl: TRIAL_URL };
+  const delivery = { webhook: null, email: null, participantEmail: null, brevoConfigured: Boolean(process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL), trialUrl: TRIAL_URL };
 
   if (hasWebhook) {
     let webhookValid = false;
@@ -403,7 +403,7 @@ async function handler(request) {
     );
   }
 
-  const trialSubject = fields.lang === 'en' ? 'Your trial workout' : 'Seu treino de teste'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is your trial workout: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY }); } else if (resendKey) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>', to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}` }); } const failed = delivery.webhook === false || delivery.email === false;
+  const trialSubject = fields.lang === 'en' ? 'Your test workout is here' : 'Seu treino de teste chegou'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is Your test workout is here: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY }); } else if (resendKey) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>', to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}` }); } const failed = delivery.webhook === false || delivery.email === false;
   if (failed) {
     // Não marca idempotência: o cliente pode tentar de novo sem duplicar no
     // receptor que deduplica por Idempotency-Key.
