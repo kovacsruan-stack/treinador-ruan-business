@@ -759,10 +759,7 @@ export class CheckoutService {
             unknown
           >),
           allow_promotion_codes: false,
-          ...({ adaptive_pricing: { enabled: true } } as Record<
-            string,
-            unknown
-          >),
+          metadata,
           payment_intent_data: { metadata },
           restrictions: { completed_sessions: { limit: 1 } },
           after_completion: {
