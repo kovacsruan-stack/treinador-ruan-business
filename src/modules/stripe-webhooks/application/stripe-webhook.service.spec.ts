@@ -283,6 +283,7 @@ describe('StripeWebhookService', () => {
         currency: 'usd',
         payment_link: 'plink_test_1',
         metadata: {
+          orderId: 'order-1',
           product_code: 'TREINO-ESSENCIAL',
           base_currency: 'USD',
           base_amount_minor: '2990',
@@ -1713,6 +1714,7 @@ describe('StripeWebhookService subscription and checkout lifecycle', () => {
         amount_total: 8900,
         currency: 'usd',
         metadata: {
+          orderId: 'order-1',
           product_code: 'CONSULTORIA-ACOMPANHADA',
           base_currency: 'USD',
           base_amount_minor: '8900',
@@ -1865,6 +1867,7 @@ describe('StripeWebhookService subscription and checkout lifecycle', () => {
         amount_total: 2990,
         currency: 'usd',
         metadata: {
+          orderId: 'order-1',
           product_code: 'TREINO-ESSENCIAL',
           base_currency: 'USD',
           base_amount_minor: '2990',
@@ -1895,6 +1898,7 @@ describe('StripeWebhookService subscription and checkout lifecycle', () => {
         id: 'cs_unpaid_1',
         payment_status: 'unpaid',
         metadata: {
+          orderId: 'order-1',
           product_code: 'TREINO-ESSENCIAL',
           base_currency: 'USD',
           base_amount_minor: '2990',
