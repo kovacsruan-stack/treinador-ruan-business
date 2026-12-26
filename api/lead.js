@@ -427,7 +427,7 @@ async function handler(request) {
     log_only: !hasWebhook && !hasResend,
   });
 
-  return json(request, 200, { ok: true, duplicate: false, idempotency_key: idempotencyKey });
+  return json(request, 200, { ok: true, duplicate: false, delivery, idempotency_key: idempotencyKey });
 }
 
 
