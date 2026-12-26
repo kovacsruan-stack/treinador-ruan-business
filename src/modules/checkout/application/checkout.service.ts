@@ -754,9 +754,15 @@ export class CheckoutService {
       paymentLink = await stripe.paymentLinks.create(
         {
           line_items: [{ price: product.stripePriceId, quantity: 1 }],
-          adaptive_pricing: { enabled: true },
+          ...({ adaptive_pricing: { enabled: true } } as Record<
+            string,
+            unknown
+          >),
           allow_promotion_codes: false,
-          metadata,
+          ...({ adaptive_pricing: { enabled: true } } as Record<
+            string,
+            unknown
+          >),
           payment_intent_data: { metadata },
           restrictions: { completed_sessions: { limit: 1 } },
           after_completion: {
