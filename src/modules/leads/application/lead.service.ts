@@ -135,9 +135,17 @@ export class LeadService {
           },
         });
 
-        if (input.marketingConsent === true) {
-          // Grant on a pre-existing lead must be recorded too: monotonic,
-          // only fills marketingConsentAt when it was never granted.
+        const consentEventExists = async (key: string) =>
+          (await tx.leadConsentEvent.findFirst({
+            where: { idempotencyKey: key },
+            select: { id: true },
+          })) !== null;
+        if (
+          input.marketingConsent === true &&
+          !(await consentEventExists(
+            'lead:' + lead.id + ':marketing:grant:' + data.submissionKey,
+          ))
+        ) {
           await tx.lead.updateMany({
             where: { id: lead.id, marketingConsentAt: null },
             data: { marketingConsentAt: capturedAt },
@@ -162,7 +170,12 @@ export class LeadService {
           });
         }
 
-        if (input.marketingConsent === false) {
+        if (
+          input.marketingConsent === false &&
+          !(await consentEventExists(
+            'lead:' + lead.id + ':marketing:declined:' + data.submissionKey,
+          ))
+        ) {
           await tx.lead.updateMany({
             where: { id: lead.id },
             data: { marketingConsentAt: null },
@@ -763,12 +776,17 @@ export class LeadService {
               { status: 'FAILED' },
               { status: 'PROCESSING', leaseExpiresAt: { lt: now } },
             ],
-            deliveries: {
-              some: {
-                status: { not: 'SENT' },
-                nextAttemptAt: { lte: now },
+            OR: [
+              {
+                deliveries: {
+                  some: {
+                    status: { not: 'SENT' },
+                    nextAttemptAt: { lte: now },
+                  },
+                },
               },
-            },
+              { deliveries: { none: { status: { not: 'SENT' } } } },
+            ],
           },
           orderBy: { updatedAt: 'asc' },
           take,
@@ -782,6 +800,7 @@ export class LeadService {
             )
           )
             continue;
+          if (candidate.attempts >= 20) continue;
           const leaseToken = randomUUID();
           const leaseExpiresAt = new Date(Date.now() + 60_000);
           const updated = await tx.leadSubmission.updateMany({
@@ -878,7 +897,11 @@ export class LeadService {
         status: 'PROCESSING',
         leaseExpiresAt: { gt: new Date() },
       },
-      data: { status: 'FAILED', leaseExpiresAt: null },
+      data: {
+        status: 'FAILED',
+        leaseExpiresAt: null,
+        deliveryPayload: Prisma.DbNull,
+      },
     });
     if (failed.count !== 1)
       throw new ConflictException('Lease de envio inválido ou expirado.');

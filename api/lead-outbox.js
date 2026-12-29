@@ -217,7 +217,7 @@ async function handler(request) {
     );
   const recovered = await postSigned(
     webhookUrl.replace(/\/?$/, '/recover'),
-    { limit: 10 },
+    { limit: 3 },
     secret,
   );
   if (!recovered.ok)
