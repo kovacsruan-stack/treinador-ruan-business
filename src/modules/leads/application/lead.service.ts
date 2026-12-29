@@ -1,4 +1,4 @@
-﻿import {
+import {
   BadRequestException,
   ConflictException,
   Injectable,
@@ -46,6 +46,7 @@ export class LeadService {
 
     return await this.prisma.$transaction(
       async (tx) => {
+        await this.lockIdentity(tx, data.email, data.phoneE164);
         const lead = await tx.lead.upsert({
           where: { submissionKey: data.submissionKey },
           create: {
@@ -64,10 +65,13 @@ export class LeadService {
           },
         });
 
-        if (
-          input.marketingConsent === true &&
-          lead.marketingConsentAt !== null
-        ) {
+        if (input.marketingConsent === true) {
+          // Grant on a pre-existing lead must be recorded too: monotonic,
+          // only fills marketingConsentAt when it was never granted.
+          await tx.lead.updateMany({
+            where: { id: lead.id, marketingConsentAt: null },
+            data: { marketingConsentAt: capturedAt },
+          });
           await tx.leadConsentEvent.createMany({
             data: [
               {
@@ -116,7 +120,7 @@ export class LeadService {
     const payloadHash = this.clean(input.payload_hash, 64).toLowerCase();
     const name = this.clean(input.nome, 160);
     const email = this.clean(input.email, 254).toLowerCase();
-    const phoneE164 = this.clean(input.whatsapp, 20) || undefined;
+    const phoneE164 = this.normalizePhone(input.whatsapp);
     if (!UUID_V4.test(submissionKey) || !/^[0-9a-f]{64}$/.test(payloadHash))
       throw new BadRequestException('Identificador de envio inválido.');
     if (name.length < 2 || !EMAIL.test(email))
@@ -124,10 +128,22 @@ export class LeadService {
     if (phoneE164 && !/^\+[1-9]\d{7,14}$/.test(phoneE164))
       throw new BadRequestException('Telefone deve estar no formato E.164.');
     const consent = input.consent as
-      | { granted?: unknown; marketing_opt_in?: unknown; text_version?: unknown }
+      | {
+          granted?: unknown;
+          marketing_opt_in?: unknown;
+          text_version?: unknown;
+        }
       | undefined;
     if (!consent || consent.granted !== true)
       throw new BadRequestException('Consentimento obrigatório.');
+    if (
+      consent.marketing_opt_in !== undefined &&
+      typeof consent.marketing_opt_in !== 'boolean'
+    )
+      throw new BadRequestException('Consentimento inválido.');
+    const grantedAt = this.parseGrantedAt(
+      (consent as { granted_at?: unknown }).granted_at,
+    );
     const leaseToken = randomUUID();
     const leaseExpiresAt = new Date(Date.now() + 60_000);
     return this.prisma.$transaction(
@@ -187,6 +203,7 @@ export class LeadService {
         // Identity is the person (normalized email/phone), not the submission:
         // a new submission from the same person reuses the lead, while an
         // email/phone pair pointing at two different leads is never merged.
+        await this.lockIdentity(tx, email, phoneE164);
         const identityMatches = await tx.lead.findMany({
           where: {
             OR: [
@@ -231,6 +248,36 @@ export class LeadService {
           lead = await tx.lead.findUnique({ where: { submissionKey } });
         }
         if (!lead) throw new ConflictException('Envio em processamento.');
+        // Never overwrite a different e-mail/phone on an existing lead
+        // (shared phone or changed contact must not hijack the record);
+        // only fill contact fields that are still empty.
+        const leadEmail = lead.email?.toLowerCase();
+        if (
+          (leadEmail && leadEmail !== email) ||
+          (phoneE164 && lead.phoneE164 && lead.phoneE164 !== phoneE164)
+        )
+          throw new ConflictException(
+            'E-mail e telefone pertencem a cadastros diferentes.',
+          );
+        await tx.lead.updateMany({
+          where: { id: lead.id },
+          data: {
+            ...(lead.email ? {} : { email }),
+            ...(lead.phoneE164 || !phoneE164 ? {} : { phoneE164 }),
+            qualificationData: {
+              questionnaire,
+              lang: this.clean(input.lang, 10),
+              country: this.clean(input.country, 2),
+              material: this.clean(input.material, 200),
+              consent: input.consent ?? null,
+            } as Prisma.InputJsonValue,
+          },
+        });
+        if (consent.marketing_opt_in === true)
+          await tx.lead.updateMany({
+            where: { id: lead.id, marketingConsentAt: null },
+            data: { marketingConsentAt: grantedAt },
+          });
         const linked = await tx.leadSubmission.updateMany({
           where: { submissionKey, leaseToken, status: 'PROCESSING' },
           data: { leadId: lead.id },
@@ -250,15 +297,16 @@ export class LeadService {
               channel: ConsentChannel.UNSPECIFIED,
               action: ConsentAction.GRANTED,
               source: this.clean(input.origem, 60) || 'site',
-              policyVersion: this.clean(consent.text_version, 40) || 'privacy-terms-v1',
+              policyVersion:
+                this.clean(consent.text_version, 40) || 'privacy-terms-v1',
+              consentText: 'Li e aceito a Política de Privacidade e os Termos.',
+              occurredAt: grantedAt,
               idempotencyKey: 'lead:' + lead.id + ':privacy:' + submissionKey,
             },
           ],
           skipDuplicates: true,
         });
-        if (
-          consent.marketing_opt_in === true
-        )
+        if (consent.marketing_opt_in === true)
           await tx.leadConsentEvent.createMany({
             data: [
               {
@@ -267,7 +315,10 @@ export class LeadService {
                 channel: ConsentChannel.UNSPECIFIED,
                 action: ConsentAction.GRANTED,
                 source: this.clean(input.origem, 60) || 'site',
-                policyVersion: this.clean(consent.text_version, 40) || 'privacy-terms-v1',
+                policyVersion: 'marketing-v1',
+                consentText:
+                  'Quero receber novidades e ofertas do Treinador Ruan.',
+                occurredAt: grantedAt,
                 idempotencyKey:
                   'lead:' + lead.id + ':marketing:' + submissionKey,
               },
@@ -323,9 +374,63 @@ export class LeadService {
     const existing = await this.prisma.leadSubmission.findUnique({
       where: { submissionKey },
     });
-    if (existing?.status === 'COMPLETED')
+    // Idempotent replay is only honoured for the exact lease/fencing
+    // token that finished the submission. A stale owner (or a fail
+    // arriving after completion) conflicts instead of succeeding.
+    const sameOwner =
+      existing?.leaseToken === leaseToken &&
+      existing?.fencingToken === fencingToken;
+    if (completed && existing?.status === 'COMPLETED' && sameOwner)
       return { state: 'completed', duplicate: true };
+    if (!completed && existing?.status === 'FAILED' && sameOwner)
+      return { state: 'failed', duplicate: true };
     throw new ConflictException('Lease de envio inválido ou expirado.');
+  }
+
+  private async lockIdentity(
+    tx: {
+      $executeRaw: (
+        strings: TemplateStringsArray,
+        ...values: unknown[]
+      ) => Promise<unknown>;
+    },
+    email: string | undefined,
+    phoneE164: string | undefined,
+  ): Promise<void> {
+    // Serialize concurrent claims for the same person across instances,
+    // so two submissions cannot both create a lead for one identity.
+    const keys = [
+      ...(email ? ['lead-email:' + email.toLowerCase()] : []),
+      ...(phoneE164 ? ['lead-phone:' + phoneE164] : []),
+    ].sort();
+    for (const key of keys)
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+  }
+
+  private normalizePhone(value: unknown): string | undefined {
+    const raw = this.clean(value, 20);
+    if (!raw) return undefined;
+    const digits = raw.replace(/\D/g, '');
+    if (raw.startsWith('+')) return '+' + digits;
+    if (
+      (digits.length === 12 || digits.length === 13) &&
+      digits.startsWith('55')
+    )
+      return '+' + digits;
+    if (digits.length === 10 || digits.length === 11) return '+55' + digits;
+    return raw;
+  }
+
+  private parseGrantedAt(value: unknown): Date {
+    const now = new Date();
+    if (typeof value !== 'string') return now;
+    const parsed = new Date(value);
+    if (
+      Number.isNaN(parsed.getTime()) ||
+      parsed.getTime() > now.getTime() + 5 * 60_000
+    )
+      return now;
+    return parsed;
   }
 
   private validate(

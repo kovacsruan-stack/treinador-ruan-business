@@ -16,16 +16,22 @@ document.addEventListener('DOMContentLoaded', function () {
 		if (eventId) {
 			const dedupeKey = eventName + ':' + eventId;
 			if (rkTracked.has(dedupeKey)) return;
+			try {
+				if (localStorage.getItem('rk-tracked:' + dedupeKey)) return;
+				localStorage.setItem('rk-tracked:' + dedupeKey, '1');
+			} catch (_) {}
 			rkTracked.add(dedupeKey);
 		}
+		// Failure diagnostics stay in dataLayer only: never a GA4/Meta conversion.
+		const diagnosticOnly = /_failed$/.test(eventName);
 		const cleanParams = Object.assign({}, params || {});
 		if (eventId) cleanParams.event_id = eventId;
 		delete cleanParams.eventID;
 		const payload = Object.assign({ event: eventName, page_path: location.pathname, lang: document.documentElement.lang || 'pt-BR' }, cleanParams);
 		try { window.dataLayer.push(payload); } catch (_) {}
-		try { if (typeof window.gtag === 'function') window.gtag('event', eventName, cleanParams); } catch (_) {}
+		try { if (!diagnosticOnly && typeof window.gtag === 'function') window.gtag('event', eventName, cleanParams); } catch (_) {}
 		try {
-			if (typeof window.fbq === 'function') {
+			if (!diagnosticOnly && typeof window.fbq === 'function') {
 				const fbOptions = eventId ? { eventID: eventId } : undefined;
 				if (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit') window.fbq('track', 'Lead', cleanParams, fbOptions);
 				else if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', cleanParams, fbOptions);
@@ -848,12 +854,12 @@ document.addEventListener('DOMContentLoaded', function () {
 					frequencia_semanal: state.weekly_frequency, frequencia_semanal_en: state.weekly_frequency_en,
 					barreira: state.barrier, barreira_en: state.barrier_en
 				};
-				let saved = false;
+				let saved = false; let duplicateLead = false;
 				try {
 				const leadResult = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
 					if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
 				});
-				saved = !!(leadResult && leadResult.saved); if (saved) rkClearSubmissionId('comecar-onboarding');
+				saved = !!(leadResult && leadResult.saved); duplicateLead = !!(leadResult && leadResult.duplicate); if (saved) rkClearSubmissionId('comecar-onboarding');
 				if (!saved) window.rkTrack('onboarding_lead_submit_failed', { goal: state.goal, level: state.level, lead_saved: false, status: leadResult ? leadResult.status : 0, attempts: leadResult ? leadResult.attempts : 0, ambiguous: !!(leadResult && leadResult.ambiguous), reason: leadResult ? leadResult.reason : 'unknown' });
 				} catch (_) { saved = false; window.rkTrack('onboarding_lead_submit_failed', { goal: state.goal, level: state.level, lead_saved: false, status: 0, attempts: 0, ambiguous: true, reason: 'exception' }); } finally {
 				// API do lead nao e barreira: falha/timeout nao bloqueia acesso.
@@ -863,7 +869,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				if (nameEl) nameEl.textContent = firstName;
 				leadForm.style.display = 'none';
 				if (doneBox) doneBox.style.display = 'block';
-				if (saved) window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier, lead_saved: true, event_id: submissionId });
+				if (saved && !duplicateLead) window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier, lead_saved: true, event_id: submissionId });
 				}
 			});
 		}
@@ -918,7 +924,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				}
 				const btn = form.querySelector('button[type="submit"]');
 				if (btn) btn.style.display = 'none';
-				if (_r && _r.saved) { rkClearSubmissionId('material:' + location.pathname); window.rkTrack('resource_lead_submit', { resource_path: location.pathname, lead_saved: true, event_id: form.dataset.submissionId }); }
+				if (_r && _r.saved) { rkClearSubmissionId('material:' + location.pathname); if (!_r.duplicate) window.rkTrack('resource_lead_submit', { resource_path: location.pathname, lead_saved: true, event_id: form.dataset.submissionId }); }
 			}
 		});
 	});

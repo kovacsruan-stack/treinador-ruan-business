@@ -841,7 +841,7 @@ model Lead {
   orders             Order[]
   followUps          LeadFollowUp[]
   consentEvents      LeadConsentEvent[]
-  submission         LeadSubmission?
+  submissions        LeadSubmission[]
 
   @@index([email, createdAt])
   @@index([phoneE164, createdAt])
@@ -857,7 +857,7 @@ model LeadSubmission {
   leaseExpiresAt DateTime? @map("lease_expires_at") @db.Timestamptz(3)
   attempts       Int       @default(1)
   fencingToken   Int       @default(1) @map("fencing_token")
-  leadId         String?   @unique @map("lead_id") @db.Uuid
+  leadId         String?   @map("lead_id") @db.Uuid
   delivery       Json?     @db.JsonB
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -865,6 +865,7 @@ model LeadSubmission {
   lead           Lead?     @relation(fields: [leadId], references: [id], onDelete: Restrict)
 
   @@index([status, leaseExpiresAt])
+  @@index([leadId])
   @@map("lead_submissions")
 }
 

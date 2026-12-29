@@ -180,3 +180,10 @@ Nomes e placeholders em `.env.example` (nenhum segredo real no repositório).
 - Consentimento: privacidade/termos é obrigatório e vira evento auditável idempotente `PRIVACY_TERMS`, separado do marketing opcional. Tracking só com cookie `accepted`.
 - Tracking determinístico: `event_id = client_submission_id` em dataLayer/GA4/Meta (`eventID`), com dedupe local; Lead só após salvamento confirmado.
 - Hash de payload canônico: ordem de chaves e espaços não geram conflito falso.
+
+## Cinco P1 (29/12/2026)
+- Autenticação: `api/lead` falha fechado (503) se o webhook estiver configurado sem `LEAD_WEBHOOK_SECRET`; claim/complete/fail sempre enviam `X-Lead-Secret`. Replay de complete/fail só é aceito com o lease+fencing token exatos que finalizaram; fail após complete conflita.
+- Identidade: `lead_submissions.lead_id` não é mais único (migration `20261229200000_lead_identity_submissions`) — a mesma pessoa pode ter várias submissões ligadas ao mesmo lead. Claims concorrentes da mesma identidade são serializados com advisory lock transacional por e-mail/telefone normalizados; contato divergente no lead existente gera conflito, sem sobrescrever. WhatsApp BR sem `+` é normalizado para E.164.
+- Consentimento: grant de marketing em lead pré-existente atualiza `marketingConsentAt` (monotônico) e gera evento auditável com texto, versão `marketing-v1` e `occurredAt`; privacidade/termos idem com a versão do texto aceito.
+- Tracking: Lead (GA4/Meta) só em salvamento novo confirmado — duplicado não dispara; dedupe persistente por `event_id = client_submission_id` entre reloads; eventos `*_failed` ficam só no dataLayer, nunca viram conversão.
+- CI/testes: arquivos TS formatados (Prettier), testes de concorrência (claim simultâneo, replay com token errado, identidade reutilizada, grant em lead existente) e mock da API (segredo ausente, headers de complete/fail, E.164).

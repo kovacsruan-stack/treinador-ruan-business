@@ -169,7 +169,10 @@ function validate(data) {
   if (rawWhatsapp) {
     const digits = rawWhatsapp.replace(/\D/g, '');
     if (digits.length < 8 || digits.length > 15) errors.push('whatsapp');
-    else whatsapp = (rawWhatsapp.startsWith('+') ? '+' : '') + digits;
+    else if (rawWhatsapp.startsWith('+')) whatsapp = '+' + digits;
+    else if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) whatsapp = '+' + digits;
+    else if (digits.length === 10 || digits.length === 11) whatsapp = '+55' + digits;
+    else whatsapp = '+' + digits;
   }
 
   // Consentimento (privacidade/termos) obrigatório e registrado.
@@ -355,6 +358,16 @@ async function handler(request) {
   const hasResend = resendKey !== '' && notifyEmail !== '';
   const allowLogOnly = process.env.LEAD_ALLOW_LOG_ONLY === 'true';
 
+  if (hasWebhook && !(process.env.LEAD_WEBHOOK_SECRET || '') && !allowLogOnly) {
+    // Claim/complete/fail are authenticated endpoints: without the shared
+    // secret the backend rejects them, so fail closed before any e-mail.
+    logEvent('lead_webhook_secret_not_configured', { hash: shortHash, origem: fields.origem });
+    return json(request, 503, {
+      ok: false,
+      code: 'lead_webhook_secret_not_configured',
+      error: 'Cadastro temporariamente indisponível. Tente novamente em instantes.',
+    });
+  }
   if (!hasWebhook && !allowLogOnly) {
     // Não fingir sucesso: sem canal de entrega o lead se perderia.
     logEvent('lead_delivery_not_configured', { hash: shortHash, origem: fields.origem });
@@ -394,7 +407,14 @@ async function handler(request) {
         return json(request, 409, { ok: false, code: 'lead_processing', error: 'Cadastro em processamento. Tente novamente em instantes.' }, { 'Retry-After': '2' });
       }
       if (claim.status === 409) {
-        return json(request, 409, { ok: false, code: 'submission_conflict', error: 'Identificador reutilizado com dados diferentes.' });
+        const identityConflict = String((claim.body && claim.body.message) || '').includes('cadastros diferentes');
+        return json(request, 409, {
+          ok: false,
+          code: identityConflict ? 'identity_conflict' : 'submission_conflict',
+          error: identityConflict
+            ? 'E-mail e telefone pertencem a cadastros diferentes. Confira os dados e tente de novo.'
+            : 'Identificador reutilizado com dados diferentes.',
+        });
       }
       delivery.webhook = claim.ok && state === 'owner';
       delivery.leaseToken = delivery.webhook ? claim.body.leaseToken : null;
@@ -424,7 +444,7 @@ async function handler(request) {
 
   const trialSubject = fields.lang === 'en' ? 'Your test workout is here' : 'Seu treino de teste chegou'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is Your test workout is here: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (delivery.webhook !== false && process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY, 'Idempotency-Key': `${idempotencyKey}:trial` }); } else if (delivery.webhook !== false && resendKey) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>', to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}`, 'Idempotency-Key': `${idempotencyKey}:trial` }); } if (delivery.email && typeof delivery.email === 'object') delivery.email = delivery.email.ok;
   if (delivery.participantEmail && typeof delivery.participantEmail === 'object') delivery.participantEmail = delivery.participantEmail.ok;
-  const failed = delivery.webhook === false || delivery.email === false;
+  const failed = delivery.webhook === false || delivery.email === false || delivery.participantEmail === false;
   if (failed) {
     // Não marca idempotência: o cliente pode tentar de novo sem duplicar no
     // receptor que deduplica por Idempotency-Key.

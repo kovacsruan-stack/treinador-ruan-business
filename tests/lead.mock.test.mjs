@@ -150,6 +150,19 @@ check('hash canonico duplicado -> 200 duplicate', res.status === 200 && body.dup
 // 11) submissionId invalido -> 400
 res = await post({ ...onboarding, client_submission_id: 'mock' });
 check('submissionId invalido -> 400', res.status === 400, `status=${res.status}`);
+check('complete/fail carry X-Lead-Secret', received.filter(r=>r.url.endsWith('/complete')||r.url.endsWith('/fail')).every(r=>r.headers['x-lead-secret']==='segredo-ficticio-de-teste'));
+// 13) webhook sem segredo -> 503 fail-closed, sem claim
+delete process.env.LEAD_WEBHOOK_SECRET;
+const beforeSecret = received.length;
+res = await post({ ...onboarding, email: 'sem.segredo@exemplo.com', client_submission_id: '12121212-1212-4212-8212-121212121212' });
+body = await res.json();
+check('webhook sem segredo -> 503', res.status === 503 && body.code === 'lead_webhook_secret_not_configured', `status=${res.status} code=${body.code}`);
+check('sem segredo nao chama webhook', received.length === beforeSecret);
+process.env.LEAD_WEBHOOK_SECRET = 'segredo-ficticio-de-teste';
+// 14) whatsapp BR sem + normaliza para E.164 no payload
+res = await post({ ...onboarding, email: 'fone.br@exemplo.com', whatsapp: '11999999999', client_submission_id: '34343434-3434-4343-8343-343434343434' });
+check('whatsapp BR sem + -> 200', res.status === 200, `status=${res.status}`);
+check('payload whatsapp E.164', received.at(-2)?.json?.whatsapp === '+5511999999999' || received.some(r=>r.json?.whatsapp==='+5511999999999'));
 server.close();
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);
