@@ -768,10 +768,6 @@ export class LeadService {
                 status: { not: 'SENT' },
                 nextAttemptAt: { lte: now },
               },
-              none: {
-                status: { not: 'SENT' },
-                nextAttemptAt: { gt: now },
-              },
             },
           },
           orderBy: { updatedAt: 'asc' },
@@ -780,6 +776,12 @@ export class LeadService {
         });
         const claimed = [];
         for (const candidate of candidates) {
+          if (
+            candidate.deliveries.some(
+              (d) => d.status !== 'SENT' && d.nextAttemptAt > now,
+            )
+          )
+            continue;
           const leaseToken = randomUUID();
           const leaseExpiresAt = new Date(Date.now() + 60_000);
           const updated = await tx.leadSubmission.updateMany({
