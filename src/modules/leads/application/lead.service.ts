@@ -2,8 +2,8 @@
   BadRequestException,
   ConflictException,
   Injectable,
-} from "@nestjs/common";
-import { randomUUID } from "node:crypto";
+} from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import {
   ConsentAction,
   ConsentChannel,
@@ -11,8 +11,8 @@ import {
   LeadContactChannel,
   LeadFollowUpStatus,
   Prisma,
-} from "@prisma/client";
-import { PrismaService } from "../../../shared/infrastructure/prisma/prisma.service";
+} from '@prisma/client';
+import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 
 export interface CaptureLeadInput {
   submissionKey: string;
@@ -40,7 +40,7 @@ export class LeadService {
 
   async capture(
     input: CaptureLeadInput,
-  ): Promise<{ id: string; status: "RECEIVED" }> {
+  ): Promise<{ id: string; status: 'RECEIVED' }> {
     const data = this.validate(input);
     const capturedAt = new Date();
 
@@ -50,8 +50,8 @@ export class LeadService {
           where: { submissionKey: data.submissionKey },
           create: {
             ...data,
-            source: "landing_page",
-            status: "NEW",
+            source: 'landing_page',
+            status: 'NEW',
             marketingConsentAt:
               input.marketingConsent === true ? capturedAt : null,
             contactRequestedAt: data.contactChannel ? capturedAt : null,
@@ -79,14 +79,14 @@ export class LeadService {
                   purpose: ConsentPurpose.MARKETING_COMMUNICATION,
                   channel: ConsentChannel.UNSPECIFIED,
                   action: ConsentAction.GRANTED,
-                  source: "landing_page",
-                  policyVersion: "marketing-v1",
+                  source: 'landing_page',
+                  policyVersion: 'marketing-v1',
                   consentText:
-                    "Quero receber novidades e ofertas do Treinador Ruan.",
+                    'Quero receber novidades e ofertas do Treinador Ruan.',
                   idempotencyKey:
-                    "lead:" +
+                    'lead:' +
                     lead.id +
-                    ":marketing:grant:" +
+                    ':marketing:grant:' +
                     data.submissionKey,
                   occurredAt: capturedAt,
                 },
@@ -105,14 +105,14 @@ export class LeadService {
                 channel: lead.contactChannel,
                 status: LeadFollowUpStatus.PENDING,
                 scheduledAt: new Date(capturedAt.getTime() + 15 * 60 * 1000),
-                idempotencyKey: "lead:" + lead.id + ":follow-up:1",
+                idempotencyKey: 'lead:' + lead.id + ':follow-up:1',
               },
             ],
             skipDuplicates: true,
           });
         }
 
-        return { id: lead.id, status: "RECEIVED" as const };
+        return { id: lead.id, status: 'RECEIVED' as const };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
@@ -125,9 +125,9 @@ export class LeadService {
     const email = this.clean(input.email, 254).toLowerCase();
     const phoneE164 = this.clean(input.whatsapp, 20) || undefined;
     if (!UUID_V4.test(submissionKey) || !/^[0-9a-f]{64}$/.test(payloadHash))
-      throw new BadRequestException("Identificador de envio inválido.");
+      throw new BadRequestException('Identificador de envio inválido.');
     if (name.length < 2 || !EMAIL.test(email))
-      throw new BadRequestException("Dados do contato inválidos.");
+      throw new BadRequestException('Dados do contato inválidos.');
     const leaseToken = randomUUID();
     const leaseExpiresAt = new Date(Date.now() + 60_000);
     return this.prisma.$transaction(
@@ -139,14 +139,14 @@ export class LeadService {
         let submission = await tx.leadSubmission.findUnique({
           where: { submissionKey },
         });
-        if (!submission) throw new ConflictException("Envio em processamento.");
+        if (!submission) throw new ConflictException('Envio em processamento.');
         if (submission.payloadHash !== payloadHash)
           throw new ConflictException(
-            "Identificador reutilizado com dados diferentes.",
+            'Identificador reutilizado com dados diferentes.',
           );
-        if (submission.status === "COMPLETED")
+        if (submission.status === 'COMPLETED')
           return {
-            state: "completed" as const,
+            state: 'completed' as const,
             duplicate: true,
             leadId: submission.leadId,
           };
@@ -157,12 +157,12 @@ export class LeadService {
               submissionKey,
               payloadHash,
               OR: [
-                { status: "FAILED" },
-                { status: "PROCESSING", leaseExpiresAt: { lt: new Date() } },
+                { status: 'FAILED' },
+                { status: 'PROCESSING', leaseExpiresAt: { lt: new Date() } },
               ],
             },
             data: {
-              status: "PROCESSING",
+              status: 'PROCESSING',
               leaseToken,
               leaseExpiresAt,
               attempts: { increment: 1 },
@@ -171,7 +171,7 @@ export class LeadService {
           owner = takeover.count === 1;
           if (!owner)
             return {
-              state: "processing" as const,
+              state: 'processing' as const,
               duplicate: true,
               leadId: submission.leadId,
             };
@@ -180,7 +180,7 @@ export class LeadService {
           });
         }
         const questionnaire =
-          input.questionario && typeof input.questionario === "object"
+          input.questionario && typeof input.questionario === 'object'
             ? (input.questionario as Record<string, unknown>)
             : {};
         await tx.lead.createMany({
@@ -190,9 +190,9 @@ export class LeadService {
               name,
               email,
               phoneE164,
-              source: this.clean(input.origem, 60) || "site",
+              source: this.clean(input.origem, 60) || 'site',
               landingPath: this.clean(input.pagina, 500) || undefined,
-              status: "NEW",
+              status: 'NEW',
               qualificationData: {
                 questionnaire,
                 lang: this.clean(input.lang, 10),
@@ -210,7 +210,7 @@ export class LeadService {
           skipDuplicates: true,
         });
         const lead = await tx.lead.findUnique({ where: { submissionKey } });
-        if (!lead) throw new ConflictException("Envio em processamento.");
+        if (!lead) throw new ConflictException('Envio em processamento.');
         await tx.leadSubmission.update({
           where: { submissionKey },
           data: { leadId: lead.id },
@@ -226,21 +226,21 @@ export class LeadService {
                 purpose: ConsentPurpose.MARKETING_COMMUNICATION,
                 channel: ConsentChannel.UNSPECIFIED,
                 action: ConsentAction.GRANTED,
-                source: this.clean(input.origem, 60) || "site",
+                source: this.clean(input.origem, 60) || 'site',
                 policyVersion:
                   this.clean(
                     (input.consent as { text_version?: unknown } | undefined)
                       ?.text_version,
                     40,
-                  ) || "privacy-terms-v1",
+                  ) || 'privacy-terms-v1',
                 idempotencyKey:
-                  "lead:" + lead.id + ":marketing:" + submissionKey,
+                  'lead:' + lead.id + ':marketing:' + submissionKey,
               },
             ],
             skipDuplicates: true,
           });
         return {
-          state: "owner" as const,
+          state: 'owner' as const,
           duplicate: inserted.count === 0,
           leadId: lead.id,
           leaseToken,
@@ -257,48 +257,48 @@ export class LeadService {
     const submissionKey = this.clean(input.client_submission_id, 36);
     const leaseToken = this.clean(input.lease_token, 36);
     if (!UUID_V4.test(submissionKey) || !UUID_V4.test(leaseToken))
-      throw new BadRequestException("Identificador de envio inválido.");
+      throw new BadRequestException('Identificador de envio inválido.');
     const updated = await this.prisma.leadSubmission.updateMany({
-      where: { submissionKey, leaseToken, status: "PROCESSING" },
+      where: { submissionKey, leaseToken, status: 'PROCESSING' },
       data: completed
         ? {
-            status: "COMPLETED",
+            status: 'COMPLETED',
             completedAt: new Date(),
             leaseExpiresAt: null,
             delivery: (input.delivery ?? {}) as Prisma.InputJsonValue,
           }
-        : { status: "FAILED", leaseExpiresAt: null },
+        : { status: 'FAILED', leaseExpiresAt: null },
     });
     if (updated.count === 1)
-      return { state: completed ? "completed" : "failed" };
+      return { state: completed ? 'completed' : 'failed' };
     const existing = await this.prisma.leadSubmission.findUnique({
       where: { submissionKey },
     });
-    if (existing?.status === "COMPLETED")
-      return { state: "completed", duplicate: true };
-    throw new ConflictException("Lease de envio inválido ou expirado.");
+    if (existing?.status === 'COMPLETED')
+      return { state: 'completed', duplicate: true };
+    throw new ConflictException('Lease de envio inválido ou expirado.');
   }
 
   private validate(
     input: CaptureLeadInput,
-  ): Omit<CaptureLeadInput, "marketingConsent"> {
-    if (!input || typeof input !== "object" || Array.isArray(input)) {
-      throw new BadRequestException("Dados do contato inválidos.");
+  ): Omit<CaptureLeadInput, 'marketingConsent'> {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      throw new BadRequestException('Dados do contato inválidos.');
     }
     const allowedFields = new Set<keyof CaptureLeadInput>([
-      "submissionKey",
-      "name",
-      "email",
-      "phoneE164",
-      "utmSource",
-      "campaign",
-      "medium",
-      "content",
-      "term",
-      "landingPath",
-      "fbclid",
-      "marketingConsent",
-      "contactChannel",
+      'submissionKey',
+      'name',
+      'email',
+      'phoneE164',
+      'utmSource',
+      'campaign',
+      'medium',
+      'content',
+      'term',
+      'landingPath',
+      'fbclid',
+      'marketingConsent',
+      'contactChannel',
     ]);
     if (
       Object.keys(input).some(
@@ -306,7 +306,7 @@ export class LeadService {
       )
     ) {
       throw new BadRequestException(
-        "A solicitação contém campos não permitidos.",
+        'A solicitação contém campos não permitidos.',
       );
     }
     const submissionKey = this.clean(input.submissionKey, 36);
@@ -315,44 +315,44 @@ export class LeadService {
     const phoneE164 = this.clean(input.phoneE164, 20) || undefined;
 
     if (!UUID_V4.test(submissionKey))
-      throw new BadRequestException("Identificador de envio inválido.");
-    if (name.length < 2) throw new BadRequestException("Informe seu nome.");
+      throw new BadRequestException('Identificador de envio inválido.');
+    if (name.length < 2) throw new BadRequestException('Informe seu nome.');
     if (email && !EMAIL.test(email))
-      throw new BadRequestException("Informe um e-mail válido.");
+      throw new BadRequestException('Informe um e-mail válido.');
     if (phoneE164 && !/^\+[1-9]\d{7,14}$/.test(phoneE164)) {
-      throw new BadRequestException("Telefone deve estar no formato E.164.");
+      throw new BadRequestException('Telefone deve estar no formato E.164.');
     }
     if (!email && !phoneE164)
-      throw new BadRequestException("Informe e-mail ou WhatsApp para contato.");
+      throw new BadRequestException('Informe e-mail ou WhatsApp para contato.');
     if (
       input.marketingConsent !== undefined &&
-      typeof input.marketingConsent !== "boolean"
+      typeof input.marketingConsent !== 'boolean'
     ) {
-      throw new BadRequestException("Consentimento inválido.");
+      throw new BadRequestException('Consentimento inválido.');
     }
     if (
       input.contactChannel !== undefined &&
       !Object.values(LeadContactChannel).includes(input.contactChannel)
     ) {
-      throw new BadRequestException("Canal preferido inválido.");
+      throw new BadRequestException('Canal preferido inválido.');
     }
     if (input.contactChannel === LeadContactChannel.EMAIL && !email) {
       throw new BadRequestException(
-        "Informe um e-mail válido para receber o retorno por e-mail.",
+        'Informe um e-mail válido para receber o retorno por e-mail.',
       );
     }
     if (input.contactChannel === LeadContactChannel.WHATSAPP && !phoneE164) {
       throw new BadRequestException(
-        "Informe um WhatsApp válido para receber o retorno por WhatsApp.",
+        'Informe um WhatsApp válido para receber o retorno por WhatsApp.',
       );
     }
 
     const landingPath = this.clean(input.landingPath, 500);
     if (
       landingPath &&
-      (!landingPath.startsWith("/") || landingPath.startsWith("//"))
+      (!landingPath.startsWith('/') || landingPath.startsWith('//'))
     ) {
-      throw new BadRequestException("Origem da página inválida.");
+      throw new BadRequestException('Origem da página inválida.');
     }
 
     return {
@@ -377,19 +377,19 @@ export class LeadService {
   }
 
   private clean(value: unknown, maxLength: number): string {
-    if (value === undefined || value === null) return "";
-    if (typeof value !== "string")
-      throw new BadRequestException("Formato de campo inválido.");
+    if (value === undefined || value === null) return '';
+    if (typeof value !== 'string')
+      throw new BadRequestException('Formato de campo inválido.');
     const normalized = value
-      .split("")
+      .split('')
       .filter((character) => {
         const code = character.charCodeAt(0);
         return code >= 32 && code !== 127;
       })
-      .join("")
+      .join('')
       .trim();
     if (normalized.length > maxLength)
-      throw new BadRequestException("Um dos campos excede o limite permitido.");
+      throw new BadRequestException('Um dos campos excede o limite permitido.');
     return normalized;
   }
 }
