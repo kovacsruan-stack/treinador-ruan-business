@@ -68,31 +68,24 @@ export class LeadService {
           input.marketingConsent === true &&
           lead.marketingConsentAt !== null
         ) {
-          if (
-            (input.consent as { marketing_opt_in?: unknown } | undefined)
-              ?.marketing_opt_in === true
-          )
-            await tx.leadConsentEvent.createMany({
-              data: [
-                {
-                  leadId: lead.id,
-                  purpose: ConsentPurpose.MARKETING_COMMUNICATION,
-                  channel: ConsentChannel.UNSPECIFIED,
-                  action: ConsentAction.GRANTED,
-                  source: 'landing_page',
-                  policyVersion: 'marketing-v1',
-                  consentText:
-                    'Quero receber novidades e ofertas do Treinador Ruan.',
-                  idempotencyKey:
-                    'lead:' +
-                    lead.id +
-                    ':marketing:grant:' +
-                    data.submissionKey,
-                  occurredAt: capturedAt,
-                },
-              ],
-              skipDuplicates: true,
-            });
+          await tx.leadConsentEvent.createMany({
+            data: [
+              {
+                leadId: lead.id,
+                purpose: ConsentPurpose.MARKETING_COMMUNICATION,
+                channel: ConsentChannel.UNSPECIFIED,
+                action: ConsentAction.GRANTED,
+                source: 'landing_page',
+                policyVersion: 'marketing-v1',
+                consentText:
+                  'Quero receber novidades e ofertas do Treinador Ruan.',
+                idempotencyKey:
+                  'lead:' + lead.id + ':marketing:grant:' + data.submissionKey,
+                occurredAt: capturedAt,
+              },
+            ],
+            skipDuplicates: true,
+          });
         }
 
         // This creates an internal task only. It never enqueues or sends a message.
