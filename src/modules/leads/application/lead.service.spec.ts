@@ -375,14 +375,12 @@ describe('LeadService', () => {
           true,
         ),
       ).rejects.toBeInstanceOf(ConflictException);
-      expect(prisma.leadSubmission.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            fencingToken: 1,
-            leaseExpiresAt: expect.objectContaining({ gt: expect.any(Date) }),
-          }),
-        }),
-      );
+      const updateArgs = prisma.leadSubmission.updateMany.mock
+        .calls[0]?.[0] as {
+        where: { fencingToken: number; leaseExpiresAt: { gt: Date } };
+      };
+      expect(updateArgs.where.fencingToken).toBe(1);
+      expect(updateArgs.where.leaseExpiresAt.gt).toBeInstanceOf(Date);
     });
 
     it('second submission reuses identity and records marketing grant', async () => {
@@ -454,10 +452,9 @@ describe('LeadService', () => {
         fencingToken: 1,
       });
       tx.leadSubmission.updateMany.mockImplementation(
-        async (args: { where: { OR?: unknown } }) => ({
+        (args: { where: { OR?: unknown } }) =>
           // Takeover of a live lease fails; linking the owner succeeds.
-          count: args.where.OR ? 0 : 1,
-        }),
+          Promise.resolve({ count: args.where.OR ? 0 : 1 }),
       );
       const [first, second] = await Promise.all([
         service.claimSiteSubmission(siteInput),
