@@ -375,6 +375,7 @@ describe('LeadService', () => {
           true,
         ),
       ).rejects.toBeInstanceOf(ConflictException);
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       const updateArgs = prisma.leadSubmission.updateMany.mock
         .calls[0]?.[0] as {
         where: { fencingToken: number; leaseExpiresAt: { gt: Date } };
