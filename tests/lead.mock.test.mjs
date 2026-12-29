@@ -175,7 +175,7 @@ const noMarketing = { ...onboarding, email: 'sem.marketing@exemplo.com', client_
 delete noMarketing.marketing_opt_in;
 res = await post(noMarketing);
 check('sem marketing_opt_in -> 200', res.status === 200, `status=${res.status}`);
-check('marketing ausente vai null, nao false', received.some(r=>r.json?.email==='sem.marketing@exemplo.com' && r.json?.consent?.marketing_opt_in === null));
+check('marketing ausente vai null, nao revoga', received.some(r=>r.json?.email==='sem.marketing@exemplo.com' && r.json?.consent?.marketing_opt_in === null));
 server.close();
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

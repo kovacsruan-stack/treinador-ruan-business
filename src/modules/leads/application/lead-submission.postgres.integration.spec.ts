@@ -1,12 +1,16 @@
-import { createHash, randomUUID } from 'node:crypto';
-import { ConflictException } from '@nestjs/common';
-import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
-import { LeadService } from './lead.service';
+import { createHash, randomUUID } from "node:crypto";
+import { ConflictException } from "@nestjs/common";
+import { PrismaService } from "../../../shared/infrastructure/prisma/prisma.service";
+import { LeadService } from "./lead.service";
 
-const integrationEnabled = process.env.RUN_DB_INTEGRATION_TESTS === 'true';
+const integrationEnabled = process.env.RUN_DB_INTEGRATION_TESTS === "true";
+if (!integrationEnabled && process.env.REQUIRE_DB_INTEGRATION_TESTS === "true")
+  throw new Error(
+    "PostgreSQL integration tests are required here but disabled.",
+  );
 const integrationDescribe = integrationEnabled ? describe : describe.skip;
 
-integrationDescribe('Lead submission PostgreSQL integration', () => {
+integrationDescribe("Lead submission PostgreSQL integration", () => {
   let prisma: PrismaService;
   let service: LeadService;
   const submissionKeys: string[] = [];
@@ -20,32 +24,32 @@ integrationDescribe('Lead submission PostgreSQL integration', () => {
     emails.push(email);
     return {
       client_submission_id: key,
-      payload_hash: createHash('sha256').update(key).digest('hex'),
-      nome: 'Teste Integracao',
+      payload_hash: createHash("sha256").update(key).digest("hex"),
+      nome: "Teste Integracao",
       email,
-      whatsapp: '+55319' + key.replace(/\D/g, '').padEnd(8, '0').slice(0, 8),
-      origem: 'comecar-onboarding',
-      pagina: '/comecar/',
-      questionario: { objetivo: 'Hipertrofia' },
+      whatsapp: "+55319" + key.replace(/\D/g, "").padEnd(8, "0").slice(0, 8),
+      origem: "comecar-onboarding",
+      pagina: "/comecar/",
+      questionario: { objetivo: "Hipertrofia" },
       consent: { granted: true, marketing_opt_in: false },
-      consent_evidence: { ip_hash: 'a'.repeat(64), user_agent: 'jest' },
-      delivery_channels: ['participant_email'],
-      utm_source: 'instagram',
+      consent_evidence: { ip_hash: "a".repeat(64), user_agent: "jest" },
+      delivery_channels: ["participant_email"],
+      utm_source: "instagram",
       ...overrides,
     };
   };
 
   beforeAll(async () => {
     const databaseUrl = process.env.DATABASE_URL;
-    if (!databaseUrl) throw new Error('DATABASE_URL is required.');
+    if (!databaseUrl) throw new Error("DATABASE_URL is required.");
     const database = new URL(databaseUrl);
     if (
-      !['localhost', '127.0.0.1'].includes(database.hostname) ||
-      database.port !== '5432' ||
-      database.pathname.replace(/^\//, '') !== 'treinador_ruan_test'
+      !["localhost", "127.0.0.1"].includes(database.hostname) ||
+      database.port !== "5432" ||
+      database.pathname.replace(/^\//, "") !== "treinador_ruan_test"
     )
       throw new Error(
-        'Integration tests require localhost:5432/treinador_ruan_test.',
+        "Integration tests require localhost:5432/treinador_ruan_test.",
       );
     prisma = new PrismaService();
     await prisma.$connect();
@@ -78,20 +82,20 @@ integrationDescribe('Lead submission PostgreSQL integration', () => {
     await prisma.$disconnect();
   });
 
-  it('concurrent claim of same submission: one owner, one processing', async () => {
+  it("concurrent claim of same submission: one owner, one processing", async () => {
     const payload = input();
     const results = await Promise.all([
       service.claimSiteSubmission(payload),
       service.claimSiteSubmission(payload),
     ]);
-    expect(results.map((r) => r.state).sort()).toEqual(['owner', 'processing']);
+    expect(results.map((r) => r.state).sort()).toEqual(["owner", "processing"]);
   });
 
-  it('outbox blocks complete until delivery is marked sent; heartbeat extends lease', async () => {
+  it("outbox blocks complete until delivery is marked sent; heartbeat extends lease", async () => {
     const payload = input();
     const claim = await service.claimSiteSubmission(payload);
-    if (claim.state !== 'owner') throw new Error('expected owner');
-    expect(claim.deliveries).toEqual(['participant_email']);
+    if (claim.state !== "owner") throw new Error("expected owner");
+    expect(claim.deliveries).toEqual(["participant_email"]);
     const lease = {
       client_submission_id: payload.client_submission_id,
       lease_token: claim.leaseToken,
@@ -103,30 +107,30 @@ integrationDescribe('Lead submission PostgreSQL integration', () => {
     const beat = await service.heartbeatSiteSubmission(lease);
     expect(beat.leaseExpiresAt.getTime()).toBeGreaterThan(Date.now());
     await service.markDelivery(
-      { ...lease, channel: 'participant_email' },
+      { ...lease, channel: "participant_email" },
       true,
     );
     await expect(service.finishSiteSubmission(lease, true)).resolves.toEqual({
-      state: 'completed',
+      state: "completed",
     });
     // Duplicate claim after completion does not recreate deliveries.
     await expect(service.claimSiteSubmission(payload)).resolves.toEqual(
-      expect.objectContaining({ state: 'completed', duplicate: true }),
+      expect.objectContaining({ state: "completed", duplicate: true }),
     );
   });
 
-  it('expired lease takeover only returns unsent channels', async () => {
+  it("expired lease takeover only returns unsent channels", async () => {
     const payload = input({
-      delivery_channels: ['notify_email', 'participant_email'],
+      delivery_channels: ["notify_email", "participant_email"],
     });
     const claim = await service.claimSiteSubmission(payload);
-    if (claim.state !== 'owner') throw new Error('expected owner');
+    if (claim.state !== "owner") throw new Error("expected owner");
     await service.markDelivery(
       {
         client_submission_id: payload.client_submission_id,
         lease_token: claim.leaseToken,
         fencing_token: claim.fencingToken,
-        channel: 'notify_email',
+        channel: "notify_email",
       },
       true,
     );
@@ -135,62 +139,62 @@ integrationDescribe('Lead submission PostgreSQL integration', () => {
       data: { leaseExpiresAt: new Date(Date.now() - 1000) },
     });
     const takeover = await service.claimSiteSubmission(payload);
-    if (takeover.state !== 'owner') throw new Error('expected takeover');
-    expect(takeover.deliveries).toEqual(['participant_email']);
+    if (takeover.state !== "owner") throw new Error("expected takeover");
+    expect(takeover.deliveries).toEqual(["participant_email"]);
     expect(takeover.fencingToken).toBeGreaterThan(claim.fencingToken);
   });
 
-  it('records declined marketing consent with evidence and canonical identity reuse', async () => {
-    const first = input({ email: 'it.canon+tag@gmail.com' });
-    emails.push('it.canon+tag@gmail.com');
+  it("records declined marketing consent with evidence and canonical identity reuse", async () => {
+    const first = input({ email: "it.canon+tag@gmail.com" });
+    emails.push("it.canon+tag@gmail.com");
     const claim = await service.claimSiteSubmission(first);
-    if (claim.state !== 'owner') throw new Error('expected owner');
+    if (claim.state !== "owner") throw new Error("expected owner");
     const events = await prisma.leadConsentEvent.findMany({
       where: { leadId: claim.leadId },
     });
     expect(
-      events.some((e) => e.action === 'DECLINED' && e.evidenceHash !== null),
+      events.some((e) => e.action === "DECLINED" && e.evidenceHash !== null),
     ).toBe(true);
     const second = input({
-      email: 'itcanon@gmail.com',
+      email: "itcanon@gmail.com",
       whatsapp: first.whatsapp,
     });
-    emails.push('itcanon@gmail.com');
+    emails.push("itcanon@gmail.com");
     const reuse = await service.claimSiteSubmission(second);
-    if (reuse.state !== 'owner') throw new Error('expected owner');
+    if (reuse.state !== "owner") throw new Error("expected owner");
     expect(reuse.leadId).toBe(claim.leadId);
   });
 
-  it('identity conflict is recorded for reconciliation, never merged', async () => {
-    const a = input({ whatsapp: '+5531911111111' });
-    const b = input({ whatsapp: '+5531922222222' });
+  it("identity conflict is recorded for reconciliation, never merged", async () => {
+    const a = input({ whatsapp: "+5531911111111" });
+    const b = input({ whatsapp: "+5531922222222" });
     await service.claimSiteSubmission(a);
     await service.claimSiteSubmission(b);
     const clash = input({
       email: a.email,
-      whatsapp: '+5531922222222',
+      whatsapp: "+5531922222222",
     });
     await expect(service.claimSiteSubmission(clash)).resolves.toEqual(
-      expect.objectContaining({ state: 'identity_conflict' }),
+      expect.objectContaining({ state: "identity_conflict" }),
     );
     const recorded = await prisma.leadIdentityConflict.findMany({
       where: { submissionKey: clash.client_submission_id },
     });
     expect(recorded).toHaveLength(1);
-    expect(recorded[0].status).toBe('OPEN');
+    expect(recorded[0].status).toBe("OPEN");
   });
 
-  it('recoverOutbox reclaims failed delivery and stale owner cannot mark', async () => {
+  it("recoverOutbox reclaims failed delivery and stale owner cannot mark", async () => {
     const payload = input();
     const claim = await service.claimSiteSubmission(payload);
-    if (claim.state !== 'owner') throw new Error('expected owner');
+    if (claim.state !== "owner") throw new Error("expected owner");
     const lease = {
       client_submission_id: payload.client_submission_id,
       lease_token: claim.leaseToken,
       fencing_token: claim.fencingToken,
     };
     await service.markDelivery(
-      { ...lease, channel: 'participant_email', error: 'provider_failed' },
+      { ...lease, channel: "participant_email", error: "provider_failed" },
       false,
     );
     await service.finishSiteSubmission(lease, false);
@@ -202,18 +206,18 @@ integrationDescribe('Lead submission PostgreSQL integration', () => {
     const item = recovered.items.find(
       (i) => i.client_submission_id === payload.client_submission_id,
     );
-    if (!item) throw new Error('expected recovered item');
+    if (!item) throw new Error("expected recovered item");
     expect(item.fencingToken).toBeGreaterThan(claim.fencingToken);
-    expect(item.deliveries).toEqual(['participant_email']);
+    expect(item.deliveries).toEqual(["participant_email"]);
     await expect(
-      service.markDelivery({ ...lease, channel: 'participant_email' }, true),
+      service.markDelivery({ ...lease, channel: "participant_email" }, true),
     ).rejects.toBeInstanceOf(ConflictException);
     await service.markDelivery(
       {
         client_submission_id: payload.client_submission_id,
         lease_token: item.leaseToken,
         fencing_token: item.fencingToken,
-        channel: 'participant_email',
+        channel: "participant_email",
       },
       true,
     );
@@ -226,19 +230,19 @@ integrationDescribe('Lead submission PostgreSQL integration', () => {
         },
         true,
       ),
-    ).resolves.toEqual({ state: 'completed' });
+    ).resolves.toEqual({ state: "completed" });
     const stored = await prisma.leadSubmission.findUnique({
       where: { submissionKey: payload.client_submission_id },
     });
     expect(stored?.deliveryPayload).toBeNull();
   });
 
-  it('later declined marketing consent revokes the grant', async () => {
+  it("later declined marketing consent revokes the grant", async () => {
     const first = input({
       consent: { granted: true, marketing_opt_in: true },
     });
     const claim = await service.claimSiteSubmission(first);
-    if (claim.state !== 'owner') throw new Error('expected owner');
+    if (claim.state !== "owner") throw new Error("expected owner");
     const second = input({
       email: first.email,
       whatsapp: first.whatsapp,
@@ -251,7 +255,7 @@ integrationDescribe('Lead submission PostgreSQL integration', () => {
     expect(lead?.marketingConsentAt).toBeNull();
   });
 
-  it('webhook nonce replay is rejected', async () => {
+  it("webhook nonce replay is rejected", async () => {
     const nonce = randomUUID();
     nonces.push(nonce);
     await expect(service.registerWebhookNonce(nonce)).resolves.toBe(true);

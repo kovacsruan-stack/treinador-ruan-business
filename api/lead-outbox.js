@@ -4,7 +4,7 @@
 // Claims stale submissions atomically in the backend (fencing token),
 // sends only channels not yet SENT, marks each delivery, then completes
 // or fails the submission so a later tick can retry with backoff.
-const { createHmac, randomUUID } = require('node:crypto');
+const { createHmac, randomUUID, timingSafeEqual } = require('node:crypto');
 
 const TRIAL_URL = 'https://www.mfitpersonal.com.br/157r';
 const TIMEOUT_MS = 8000;
@@ -197,7 +197,13 @@ async function processItem(webhookUrl, secret, item) {
 async function handler(request) {
   const cronSecret = process.env.CRON_SECRET || '';
   const auth = request.headers.get('authorization') || '';
-  if (!cronSecret || auth !== `Bearer ${cronSecret}`)
+  const expected = Buffer.from(`Bearer ${cronSecret}`);
+  const given = Buffer.from(auth);
+  if (
+    !cronSecret ||
+    given.length !== expected.length ||
+    !timingSafeEqual(given, expected)
+  )
     return new Response(JSON.stringify({ ok: false }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' },

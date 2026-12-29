@@ -185,10 +185,15 @@ function validate(data) {
   if (rawWhatsapp) {
     const digits = rawWhatsapp.replace(/\D/g, '');
     if (digits.length < 8 || digits.length > 15) errors.push('whatsapp');
-    else if (rawWhatsapp.startsWith('+')) whatsapp = '+' + digits;
+    else if (rawWhatsapp.startsWith('+')) whatsapp = digits.length === 12 && digits.startsWith('55') && /[6-9]/.test(digits[4]) ? '+' + digits.slice(0, 4) + '9' + digits.slice(4) : '+' + digits;
     else if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) whatsapp = digits.length === 12 && /[6-9]/.test(digits[4]) ? '+' + digits.slice(0, 4) + '9' + digits.slice(4) : '+' + digits;
     else if (digits.length === 10 || digits.length === 11) { const d = '55' + digits; whatsapp = d.length === 12 && /[6-9]/.test(d[4]) ? '+' + d.slice(0, 4) + '9' + d.slice(4) : '+' + d; }
     else whatsapp = '+' + digits;
+    // BR numbers must have a valid DDD and mobile/landline shape; other
+    // countries must arrive in explicit E.164 ('+' prefix).
+    const brOk = /^\+55(?:1[1-9]|[2-9][1-9])(?:9[6-9]\d{7}|[2-5]\d{7})$/.test(whatsapp);
+    const intlOk = rawWhatsapp.startsWith('+') && !whatsapp.startsWith('+55') && /^\+[1-9]\d{7,14}$/.test(whatsapp);
+    if (whatsapp && !brOk && !intlOk) errors.push('whatsapp');
   }
 
   // Consentimento (privacidade/termos) obrigatório e registrado.
@@ -216,7 +221,7 @@ function validate(data) {
       nome,
       email,
       whatsapp,
-      origem: clean(data.origem, 100) || 'site',
+      origem: clean(data.origem, 60) || 'site',
       pagina,
       material,
       objetivo: questionnaire.objetivo,
@@ -232,6 +237,8 @@ function validate(data) {
       consent: {
         granted: consentGranted,
         text_version: clean(data.consent_text_version, 60) || CONSENT_TEXT_VERSION_DEFAULT,
+        // null = marketing was not asked: no ledger event, no revocation.
+        // Only an explicit true/false decision touches consent.
         marketing_opt_in:
           data.marketing_opt_in === undefined || data.marketing_opt_in === null
             ? null
@@ -367,7 +374,9 @@ async function handler(request) {
     whatsapp: fields.whatsapp.replace(/\D/g, ''),
     origem: fields.origem, pagina: fields.pagina, material: fields.material,
     questionario: fields.questionario, mensagem: fields.mensagem,
-    lang: fields.lang, consent: fields.consent,
+    lang: fields.lang, country: fields.country, consent: fields.consent,
+    attribution: fields.attribution,
+    questionario_versao: fields.questionario_versao,
   }))).digest('hex');
   const shortHash = payloadHash.slice(0, 12);
 
@@ -385,7 +394,7 @@ async function handler(request) {
     questionario: fields.questionario,
     questionario_versao: fields.questionario_versao,
     questionario_iniciado_em: fields.questionario_iniciado_em,
-    client_submission_id: fields.client_submission_id,
+    client_submission_id: idempotencyKey,
     lang: fields.lang,
     country: /^[A-Z]{2}$/.test(headerCountry) ? headerCountry : fields.country,
     ...fields.attribution,
@@ -521,6 +530,8 @@ async function handler(request) {
     );
   }
 
+  if (delivery.email && typeof delivery.email === 'object') delivery.email = delivery.email.ok;
+  if (pending.has('notify_email') && delivery.email !== null) await markDelivery('notify_email', delivery.email === true);
   if (!leaseLost && pending.has('participant_email')) await heartbeatOnce();
   const trialSubject = fields.lang === 'en' ? 'Your test workout is here' : 'Seu treino de teste chegou'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is Your test workout is here: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (!leaseLost && delivery.webhook !== false && pending.has('participant_email') && process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY, 'Idempotency-Key': `${idempotencyKey}:trial` }); } else if (!leaseLost && delivery.webhook !== false && pending.has('participant_email') && resendKey) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>', to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}`, 'Idempotency-Key': `${idempotencyKey}:trial` }); } if (delivery.email && typeof delivery.email === 'object') delivery.email = delivery.email.ok;
   if (delivery.participantEmail && typeof delivery.participantEmail === 'object') delivery.participantEmail = delivery.participantEmail.ok;
