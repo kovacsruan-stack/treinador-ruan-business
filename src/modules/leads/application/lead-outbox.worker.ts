@@ -3,7 +3,7 @@ import {
   Logger,
   OnModuleDestroy,
   OnModuleInit,
-} from "@nestjs/common";
+} from '@nestjs/common';
 
 /**
  * Triggers the Vercel outbox consumer, which owns the e-mail provider keys.
@@ -17,8 +17,8 @@ export class LeadOutboxWorker implements OnModuleInit, OnModuleDestroy {
   private running = false;
 
   onModuleInit() {
-    const url = process.env.LEAD_OUTBOX_CONSUMER_URL || "";
-    const secret = process.env.LEAD_OUTBOX_CRON_SECRET || "";
+    const url = process.env.LEAD_OUTBOX_CONSUMER_URL || '';
+    const secret = process.env.LEAD_OUTBOX_CRON_SECRET || '';
     if (!url || !secret) return;
     const tick = () => void this.run(url, secret);
     this.timer = setInterval(tick, 60_000);
@@ -38,17 +38,17 @@ export class LeadOutboxWorker implements OnModuleInit, OnModuleDestroy {
       const timeout = setTimeout(() => controller.abort(), 50_000);
       try {
         const res = await fetch(url, {
-          method: "POST",
-          headers: { Authorization: "Bearer " + secret },
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + secret },
           signal: controller.signal,
         });
         if (!res.ok)
-          this.logger.warn("Lead outbox consumer returned " + res.status);
+          this.logger.warn('Lead outbox consumer returned ' + res.status);
       } finally {
         clearTimeout(timeout);
       }
     } catch {
-      this.logger.warn("Lead outbox consumer unreachable");
+      this.logger.warn('Lead outbox consumer unreachable');
     } finally {
       this.running = false;
     }
