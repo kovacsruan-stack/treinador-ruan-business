@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Sentir-se sobrecarregado': 'Feeling overwhelmed',
 		'Falta de um plano estruturado': 'Lack of a structured plan',
 		'Você consegue.': 'You can do this.',
-		'Liberar Treino de Teste no MFIT': 'Unlock My Free MFIT Trial Workout',
+		'Liberar Treino de Teste no MFIT': 'Unlock My 1 Free Workout on MFIT',
 		'Acessar Treino de Teste no MFIT →': 'Start My MFIT Trial Workout →',
 		'Acesso Liberado': 'Access Unlocked',
 		// Home FAQ & Footer & Cards
@@ -156,7 +156,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Seu plano evolui com progressão de carga, volume e novos estímulos conforme seu desempenho registrado no MFIT.': 'Your plan progresses with structured loads, volume, and new challenges tracked inside MFIT.',
 		'Preciso de academia?': 'Do I need a gym membership?',
 		'Não. O treino é adaptado para academia, casa ou rotina híbrida de acordo com o que você tem disponível.': 'No. Your plan adapts to gym, home, or hybrid training based on what you have.',
-		'Como funciona o treino de teste no MFIT?': 'How does the free MFIT trial workout work?',
+		'Como funciona o treino de teste no MFIT?': 'How does the 1 free workout on MFIT work?',
 		'Quanto tempo duram os treinos?': 'How long are the workouts?',
 		'Os treinos variam entre 15 e 45 minutos para encaixar perfeitamente na sua rotina diária.': 'Workouts range from 15 to 45 minutes to fit smoothly into your daily schedule.',
 		'© 2026 Ruan Kovacs. Todos os direitos reservados.': '© 2026 Ruan Kovacs. All rights reserved.',
@@ -199,7 +199,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Treinos estruturados no MFIT (15 a 45 min, casa ou academia) e receitas práticas para a rotina.': 'Structured workouts on MFIT (15 to 45 min, home or gym) and practical recipes for your routine.',
 		'Preciso de academia ou equipamentos?': 'Do I need a gym or equipment?',
 		'Não. O treino se adapta ao que você tem: casa, academia ou híbrido, com ou sem equipamentos.': 'No. Training adapts to what you have: home, gym, or hybrid, with or without equipment.',
-		'Você responde ao questionário, libera o 1 treino de teste grátis no MFIT e ele permanece liberado na sua conta — sem cartão e sem cobrança automática.': 'Answer the questionnaire, unlock your free trial workout on MFIT, and it stays unlocked in your account — no card and no automatic charge.',
+		'Você responde ao questionário, libera o 1 treino grátis no MFIT e ele permanece liberado na sua conta — sem cartão e sem cobrança automática.': 'Answer the questionnaire, unlock your 1 free workout on MFIT, and it stays unlocked in your account — no card and no automatic charge.',
 		'O protocolo expira? Como funciona o suporte?': 'Does the protocol expire? How does support work?',
 		'Seu Protocolo Essencial não expira. O suporte simples dura 15 dias a partir da confirmação, para dúvidas de acesso, app e protocolo.': 'Your Essential Protocol never expires. Simple support lasts 15 days from confirmation, for access, app, and protocol questions.',
 		'Qual a diferença para a Consultoria mensal?': 'What\'s the difference from monthly Coaching?',
@@ -209,13 +209,12 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Treino com direção.': 'Guided training.',
 		'Treino com direção, receitas práticas e suporte simples no MFIT para evoluir no seu ritmo.': 'Guided training, practical recipes, and simple support on MFIT to progress at your own pace.',
 		'Treino com direção, alimentação prática e acompanhamento no MFIT para evoluir no seu ritmo.': 'Guided training, practical nutrition, and simple support on MFIT to progress at your own pace.',
-		'1 treino de teste grátis no MFIT': 'free trial workout on MFIT',
 		'Sem cartão e sem renovação automática': 'No card and no automatic renewal',
 		'O treino liberado permanece na sua conta': 'Your unlocked workout stays in your account',
 		'Seu Protocolo Essencial não expira. Suporte simples por 15 dias a partir da confirmação.': 'Your Essential Protocol never expires. Simple support for 15 days from confirmation.',
 		'🌍 Outro país': '🌍 Other country',
-		'Seu 1 treino de teste grátis está pronto para liberação.': 'Your free trial workout is ready to unlock.',
-		'1 treino de teste grátis no MFIT': '1 free trial workout on MFIT',
+		'Seu 1 treino grátis está pronto para liberação.': 'Your 1 free workout is ready to unlock.',
+		'1 treino grátis no MFIT': '1 free workout on MFIT',
 		'Estamos confirmando sua compra': 'Confirming your order',
 		'Divisão de treino preferida (opcional)': 'Preferred training split (optional)',
 		'Aguarde só um instante. Assim que o pagamento for confirmado, liberaremos o acesso ao atendimento pelo WhatsApp.': 'Just a moment. As soon as payment is confirmed, we will unlock access to support.',
@@ -241,7 +240,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Iniciantes': 'Beginners',
 		'Nenhum artigo encontrado. Tente outra busca ou categoria.': 'No articles found. Try another search or category.',
 		'Pronto para treinar com direção?': 'Ready to train with direction?',
-		'Experimente o 1 treino de teste grátis no MFIT e veja o método na prática.': 'Try the free trial workout on MFIT and see the method in practice.',
+		'Experimente o 1 treino grátis no MFIT e veja o método na prática.': 'Try the 1 free workout on MFIT and see the method in practice.',
 		'Guias gratuitos em PDF sobre treino, receitas práticas e rotina.': 'Free PDF guides on training, practical recipes, and routine.',
 		'1. Responda ao questionário rápido': '1. Answer the quick questionnaire',
 		'2. Receba no MFIT após o cadastro': '2. Get it in MFIT after sign-up',
@@ -249,9 +248,8 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Corra seus primeiros quilômetros com Ruan Kovacs': 'Run Your First Kilometres with Ruan Kovacs',
 		'Planejamento Semanal de Treinos e Refeições': 'Weekly Workout & Meal Planner',
 		'Recomeço de 7 Dias na Primavera': '7-Day Spring Reset',
-		'Experimente o 1 treino de teste grátis no MFIT.': 'Try the free trial workout on MFIT.',
-		'Experimente o treino 1 treino de teste grátis no MFIT.': 'Try the free trial workout on MFIT.',
-		'Você responde ao questionário, libera o 1 treino de teste grátis no MFIT e ele permanece liberado na sua conta.': 'Answer the questionnaire, unlock your free trial workout on MFIT, and it stays unlocked in your account.',
+		'Experimente o 1 treino grátis no MFIT.': 'Try the 1 free workout on MFIT.',
+		'Você responde ao questionário, libera o 1 treino grátis no MFIT e ele permanece liberado na sua conta.': 'Answer the questionnaire, unlock your 1 free workout on MFIT, and it stays unlocked in your account.',
 		'Política de Privacidade': 'Privacy Policy',
 	};
 
@@ -370,7 +368,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		if (en) el.setAttribute('title', currentLang === 'en' ? en : pt);
 	});
 	const pageTitleEn = {
-		'/': 'Guided Training | Ruan Kovacs', '/comecar/': 'Start Your 1 Free Trial Workout | Ruan Kovacs',
+		'/': 'Guided Training | Ruan Kovacs', '/comecar/': 'Start Your 1 Free Workout | Ruan Kovacs',
 		'/resources/': 'Free Resources | Ruan Kovacs', '/support/': 'FAQ & Support | Ruan Kovacs',
 		'/articles/': 'Blog | Ruan Kovacs', '/recipes/': 'Recipes | Ruan Kovacs'
 	};
@@ -816,19 +814,14 @@ document.addEventListener('DOMContentLoaded', function () {
 				const saved = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
 					if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
 				});
-				if (!saved) {
-					const err = document.getElementById('rk-onb-err');
-					if (err) err.textContent = currentLang === 'en' ? 'We could not save your answers. Please try again.' : 'Não conseguimos salvar suas respostas. Tente novamente.';
-					if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = currentLang === 'en' ? 'Unlock My Free MFIT Trial Workout' : 'Liberar Treino de Teste no MFIT'; }
-					return;
-				}
+				// API do lead nao e barreira: falha de salvamento nao bloqueia o acesso ao treino.
 				const doneBox = document.getElementById('rk-onb-done');
 				const firstName = (fd.nome || 'Aluno').split(' ')[0];
 				const nameEl = document.getElementById('rk-onb-done-name');
 				if (nameEl) nameEl.textContent = firstName;
 				leadForm.style.display = 'none';
 				if (doneBox) doneBox.style.display = 'block';
-				window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier });
+				window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier, lead_saved: !!saved });
 			});
 		}
 		showStep(0);
