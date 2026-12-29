@@ -4,7 +4,7 @@ import { LeadService } from './lead.service';
 
 describe('LeadService', () => {
   const tx = {
-    lead: { upsert: jest.fn(), createMany: jest.fn(), findUnique: jest.fn() },
+    lead: { upsert: jest.fn(), createMany: jest.fn(), findUnique: jest.fn(), findMany: jest.fn() },
     leadSubmission: {
       createMany: jest.fn(),
       findUnique: jest.fn(),
@@ -220,9 +220,10 @@ describe('LeadService', () => {
     };
     beforeEach(() => {
       tx.lead.createMany.mockResolvedValue({ count: 1 });
+      tx.lead.findMany.mockResolvedValue([]);
       tx.lead.findUnique.mockResolvedValue({ id: 'lead-1' });
       tx.leadSubmission.update.mockResolvedValue({});
-      tx.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
+      tx.leadSubmission.updateMany.mockResolvedValue({ count: 1 });
     });
     it('first claim is owner and creates lead once', async () => {
       tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
@@ -250,6 +251,7 @@ describe('LeadService', () => {
       expect(tx.lead.createMany).not.toHaveBeenCalled();
     });
     it('processing with live lease returns processing', async () => {
+      tx.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
       tx.leadSubmission.createMany.mockResolvedValue({ count: 0 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
@@ -282,6 +284,31 @@ describe('LeadService', () => {
       await expect(
         service.claimSiteSubmission(siteInput),
       ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('rejects site claim without required consent', async () => {
+      await expect(service.claimSiteSubmission({ ...siteInput, consent: { granted: false } })).rejects.toBeInstanceOf(BadRequestException);
+    });
+    it('reuses identity for same email and records privacy consent once', async () => {
+      tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
+      tx.leadSubmission.findUnique.mockResolvedValue({ payloadHash: siteInput.payload_hash, status: 'PROCESSING', leadId: null, fencingToken: 1 });
+      tx.lead.findMany.mockResolvedValue([{ id: 'lead-existing' }]);
+      const result = await service.claimSiteSubmission(siteInput);
+      expect(result).toEqual(expect.objectContaining({ state: 'owner', leadId: 'lead-existing', fencingToken: 1 }));
+      expect(tx.lead.createMany).not.toHaveBeenCalled();
+      expect(tx.leadConsentEvent.createMany).toHaveBeenCalledWith(expect.objectContaining({ data: [expect.objectContaining({ purpose: 'PRIVACY_TERMS' })], skipDuplicates: true }));
+    });
+    it('never merges email and phone from different leads', async () => {
+      tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
+      tx.leadSubmission.findUnique.mockResolvedValue({ payloadHash: siteInput.payload_hash, status: 'PROCESSING', leadId: null });
+      tx.lead.findMany.mockResolvedValue([{ id: 'lead-a' }, { id: 'lead-b' }]);
+      await expect(service.claimSiteSubmission(siteInput)).rejects.toBeInstanceOf(ConflictException);
+    });
+    it('finish requires current fencing token and live lease', async () => {
+      prisma.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
+      prisma.leadSubmission.findUnique.mockResolvedValue({ status: 'PROCESSING' });
+      await expect(service.finishSiteSubmission({ client_submission_id: siteInput.client_submission_id, lease_token: '8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12', fencing_token: 1 }, true)).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.leadSubmission.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ fencingToken: 1, leaseExpiresAt: expect.objectContaining({ gt: expect.any(Date) }) }) }));
     });
   });
 });

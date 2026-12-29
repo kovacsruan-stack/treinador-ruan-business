@@ -133,6 +133,7 @@ enum LeadFollowUpStatus {
 }
 
 enum ConsentPurpose {
+  PRIVACY_TERMS
   MARKETING_COMMUNICATION
   TRANSACTIONAL_WHATSAPP
   AD_TRACKING
@@ -855,6 +856,7 @@ model LeadSubmission {
   leaseToken     String?   @map("lease_token") @db.VarChar(36)
   leaseExpiresAt DateTime? @map("lease_expires_at") @db.Timestamptz(3)
   attempts       Int       @default(1)
+  fencingToken   Int       @default(1) @map("fencing_token")
   leadId         String?   @unique @map("lead_id") @db.Uuid
   delivery       Json?     @db.JsonB
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)

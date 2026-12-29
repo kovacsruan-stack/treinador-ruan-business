@@ -6,19 +6,30 @@ document.addEventListener('DOMContentLoaded', function () {
 	function hasTrackingConsent() {
 		try {
 			const c = localStorage.getItem('rk_cookie_consent') || localStorage.getItem('cookie_consent');
-			return c !== 'rejected';
-		} catch (_) { return true; }
+			return c === 'accepted';
+		} catch (_) { return false; }
 	}
+	const rkTracked = new Set();
 	window.rkTrack = function (eventName, params) {
 		if (!hasTrackingConsent()) return;
-		const payload = Object.assign({ event: eventName, page_path: location.pathname, lang: document.documentElement.lang || 'pt-BR' }, params || {});
+		const eventId = params && (params.event_id || params.eventID);
+		if (eventId) {
+			const dedupeKey = eventName + ':' + eventId;
+			if (rkTracked.has(dedupeKey)) return;
+			rkTracked.add(dedupeKey);
+		}
+		const cleanParams = Object.assign({}, params || {});
+		if (eventId) cleanParams.event_id = eventId;
+		delete cleanParams.eventID;
+		const payload = Object.assign({ event: eventName, page_path: location.pathname, lang: document.documentElement.lang || 'pt-BR' }, cleanParams);
 		try { window.dataLayer.push(payload); } catch (_) {}
-		try { if (typeof window.gtag === 'function') window.gtag('event', eventName, params || {}); } catch (_) {}
+		try { if (typeof window.gtag === 'function') window.gtag('event', eventName, cleanParams); } catch (_) {}
 		try {
 			if (typeof window.fbq === 'function') {
-				if (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit') window.fbq('track', 'Lead', params || {});
-				else if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', params || {});
-				else window.fbq('trackCustom', eventName, params || {});
+				const fbOptions = eventId ? { eventID: eventId } : undefined;
+				if (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit') window.fbq('track', 'Lead', cleanParams, fbOptions);
+				else if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', cleanParams, fbOptions);
+				else window.fbq('trackCustom', eventName, cleanParams, fbOptions);
 			}
 		} catch (_) {}
 	};
@@ -733,7 +744,7 @@ document.addEventListener('DOMContentLoaded', function () {
 					});
 				} finally { clearTimeout(timer); }
 				lastStatus = res.status;
-				if (res.ok) return { saved: true, status: res.status, attempts: attempt + 1, ambiguous: false };
+				if (res.ok) { let body = null; try { body = await res.json(); } catch (_) {} return { saved: true, duplicate: !!(body && body.duplicate), status: res.status, attempts: attempt + 1, ambiguous: false }; }
 				if (!(res.status === 409 || res.status === 502 || res.status === 503 || res.status === 429)) {
 					return { saved: false, status: res.status, attempts: attempt + 1, ambiguous: false, reason: 'http_' + res.status };
 				}
@@ -852,7 +863,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				if (nameEl) nameEl.textContent = firstName;
 				leadForm.style.display = 'none';
 				if (doneBox) doneBox.style.display = 'block';
-				if (saved) window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier, lead_saved: true });
+				if (saved) window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier, lead_saved: true, event_id: submissionId });
 				}
 			});
 		}
@@ -870,7 +881,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				const btn = form.querySelector('button[type="submit"]');
 				if (btn) { btn.disabled = true; btn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
 				if (!form.dataset.submissionId) form.dataset.submissionId = rkStoredSubmissionId('suporte');
-				const ok = (await rkPostLeadWithRetry({ ...fd, consent: true, lang: currentLang, origem: 'suporte', pagina: location.pathname, client_submission_id: form.dataset.submissionId }, form.dataset.submissionId)).saved;
+				const ok = (await rkPostLeadWithRetry({ ...fd, consent: !!(form.querySelector('input[name="consent"]') || {}).checked, consent_text_version: 'privacy-terms-v1', lang: currentLang, origem: 'suporte', pagina: location.pathname, client_submission_id: form.dataset.submissionId }, form.dataset.submissionId)).saved;
 				const msg = form.querySelector('.rk-form-msg');
 				if (msg) {
 					msg.style.display = 'block';
@@ -886,7 +897,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				e.preventDefault();
 				const fd = Object.fromEntries(new FormData(form));
 				if (!form.dataset.submissionId) form.dataset.submissionId = rkStoredSubmissionId('material:' + location.pathname);
-				const _r = await rkPostLeadWithRetry({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, client_submission_id: form.dataset.submissionId, consent: !!(form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' }, form.dataset.submissionId);
+				const _r = await rkPostLeadWithRetry({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, client_submission_id: form.dataset.submissionId, consent: !!(form.querySelector('input[name="consent"]') || form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelector('input[name="marketing_opt_in"]') || form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' }, form.dataset.submissionId);
 				const msg = form.querySelector('.rk-form-msg');
 				if (msg) {
 					msg.style.display = 'block';
@@ -907,7 +918,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				}
 				const btn = form.querySelector('button[type="submit"]');
 				if (btn) btn.style.display = 'none';
-				if (_r && _r.saved) rkClearSubmissionId('material:' + location.pathname); window.rkTrack('resource_lead_submit', { resource_path: location.pathname });
+				if (_r && _r.saved) { rkClearSubmissionId('material:' + location.pathname); window.rkTrack('resource_lead_submit', { resource_path: location.pathname, lead_saved: true, event_id: form.dataset.submissionId }); }
 			}
 		});
 	});

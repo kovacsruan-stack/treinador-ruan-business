@@ -121,6 +121,13 @@ export class LeadService {
       throw new BadRequestException('Identificador de envio inválido.');
     if (name.length < 2 || !EMAIL.test(email))
       throw new BadRequestException('Dados do contato inválidos.');
+    if (phoneE164 && !/^\+[1-9]\d{7,14}$/.test(phoneE164))
+      throw new BadRequestException('Telefone deve estar no formato E.164.');
+    const consent = input.consent as
+      | { granted?: unknown; marketing_opt_in?: unknown; text_version?: unknown }
+      | undefined;
+    if (!consent || consent.granted !== true)
+      throw new BadRequestException('Consentimento obrigatório.');
     const leaseToken = randomUUID();
     const leaseExpiresAt = new Date(Date.now() + 60_000);
     return this.prisma.$transaction(
@@ -159,6 +166,7 @@ export class LeadService {
               leaseToken,
               leaseExpiresAt,
               attempts: { increment: 1 },
+              fencingToken: { increment: 1 },
             },
           });
           owner = takeover.count === 1;
@@ -176,41 +184,80 @@ export class LeadService {
           input.questionario && typeof input.questionario === 'object'
             ? (input.questionario as Record<string, unknown>)
             : {};
-        await tx.lead.createMany({
+        // Identity is the person (normalized email/phone), not the submission:
+        // a new submission from the same person reuses the lead, while an
+        // email/phone pair pointing at two different leads is never merged.
+        const identityMatches = await tx.lead.findMany({
+          where: {
+            OR: [
+              { submissionKey },
+              { email: { equals: email, mode: 'insensitive' } },
+              ...(phoneE164 ? [{ phoneE164 }] : []),
+            ],
+          },
+          orderBy: { createdAt: 'asc' },
+          take: 3,
+        });
+        const distinctIds = [...new Set(identityMatches.map((l) => l.id))];
+        if (distinctIds.length > 1)
+          throw new ConflictException(
+            'E-mail e telefone pertencem a cadastros diferentes.',
+          );
+        let lead = identityMatches[0];
+        if (!lead) {
+          await tx.lead.createMany({
+            data: [
+              {
+                submissionKey,
+                name,
+                email,
+                phoneE164,
+                source: this.clean(input.origem, 60) || 'site',
+                landingPath: this.clean(input.pagina, 500) || undefined,
+                status: 'NEW',
+                qualificationData: {
+                  questionnaire,
+                  lang: this.clean(input.lang, 10),
+                  country: this.clean(input.country, 2),
+                  material: this.clean(input.material, 200),
+                  consent: input.consent ?? null,
+                } as Prisma.InputJsonValue,
+                marketingConsentAt:
+                  consent.marketing_opt_in === true ? new Date() : null,
+              },
+            ],
+            skipDuplicates: true,
+          });
+          lead = await tx.lead.findUnique({ where: { submissionKey } });
+        }
+        if (!lead) throw new ConflictException('Envio em processamento.');
+        const linked = await tx.leadSubmission.updateMany({
+          where: { submissionKey, leaseToken, status: 'PROCESSING' },
+          data: { leadId: lead.id },
+        });
+        if (linked.count !== 1)
+          throw new ConflictException('Lease de envio inválido ou expirado.');
+        const currentSubmission = await tx.leadSubmission.findUnique({
+          where: { submissionKey },
+        });
+        // Required privacy/terms consent is an auditable, idempotent event,
+        // separate from optional marketing consent.
+        await tx.leadConsentEvent.createMany({
           data: [
             {
-              submissionKey,
-              name,
-              email,
-              phoneE164,
+              leadId: lead.id,
+              purpose: ConsentPurpose.PRIVACY_TERMS,
+              channel: ConsentChannel.UNSPECIFIED,
+              action: ConsentAction.GRANTED,
               source: this.clean(input.origem, 60) || 'site',
-              landingPath: this.clean(input.pagina, 500) || undefined,
-              status: 'NEW',
-              qualificationData: {
-                questionnaire,
-                lang: this.clean(input.lang, 10),
-                country: this.clean(input.country, 2),
-                material: this.clean(input.material, 200),
-                consent: input.consent ?? null,
-              } as Prisma.InputJsonValue,
-              marketingConsentAt:
-                (input.consent as { marketing_opt_in?: unknown } | undefined)
-                  ?.marketing_opt_in === true
-                  ? new Date()
-                  : null,
+              policyVersion: this.clean(consent.text_version, 40) || 'privacy-terms-v1',
+              idempotencyKey: 'lead:' + lead.id + ':privacy:' + submissionKey,
             },
           ],
           skipDuplicates: true,
         });
-        const lead = await tx.lead.findUnique({ where: { submissionKey } });
-        if (!lead) throw new ConflictException('Envio em processamento.');
-        await tx.leadSubmission.update({
-          where: { submissionKey },
-          data: { leadId: lead.id },
-        });
         if (
-          (input.consent as { marketing_opt_in?: unknown } | undefined)
-            ?.marketing_opt_in === true
+          consent.marketing_opt_in === true
         )
           await tx.leadConsentEvent.createMany({
             data: [
@@ -220,12 +267,7 @@ export class LeadService {
                 channel: ConsentChannel.UNSPECIFIED,
                 action: ConsentAction.GRANTED,
                 source: this.clean(input.origem, 60) || 'site',
-                policyVersion:
-                  this.clean(
-                    (input.consent as { text_version?: unknown } | undefined)
-                      ?.text_version,
-                    40,
-                  ) || 'privacy-terms-v1',
+                policyVersion: this.clean(consent.text_version, 40) || 'privacy-terms-v1',
                 idempotencyKey:
                   'lead:' + lead.id + ':marketing:' + submissionKey,
               },
@@ -237,6 +279,8 @@ export class LeadService {
           duplicate: inserted.count === 0,
           leadId: lead.id,
           leaseToken,
+          fencingToken: currentSubmission?.fencingToken ?? 1,
+          leaseExpiresAt: currentSubmission?.leaseExpiresAt ?? leaseExpiresAt,
         };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
@@ -249,10 +293,22 @@ export class LeadService {
   ) {
     const submissionKey = this.clean(input.client_submission_id, 36);
     const leaseToken = this.clean(input.lease_token, 36);
-    if (!UUID_V4.test(submissionKey) || !UUID_V4.test(leaseToken))
+    const fencingToken = Number(input.fencing_token);
+    if (
+      !UUID_V4.test(submissionKey) ||
+      !UUID_V4.test(leaseToken) ||
+      !Number.isInteger(fencingToken) ||
+      fencingToken < 1
+    )
       throw new BadRequestException('Identificador de envio inválido.');
     const updated = await this.prisma.leadSubmission.updateMany({
-      where: { submissionKey, leaseToken, status: 'PROCESSING' },
+      where: {
+        submissionKey,
+        leaseToken,
+        fencingToken,
+        status: 'PROCESSING',
+        leaseExpiresAt: { gt: new Date() },
+      },
       data: completed
         ? {
             status: 'COMPLETED',

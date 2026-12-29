@@ -313,12 +313,17 @@ async function handler(request) {
     return json(request, 400, { ok: false, code: 'invalid_submission_id', error: 'Identificador de envio inválido.' });
   }
   const idempotencyKey = clientKey;
-  const payloadHash = createHash('sha256').update(JSON.stringify({
-    nome: fields.nome, email: fields.email, whatsapp: fields.whatsapp,
+  const stable = (v) => Array.isArray(v) ? v.map(stable)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, stable(v[k])]))
+      : typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : v;
+  const payloadHash = createHash('sha256').update(JSON.stringify(stable({
+    nome: fields.nome, email: fields.email.toLowerCase(),
+    whatsapp: fields.whatsapp.replace(/\D/g, ''),
     origem: fields.origem, pagina: fields.pagina, material: fields.material,
     questionario: fields.questionario, mensagem: fields.mensagem,
     lang: fields.lang, consent: fields.consent,
-  })).digest('hex');
+  }))).digest('hex');
   const shortHash = payloadHash.slice(0, 12);
 
   const headerCountry = clean(request.headers.get('x-vercel-ip-country'), 2).toUpperCase();
@@ -393,6 +398,7 @@ async function handler(request) {
       }
       delivery.webhook = claim.ok && state === 'owner';
       delivery.leaseToken = delivery.webhook ? claim.body.leaseToken : null;
+      delivery.fencingToken = delivery.webhook ? claim.body.fencingToken : null;
       delivery.duplicate = Boolean(claim.body && claim.body.duplicate);
     }
   }
@@ -416,14 +422,14 @@ async function handler(request) {
     );
   }
 
-  const trialSubject = fields.lang === 'en' ? 'Your test workout is here' : 'Seu treino de teste chegou'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is Your test workout is here: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (delivery.webhook !== false && process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY }); } else if (delivery.webhook !== false && resendKey) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>', to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}`, 'Idempotency-Key': `${idempotencyKey}:trial` }); } if (delivery.email && typeof delivery.email === 'object') delivery.email = delivery.email.ok;
+  const trialSubject = fields.lang === 'en' ? 'Your test workout is here' : 'Seu treino de teste chegou'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is Your test workout is here: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (delivery.webhook !== false && process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY, 'Idempotency-Key': `${idempotencyKey}:trial` }); } else if (delivery.webhook !== false && resendKey) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>', to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}`, 'Idempotency-Key': `${idempotencyKey}:trial` }); } if (delivery.email && typeof delivery.email === 'object') delivery.email = delivery.email.ok;
   if (delivery.participantEmail && typeof delivery.participantEmail === 'object') delivery.participantEmail = delivery.participantEmail.ok;
   const failed = delivery.webhook === false || delivery.email === false;
   if (failed) {
     // Não marca idempotência: o cliente pode tentar de novo sem duplicar no
     // receptor que deduplica por Idempotency-Key.
-    if (delivery.leaseToken) await postJson(webhookUrl.replace(/\/?$/, '/fail'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken }, { 'X-Lead-Secret': process.env.LEAD_WEBHOOK_SECRET || '' });
-    const { leaseToken: _lt, ...safeDelivery } = delivery; logEvent('lead_delivery_failed', { hash: shortHash, origem: fields.origem, delivery: safeDelivery });
+    if (delivery.leaseToken) await postJson(webhookUrl.replace(/\/?$/, '/fail'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken }, { 'X-Lead-Secret': process.env.LEAD_WEBHOOK_SECRET || '' });
+    const { leaseToken: _lt, fencingToken: _ft, ...safeDelivery } = delivery; logEvent('lead_delivery_failed', { hash: shortHash, origem: fields.origem, delivery: safeDelivery });
     return json(request, 502, {
       ok: false,
       code: 'lead_delivery_failed',
@@ -433,7 +439,7 @@ async function handler(request) {
   }
 
   if (delivery.leaseToken) {
-    const done = await postJson(webhookUrl.replace(/\/?$/, '/complete'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, delivery: { webhook: delivery.webhook, email: delivery.email, participantEmail: delivery.participantEmail } }, { 'X-Lead-Secret': process.env.LEAD_WEBHOOK_SECRET || '' });
+    const done = await postJson(webhookUrl.replace(/\/?$/, '/complete'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken, delivery: { webhook: delivery.webhook, email: delivery.email, participantEmail: delivery.participantEmail } }, { 'X-Lead-Secret': process.env.LEAD_WEBHOOK_SECRET || '' });
     if (!done.ok) return json(request, 502, { ok: false, code: 'lead_completion_failed', error: 'Cadastro recebido, mas a confirmação falhou. Tente novamente com o mesmo envio.' });
   }
   logEvent('lead_received', {
@@ -442,11 +448,11 @@ async function handler(request) {
     pagina: fields.pagina,
     lang: fields.lang,
     country: payload.country,
-    delivery: (({ leaseToken, ...rest }) => rest)(delivery),
+    delivery: (({ leaseToken, fencingToken, ...rest }) => rest)(delivery),
     log_only: !hasWebhook && !hasResend,
   });
 
-  const { leaseToken, ...publicDelivery } = delivery;
+  const { leaseToken, fencingToken, ...publicDelivery } = delivery;
   return json(request, 200, { ok: true, duplicate: Boolean(delivery.duplicate), delivery: publicDelivery, idempotency_key: idempotencyKey });
 }
 

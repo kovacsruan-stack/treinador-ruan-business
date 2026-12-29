@@ -23,7 +23,7 @@ const server = http.createServer((req, res) => {
     if (existing && existing.state === 'completed') return send(200,{ state: 'completed', duplicate: true });
     if (existing && existing.state === 'processing') return send(200,{ state: 'processing', duplicate: true });
     claims.set(json.client_submission_id, { hash: json.payload_hash, state: 'processing' });
-    return send(200,{ state: 'owner', leaseToken: '11111111-1111-4111-8111-111111111111', duplicate: !!existing });
+    return send(200,{ state: 'owner', leaseToken: '11111111-1111-4111-8111-111111111111', fencingToken: 1, duplicate: !!existing });
   });
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -142,6 +142,11 @@ check('mesmo id dados diferentes -> 409', res.status === 409, `status=${res.stat
 res = await post({ ...onboarding, client_submission_id: '99999999-9999-4999-8999-999999999999' });
 body = await res.json();
 check('novo submissionId mesmo email -> 200 nao duplicado', res.status === 200 && body.duplicate === false, `status=${res.status}`);
+check('complete carries fencing token', received.filter(r=>r.url.endsWith('/complete')).every(r=>r.json.fencing_token===1));
+// 12) canonical hash: key order / spacing do not create conflict on duplicate
+res = await post({ ...onboarding, nome: ' Teste   Homologacao ', questionario: Object.fromEntries(Object.entries(onboarding.questionario).reverse()) });
+body = await res.json();
+check('hash canonico duplicado -> 200 duplicate', res.status === 200 && body.duplicate === true, `status=${res.status}`);
 // 11) submissionId invalido -> 400
 res = await post({ ...onboarding, client_submission_id: 'mock' });
 check('submissionId invalido -> 400', res.status === 400, `status=${res.status}`);

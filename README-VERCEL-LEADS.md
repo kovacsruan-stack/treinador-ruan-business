@@ -172,3 +172,11 @@ Nomes e placeholders em `.env.example` (nenhum segredo real no repositório).
   responde 503 de propósito em vez de fingir que salvou.
 - `LEAD_RATE_LIMIT_MAX` opcional (padrão 10 POSTs/IP em 10 min, em memória
   por instância — limite durável exigiria KV/Upstash).
+
+
+## A01/B01-B04 (29/12/2026)
+- Fencing monotônico: takeover incrementa `fencing_token`; `complete`/`fail` exigem lease token + fencing token atual + lease vivo. Dono antigo não finaliza.
+- Identidade: pessoa é e-mail/telefone normalizados; nova submissão legítima reutiliza o lead. E-mail e telefone de leads diferentes geram conflito, sem fusão automática.
+- Consentimento: privacidade/termos é obrigatório e vira evento auditável idempotente `PRIVACY_TERMS`, separado do marketing opcional. Tracking só com cookie `accepted`.
+- Tracking determinístico: `event_id = client_submission_id` em dataLayer/GA4/Meta (`eventID`), com dedupe local; Lead só após salvamento confirmado.
+- Hash de payload canônico: ordem de chaves e espaços não geram conflito falso.
