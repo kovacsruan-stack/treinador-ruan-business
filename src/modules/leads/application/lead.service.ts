@@ -772,20 +772,26 @@ export class LeadService {
           where: {
             leadId: { not: null },
             deliveryPayload: { not: Prisma.DbNull },
-            OR: [
-              { status: 'FAILED' },
-              { status: 'PROCESSING', leaseExpiresAt: { lt: now } },
-            ],
-            OR: [
+            AND: [
               {
-                deliveries: {
-                  some: {
-                    status: { not: 'SENT' },
-                    nextAttemptAt: { lte: now },
-                  },
-                },
+                OR: [
+                  { status: 'FAILED' },
+                  { status: 'PROCESSING', leaseExpiresAt: { lt: now } },
+                ],
               },
-              { deliveries: { none: { status: { not: 'SENT' } } } },
+              {
+                OR: [
+                  {
+                    deliveries: {
+                      some: {
+                        status: { not: 'SENT' },
+                        nextAttemptAt: { lte: now },
+                      },
+                    },
+                  },
+                  { deliveries: { none: { status: { not: 'SENT' } } } },
+                ],
+              },
             ],
           },
           orderBy: { updatedAt: 'asc' },
