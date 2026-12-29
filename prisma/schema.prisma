@@ -149,6 +149,7 @@ enum ConsentChannel {
 enum ConsentAction {
   GRANTED
   REVOKED
+  DECLINED
 }
 
 enum JourneyStatus {
@@ -822,6 +823,7 @@ model Lead {
   submissionKey      String              @unique @map("submission_key") @db.VarChar(36)
   name               String              @db.VarChar(160)
   email              String?             @db.VarChar(254)
+  emailCanonical     String?             @map("email_canonical") @db.VarChar(254)
   phoneE164          String?             @map("phone_e164") @db.VarChar(20)
   utmSource          String?             @map("utm_source") @db.VarChar(255)
   source             String              @default("landing_page") @db.VarChar(60)
@@ -844,6 +846,7 @@ model Lead {
   submissions        LeadSubmission[]
 
   @@index([email, createdAt])
+  @@index([emailCanonical, createdAt])
   @@index([phoneE164, createdAt])
   @@index([status, createdAt])
   @@map("leads")
@@ -863,6 +866,7 @@ model LeadSubmission {
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   completedAt    DateTime? @map("completed_at") @db.Timestamptz(3)
   lead           Lead?     @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  deliveries     LeadDeliveryOutbox[]
 
   @@index([status, leaseExpiresAt])
   @@index([leadId])
@@ -899,6 +903,9 @@ model LeadConsentEvent {
   source         String         @db.VarChar(60)
   policyVersion  String         @map("policy_version") @db.VarChar(40)
   consentText    String?        @map("consent_text") @db.VarChar(1000)
+  evidenceHash   String?        @map("evidence_hash") @db.Char(64)
+  ipHash         String?        @map("ip_hash") @db.Char(64)
+  userAgent      String?        @map("user_agent") @db.VarChar(300)
   idempotencyKey String         @unique @map("idempotency_key") @db.VarChar(180)
   occurredAt     DateTime       @default(now()) @map("occurred_at") @db.Timestamptz(3)
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -906,6 +913,46 @@ model LeadConsentEvent {
 
   @@index([leadId, purpose, occurredAt])
   @@map("lead_consent_events")
+}
+
+model LeadDeliveryOutbox {
+  id             String    @id @default(uuid()) @db.Uuid
+  submissionKey  String    @map("submission_key") @db.VarChar(36)
+  channel        String    @db.VarChar(40)
+  status         String    @default("PENDING") @db.VarChar(20)
+  idempotencyKey String    @unique @map("idempotency_key") @db.VarChar(120)
+  attempts       Int       @default(0)
+  lastError      String?   @map("last_error") @db.VarChar(200)
+  sentAt         DateTime? @map("sent_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  submission     LeadSubmission @relation(fields: [submissionKey], references: [submissionKey], onDelete: Restrict)
+
+  @@unique([submissionKey, channel])
+  @@index([status, createdAt])
+  @@map("lead_delivery_outbox")
+}
+
+model LeadIdentityConflict {
+  id            String   @id @default(uuid()) @db.Uuid
+  submissionKey String   @map("submission_key") @db.VarChar(36)
+  emailHash     String   @map("email_hash") @db.Char(64)
+  phoneHash     String?  @map("phone_hash") @db.Char(64)
+  leadIds       Json     @map("lead_ids") @db.JsonB
+  status        String   @default("OPEN") @db.VarChar(20)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([submissionKey])
+  @@map("lead_identity_conflicts")
+}
+
+model LeadWebhookNonce {
+  nonce     String   @id @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("lead_webhook_nonces")
 }
 
 model AiUsageRecord {

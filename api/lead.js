@@ -16,7 +16,7 @@
 //   de entrega configurado => 503 (salvo LEAD_ALLOW_LOG_ONLY=true explícito,
 //   só para homologação). Logs nunca contêm nome/e-mail/WhatsApp completos.
 
-const { createHash } = require('node:crypto');
+const { createHash, createHmac, randomUUID } = require('node:crypto');
 
 const MAX_BODY_BYTES = 32 * 1024;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -154,6 +154,22 @@ function cleanQuestionnaire(raw, data) {
   return questionnaire;
 }
 
+function sanitizeAttribution(data) {
+  const cleanUtm = (v, max) => {
+    const t = clean(v, max).toLowerCase();
+    return /^[a-z0-9][a-z0-9._-]*$/.test(t) ? t : '';
+  };
+  const fbclid = clean(data.fbclid, 512);
+  return {
+    utm_source: cleanUtm(data.utm_source, 255),
+    utm_campaign: cleanUtm(data.utm_campaign, 255),
+    utm_medium: cleanUtm(data.utm_medium, 255),
+    utm_content: cleanUtm(data.utm_content, 255),
+    utm_term: cleanUtm(data.utm_term, 255),
+    fbclid: /^[A-Za-z0-9._-]+$/.test(fbclid) ? fbclid : '',
+  };
+}
+
 function validate(data) {
   const errors = [];
   const nome = clean(data.nome ?? data.name, 120);
@@ -170,8 +186,8 @@ function validate(data) {
     const digits = rawWhatsapp.replace(/\D/g, '');
     if (digits.length < 8 || digits.length > 15) errors.push('whatsapp');
     else if (rawWhatsapp.startsWith('+')) whatsapp = '+' + digits;
-    else if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) whatsapp = '+' + digits;
-    else if (digits.length === 10 || digits.length === 11) whatsapp = '+55' + digits;
+    else if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) whatsapp = digits.length === 12 && /[6-9]/.test(digits[4]) ? '+' + digits.slice(0, 4) + '9' + digits.slice(4) : '+' + digits;
+    else if (digits.length === 10 || digits.length === 11) { const d = '55' + digits; whatsapp = d.length === 12 && /[6-9]/.test(d[4]) ? '+' + d.slice(0, 4) + '9' + d.slice(4) : '+' + d; }
     else whatsapp = '+' + digits;
   }
 
@@ -212,6 +228,7 @@ function validate(data) {
       mensagem: clean(data.mensagem ?? data.message, 2000),
       lang: /^[a-z]{2}(-[a-z]{2})?$/.test(lang) ? lang : 'pt',
       country: /^[A-Z]{2}$/.test(countryRaw) ? countryRaw : '',
+      attribution: sanitizeAttribution(data),
       consent: {
         granted: consentGranted,
         text_version: clean(data.consent_text_version, 60) || CONSENT_TEXT_VERSION_DEFAULT,
@@ -239,6 +256,28 @@ async function postJson(url, payload, extraHeaders = {}) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function postSigned(url, payload, secret, extraHeaders = {}) {
+  const body = JSON.stringify(payload);
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const nonce = randomUUID();
+  const signature = 'sha256=' + createHmac('sha256', secret).update(`${timestamp}.${nonce}.${body}`).digest('hex');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), WEBHOOK_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Lead-Secret': secret, 'X-Lead-Timestamp': timestamp, 'X-Lead-Nonce': nonce, 'X-Lead-Signature': signature, ...extraHeaders },
+      body,
+      signal: controller.signal,
+    });
+    let parsed = null;
+    try { parsed = await res.json(); } catch { parsed = null; }
+    return { ok: res.ok, status: res.status, body: parsed };
+  } catch {
+    return { ok: false, status: 0, body: null };
+  } finally { clearTimeout(timer); }
 }
 
 function logEvent(event, detail) {
@@ -346,7 +385,16 @@ async function handler(request) {
     client_submission_id: fields.client_submission_id,
     lang: fields.lang,
     country: /^[A-Z]{2}$/.test(headerCountry) ? headerCountry : fields.country,
+    ...fields.attribution,
     consent: { ...fields.consent, granted_at: now.toISOString() },
+    consent_evidence: {
+      ip_hash: createHash('sha256').update(clientIp(request)).digest('hex'),
+      user_agent: clean(request.headers.get('user-agent'), 300),
+    },
+    delivery_channels: [
+      ...((process.env.RESEND_API_KEY && process.env.LEAD_NOTIFY_EMAIL) ? ['notify_email'] : []),
+      ...(((process.env.BREVO_API_KEY || process.env.RESEND_API_KEY) && process.env.LEAD_FROM_EMAIL) || process.env.RESEND_API_KEY ? ['participant_email'] : []),
+    ],
     idempotency_key: idempotencyKey,
     payload_hash: payloadHash,
   };
@@ -394,14 +442,16 @@ async function handler(request) {
     if (!webhookValid) {
       delivery.webhook = false;
     } else {
-      const claim = await postJson(webhookUrl, payload, {
-        'Idempotency-Key': idempotencyKey,
-        ...(secret ? { 'X-Lead-Secret': secret } : {}),
-      });
+      const claim = secret
+        ? await postSigned(webhookUrl, payload, secret, { 'Idempotency-Key': idempotencyKey })
+        : await postJson(webhookUrl, payload, { 'Idempotency-Key': idempotencyKey });
       const state = claim.body && claim.body.state;
       if (claim.ok && state === 'completed') {
         logEvent('lead_duplicate', { hash: shortHash, origem: fields.origem });
         return json(request, 200, { ok: true, duplicate: true, delivery: { trialUrl: TRIAL_URL }, idempotency_key: idempotencyKey });
+      }
+      if (claim.ok && state === 'identity_conflict') {
+        return json(request, 409, { ok: false, code: 'identity_conflict', error: 'E-mail e telefone pertencem a cadastros diferentes. Confira os dados e tente de novo.' });
       }
       if (claim.ok && state === 'processing') {
         return json(request, 409, { ok: false, code: 'lead_processing', error: 'Cadastro em processamento. Tente novamente em instantes.' }, { 'Retry-After': '2' });
@@ -420,10 +470,23 @@ async function handler(request) {
       delivery.leaseToken = delivery.webhook ? claim.body.leaseToken : null;
       delivery.fencingToken = delivery.webhook ? claim.body.fencingToken : null;
       delivery.duplicate = Boolean(claim.body && claim.body.duplicate);
+      delivery.pendingChannels = Array.isArray(claim.body && claim.body.deliveries) ? claim.body.deliveries : payload.delivery_channels;
     }
   }
 
-  if (hasResend && delivery.webhook !== false) {
+  const pending = new Set(delivery.pendingChannels || payload.delivery_channels);
+  let heartbeat = null;
+  if (delivery.leaseToken && process.env.LEAD_WEBHOOK_SECRET) {
+    heartbeat = setInterval(() => {
+      postSigned(webhookUrl.replace(/\/?$/, '/heartbeat'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken }, process.env.LEAD_WEBHOOK_SECRET).catch(() => {});
+    }, 15000);
+    if (heartbeat.unref) heartbeat.unref();
+  }
+  const markDelivery = async (channel, ok) => {
+    if (!delivery.leaseToken || !process.env.LEAD_WEBHOOK_SECRET) return;
+    await postSigned(webhookUrl.replace(/\/?$/, '/delivery'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken, channel, sent: ok, error: ok ? undefined : 'provider_failed' }, process.env.LEAD_WEBHOOK_SECRET);
+  };
+  if (hasResend && delivery.webhook !== false && pending.has('notify_email')) {
     delivery.email = await postJson(
       'https://api.resend.com/emails',
       {
@@ -442,14 +505,17 @@ async function handler(request) {
     );
   }
 
-  const trialSubject = fields.lang === 'en' ? 'Your test workout is here' : 'Seu treino de teste chegou'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is Your test workout is here: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (delivery.webhook !== false && process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY, 'Idempotency-Key': `${idempotencyKey}:trial` }); } else if (delivery.webhook !== false && resendKey) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>', to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}`, 'Idempotency-Key': `${idempotencyKey}:trial` }); } if (delivery.email && typeof delivery.email === 'object') delivery.email = delivery.email.ok;
+  const trialSubject = fields.lang === 'en' ? 'Your test workout is here' : 'Seu treino de teste chegou'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is Your test workout is here: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (delivery.webhook !== false && pending.has('participant_email') && process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY, 'Idempotency-Key': `${idempotencyKey}:trial` }); } else if (delivery.webhook !== false && pending.has('participant_email') && resendKey) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>', to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}`, 'Idempotency-Key': `${idempotencyKey}:trial` }); } if (delivery.email && typeof delivery.email === 'object') delivery.email = delivery.email.ok;
   if (delivery.participantEmail && typeof delivery.participantEmail === 'object') delivery.participantEmail = delivery.participantEmail.ok;
+  if (pending.has('notify_email') && delivery.email !== null) await markDelivery('notify_email', delivery.email === true);
+  if (pending.has('participant_email') && delivery.participantEmail !== null) await markDelivery('participant_email', delivery.participantEmail === true);
+  if (heartbeat) clearInterval(heartbeat);
   const failed = delivery.webhook === false || delivery.email === false || delivery.participantEmail === false;
   if (failed) {
     // Não marca idempotência: o cliente pode tentar de novo sem duplicar no
     // receptor que deduplica por Idempotency-Key.
-    if (delivery.leaseToken) await postJson(webhookUrl.replace(/\/?$/, '/fail'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken }, { 'X-Lead-Secret': process.env.LEAD_WEBHOOK_SECRET || '' });
-    const { leaseToken: _lt, fencingToken: _ft, ...safeDelivery } = delivery; logEvent('lead_delivery_failed', { hash: shortHash, origem: fields.origem, delivery: safeDelivery });
+    if (delivery.leaseToken && process.env.LEAD_WEBHOOK_SECRET) await postSigned(webhookUrl.replace(/\/?$/, '/fail'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken }, process.env.LEAD_WEBHOOK_SECRET);
+    const { leaseToken: _lt, fencingToken: _ft, pendingChannels: _pc, ...safeDelivery } = delivery; logEvent('lead_delivery_failed', { hash: shortHash, origem: fields.origem, delivery: safeDelivery });
     return json(request, 502, {
       ok: false,
       code: 'lead_delivery_failed',
@@ -459,7 +525,7 @@ async function handler(request) {
   }
 
   if (delivery.leaseToken) {
-    const done = await postJson(webhookUrl.replace(/\/?$/, '/complete'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken, delivery: { webhook: delivery.webhook, email: delivery.email, participantEmail: delivery.participantEmail } }, { 'X-Lead-Secret': process.env.LEAD_WEBHOOK_SECRET || '' });
+    const done = await postSigned(webhookUrl.replace(/\/?$/, '/complete'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken, delivery: { webhook: delivery.webhook, email: delivery.email, participantEmail: delivery.participantEmail } }, process.env.LEAD_WEBHOOK_SECRET || '');
     if (!done.ok) return json(request, 502, { ok: false, code: 'lead_completion_failed', error: 'Cadastro recebido, mas a confirmação falhou. Tente novamente com o mesmo envio.' });
   }
   logEvent('lead_received', {
@@ -468,11 +534,11 @@ async function handler(request) {
     pagina: fields.pagina,
     lang: fields.lang,
     country: payload.country,
-    delivery: (({ leaseToken, fencingToken, ...rest }) => rest)(delivery),
+    delivery: (({ leaseToken, fencingToken, pendingChannels, ...rest }) => rest)(delivery),
     log_only: !hasWebhook && !hasResend,
   });
 
-  const { leaseToken, fencingToken, ...publicDelivery } = delivery;
+  const { leaseToken, fencingToken, pendingChannels, ...publicDelivery } = delivery;
   return json(request, 200, { ok: true, duplicate: Boolean(delivery.duplicate), delivery: publicDelivery, idempotency_key: idempotencyKey });
 }
 

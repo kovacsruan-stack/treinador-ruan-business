@@ -3,7 +3,7 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   ConsentAction,
   ConsentChannel,
@@ -33,6 +33,30 @@ export interface CaptureLeadInput {
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Consent text versions are derived on the server, never trusted from client.
+export const PRIVACY_TERMS_VERSION = 'privacy-terms-v1';
+export const MARKETING_VERSION = 'marketing-v1';
+export const DELIVERY_CHANNELS = ['notify_email', 'participant_email'] as const;
+export function canonicalEmail(email: string): string {
+  const lower = email.trim().toLowerCase();
+  const [local, domain] = lower.split('@');
+  if (!local || !domain) return lower;
+  if (domain === 'gmail.com' || domain === 'googlemail.com')
+    return local.replace(/\./g, '').split('+')[0] + '@gmail.com';
+  return lower;
+}
+export function canonicalPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  // BR mobile missing the 9th digit: 55 + DDD + 8 digits starting 6-9.
+  if (
+    digits.length === 12 &&
+    digits.startsWith('55') &&
+    /[6-9]/.test(digits[4])
+  )
+    return '+' + digits.slice(0, 4) + '9' + digits.slice(4);
+  return '+' + digits;
+}
+const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 
 @Injectable()
 export class LeadService {
@@ -47,10 +71,14 @@ export class LeadService {
     return await this.prisma.$transaction(
       async (tx) => {
         await this.lockIdentity(tx, data.email, data.phoneE164);
+        const emailCanonical = data.email
+          ? canonicalEmail(data.email)
+          : undefined;
         const lead = await tx.lead.upsert({
           where: { submissionKey: data.submissionKey },
           create: {
             ...data,
+            emailCanonical,
             source: 'landing_page',
             status: 'NEW',
             marketingConsentAt:
@@ -80,7 +108,7 @@ export class LeadService {
                 channel: ConsentChannel.UNSPECIFIED,
                 action: ConsentAction.GRANTED,
                 source: 'landing_page',
-                policyVersion: 'marketing-v1',
+                policyVersion: MARKETING_VERSION,
                 consentText:
                   'Quero receber novidades e ofertas do Treinador Ruan.',
                 idempotencyKey:
@@ -92,6 +120,29 @@ export class LeadService {
           });
         }
 
+        if (input.marketingConsent === false) {
+          await tx.leadConsentEvent.createMany({
+            data: [
+              {
+                leadId: lead.id,
+                purpose: ConsentPurpose.MARKETING_COMMUNICATION,
+                channel: ConsentChannel.UNSPECIFIED,
+                action: ConsentAction.DECLINED,
+                source: 'landing_page',
+                policyVersion: MARKETING_VERSION,
+                consentText:
+                  'Quero receber novidades e ofertas do Treinador Ruan.',
+                idempotencyKey:
+                  'lead:' +
+                  lead.id +
+                  ':marketing:declined:' +
+                  data.submissionKey,
+                occurredAt: capturedAt,
+              },
+            ],
+            skipDuplicates: true,
+          });
+        }
         // This creates an internal task only. It never enqueues or sends a message.
         if (lead.contactChannel) {
           await tx.leadFollowUp.createMany({
@@ -141,9 +192,46 @@ export class LeadService {
       typeof consent.marketing_opt_in !== 'boolean'
     )
       throw new BadRequestException('Consentimento inválido.');
-    const grantedAt = this.parseGrantedAt(
-      (consent as { granted_at?: unknown }).granted_at,
-    );
+    // Server clock and server-derived versions: client timestamps/versions
+    // are not proof of consent.
+    const grantedAt = new Date();
+    const evidenceRaw = (input.consent_evidence ?? {}) as Record<
+      string,
+      unknown
+    >;
+    const ipHash =
+      typeof evidenceRaw.ip_hash === 'string' &&
+      /^[0-9a-f]{64}$/i.test(evidenceRaw.ip_hash)
+        ? evidenceRaw.ip_hash.toLowerCase()
+        : undefined;
+    const userAgent =
+      typeof evidenceRaw.user_agent === 'string'
+        ? evidenceRaw.user_agent.slice(0, 300)
+        : undefined;
+    const evidenceFor = (purpose: string, version: string) =>
+      sha256(
+        [
+          payloadHash,
+          purpose,
+          version,
+          ipHash ?? '',
+          userAgent ?? '',
+          submissionKey,
+        ].join(':'),
+      );
+    const deliveryChannels = Array.isArray(input.delivery_channels)
+      ? [
+          ...new Set(
+            input.delivery_channels.filter(
+              (c): c is string =>
+                typeof c === 'string' &&
+                (DELIVERY_CHANNELS as readonly string[]).includes(c),
+            ),
+          ),
+        ]
+      : [];
+    const attribution = this.sanitizeAttribution(input);
+    const emailCanonical = canonicalEmail(email);
     const leaseToken = randomUUID();
     const leaseExpiresAt = new Date(Date.now() + 60_000);
     return this.prisma.$transaction(
@@ -208,6 +296,7 @@ export class LeadService {
           where: {
             OR: [
               { submissionKey },
+              { emailCanonical },
               { email: { equals: email, mode: 'insensitive' } },
               ...(phoneE164 ? [{ phoneE164 }] : []),
             ],
@@ -217,8 +306,13 @@ export class LeadService {
         });
         const distinctIds = [...new Set(identityMatches.map((l) => l.id))];
         if (distinctIds.length > 1)
-          throw new ConflictException(
-            'E-mail e telefone pertencem a cadastros diferentes.',
+          return this.recordIdentityConflict(
+            tx,
+            submissionKey,
+            leaseToken,
+            emailCanonical,
+            phoneE164,
+            distinctIds,
           );
         let lead: (typeof identityMatches)[number] | null | undefined =
           identityMatches[0];
@@ -229,7 +323,9 @@ export class LeadService {
                 submissionKey,
                 name,
                 email,
+                emailCanonical,
                 phoneE164,
+                ...attribution,
                 source: this.clean(input.origem, 60) || 'site',
                 landingPath: this.clean(input.pagina, 500) || undefined,
                 status: 'NEW',
@@ -241,7 +337,7 @@ export class LeadService {
                   consent: input.consent ?? null,
                 } as Prisma.InputJsonValue,
                 marketingConsentAt:
-                  consent.marketing_opt_in === true ? new Date() : null,
+                  consent.marketing_opt_in === true ? grantedAt : null,
               },
             ],
             skipDuplicates: true,
@@ -254,16 +350,23 @@ export class LeadService {
         // only fill contact fields that are still empty.
         const leadEmail = lead.email?.toLowerCase();
         if (
-          (leadEmail && leadEmail !== email) ||
+          (leadEmail && canonicalEmail(leadEmail) !== emailCanonical) ||
           (phoneE164 && lead.phoneE164 && lead.phoneE164 !== phoneE164)
         )
-          throw new ConflictException(
-            'E-mail e telefone pertencem a cadastros diferentes.',
+          return this.recordIdentityConflict(
+            tx,
+            submissionKey,
+            leaseToken,
+            emailCanonical,
+            phoneE164,
+            [lead.id],
           );
         await tx.lead.updateMany({
           where: { id: lead.id },
           data: {
             ...(lead.email ? {} : { email }),
+            ...(lead.emailCanonical ? {} : { emailCanonical }),
+            ...(lead.utmSource ? {} : attribution),
             ...(lead.phoneE164 || !phoneE164 ? {} : { phoneE164 }),
             qualificationData: {
               questionnaire,
@@ -298,8 +401,10 @@ export class LeadService {
               channel: ConsentChannel.UNSPECIFIED,
               action: ConsentAction.GRANTED,
               source: this.clean(input.origem, 60) || 'site',
-              policyVersion:
-                this.clean(consent.text_version, 40) || 'privacy-terms-v1',
+              policyVersion: PRIVACY_TERMS_VERSION,
+              evidenceHash: evidenceFor('PRIVACY_TERMS', PRIVACY_TERMS_VERSION),
+              ipHash,
+              userAgent,
               consentText: 'Li e aceito a Política de Privacidade e os Termos.',
               occurredAt: grantedAt,
               idempotencyKey: 'lead:' + lead.id + ':privacy:' + submissionKey,
@@ -316,7 +421,10 @@ export class LeadService {
                 channel: ConsentChannel.UNSPECIFIED,
                 action: ConsentAction.GRANTED,
                 source: this.clean(input.origem, 60) || 'site',
-                policyVersion: 'marketing-v1',
+                policyVersion: MARKETING_VERSION,
+                evidenceHash: evidenceFor('MARKETING', MARKETING_VERSION),
+                ipHash,
+                userAgent,
                 consentText:
                   'Quero receber novidades e ofertas do Treinador Ruan.',
                 occurredAt: grantedAt,
@@ -326,8 +434,54 @@ export class LeadService {
             ],
             skipDuplicates: true,
           });
+        if (consent.marketing_opt_in === false)
+          await tx.leadConsentEvent.createMany({
+            data: [
+              {
+                leadId: lead.id,
+                purpose: ConsentPurpose.MARKETING_COMMUNICATION,
+                channel: ConsentChannel.UNSPECIFIED,
+                action: ConsentAction.DECLINED,
+                source: this.clean(input.origem, 60) || 'site',
+                policyVersion: MARKETING_VERSION,
+                consentText:
+                  'Quero receber novidades e ofertas do Treinador Ruan.',
+                occurredAt: grantedAt,
+                evidenceHash: evidenceFor(
+                  'MARKETING_DECLINED',
+                  MARKETING_VERSION,
+                ),
+                ipHash,
+                userAgent,
+                idempotencyKey:
+                  'lead:' + lead.id + ':marketing:declined:' + submissionKey,
+              },
+            ],
+            skipDuplicates: true,
+          });
+        // Transactional outbox: delivery intent persists with the claim, so
+        // a takeover only resends channels not yet confirmed SENT.
+        if (deliveryChannels.length > 0)
+          await tx.leadDeliveryOutbox.createMany({
+            data: deliveryChannels.map((channel) => ({
+              submissionKey,
+              channel,
+              idempotencyKey: submissionKey + ':' + channel,
+            })),
+            skipDuplicates: true,
+          });
+        const pendingDeliveries =
+          deliveryChannels.length > 0
+            ? (
+                await tx.leadDeliveryOutbox.findMany({
+                  where: { submissionKey, status: { not: 'SENT' } },
+                  select: { channel: true },
+                })
+              ).map((d) => d.channel)
+            : [];
         return {
           state: 'owner' as const,
+          deliveries: pendingDeliveries,
           duplicate: inserted.count === 0,
           leadId: lead.id,
           leaseToken,
@@ -353,6 +507,13 @@ export class LeadService {
       fencingToken < 1
     )
       throw new BadRequestException('Identificador de envio inválido.');
+    if (completed) {
+      const pending = await this.prisma.leadDeliveryOutbox.count({
+        where: { submissionKey, status: { not: 'SENT' } },
+      });
+      if (pending > 0)
+        throw new ConflictException('Entregas pendentes no outbox.');
+    }
     const updated = await this.prisma.leadSubmission.updateMany({
       where: {
         submissionKey,
@@ -388,6 +549,150 @@ export class LeadService {
     throw new ConflictException('Lease de envio inválido ou expirado.');
   }
 
+  async heartbeatSiteSubmission(input: Record<string, unknown>) {
+    const { submissionKey, leaseToken, fencingToken } = this.leaseOf(input);
+    const leaseExpiresAt = new Date(Date.now() + 60_000);
+    const updated = await this.prisma.leadSubmission.updateMany({
+      where: {
+        submissionKey,
+        leaseToken,
+        fencingToken,
+        status: 'PROCESSING',
+        leaseExpiresAt: { gt: new Date() },
+      },
+      data: { leaseExpiresAt },
+    });
+    if (updated.count !== 1)
+      throw new ConflictException('Lease de envio inválido ou expirado.');
+    return { state: 'processing' as const, leaseExpiresAt };
+  }
+
+  async markDelivery(input: Record<string, unknown>, sent: boolean) {
+    const { submissionKey, leaseToken, fencingToken } = this.leaseOf(input);
+    const channel = this.clean(input.channel, 40);
+    if (!(DELIVERY_CHANNELS as readonly string[]).includes(channel))
+      throw new BadRequestException('Canal de entrega inválido.');
+    return this.prisma.$transaction(async (tx) => {
+      const owner = await tx.leadSubmission.findFirst({
+        where: {
+          submissionKey,
+          leaseToken,
+          fencingToken,
+          status: 'PROCESSING',
+          leaseExpiresAt: { gt: new Date() },
+        },
+        select: { submissionKey: true },
+      });
+      if (!owner)
+        throw new ConflictException('Lease de envio inválido ou expirado.');
+      const updated = await tx.leadDeliveryOutbox.updateMany({
+        where: { submissionKey, channel, status: { not: 'SENT' } },
+        data: sent
+          ? {
+              status: 'SENT',
+              sentAt: new Date(),
+              attempts: { increment: 1 },
+              lastError: null,
+            }
+          : {
+              status: 'FAILED',
+              attempts: { increment: 1 },
+              lastError: this.clean(input.error, 200) || 'delivery_failed',
+            },
+      });
+      if (updated.count === 0) {
+        const existing = await tx.leadDeliveryOutbox.findUnique({
+          where: { submissionKey_channel: { submissionKey, channel } },
+          select: { status: true },
+        });
+        if (sent && existing?.status === 'SENT')
+          return { channel, status: 'SENT', duplicate: true };
+        throw new ConflictException('Entrega não encontrada no outbox.');
+      }
+      return { channel, status: sent ? 'SENT' : 'FAILED' };
+    });
+  }
+
+  async registerWebhookNonce(nonce: string): Promise<boolean> {
+    const inserted = await this.prisma.leadWebhookNonce.createMany({
+      data: [{ nonce }],
+      skipDuplicates: true,
+    });
+    if (inserted.count === 1) {
+      await this.prisma.leadWebhookNonce
+        .deleteMany({
+          where: { createdAt: { lt: new Date(Date.now() - 24 * 3600_000) } },
+        })
+        .catch(() => undefined);
+      return true;
+    }
+    return false;
+  }
+
+  private leaseOf(input: Record<string, unknown>) {
+    const submissionKey = this.clean(input.client_submission_id, 36);
+    const leaseToken = this.clean(input.lease_token, 36);
+    const fencingToken = Number(input.fencing_token);
+    if (
+      !UUID_V4.test(submissionKey) ||
+      !UUID_V4.test(leaseToken) ||
+      !Number.isInteger(fencingToken) ||
+      fencingToken < 1
+    )
+      throw new BadRequestException('Identificador de envio inválido.');
+    return { submissionKey, leaseToken, fencingToken };
+  }
+
+  private async recordIdentityConflict(
+    tx: Prisma.TransactionClient,
+    submissionKey: string,
+    leaseToken: string,
+    emailCanonical: string,
+    phoneE164: string | undefined,
+    leadIds: string[],
+  ) {
+    await tx.leadIdentityConflict.createMany({
+      data: [
+        {
+          submissionKey,
+          emailHash: sha256(emailCanonical),
+          phoneHash: phoneE164 ? sha256(phoneE164) : null,
+          leadIds,
+        },
+      ],
+    });
+    await tx.leadSubmission.updateMany({
+      where: { submissionKey, leaseToken, status: 'PROCESSING' },
+      data: { status: 'FAILED', leaseExpiresAt: null },
+    });
+    return {
+      state: 'identity_conflict' as const,
+      duplicate: false,
+      leadId: null,
+    };
+  }
+
+  private sanitizeAttribution(input: Record<string, unknown>) {
+    const clean = (v: unknown, max: number) => {
+      if (typeof v !== 'string') return undefined;
+      const t = v.trim().toLowerCase().slice(0, max);
+      return /^[a-z0-9][a-z0-9._-]*$/.test(t) ? t : undefined;
+    };
+    const fbclid =
+      typeof input.fbclid === 'string' &&
+      /^[A-Za-z0-9._-]{1,512}$/.test(input.fbclid.trim())
+        ? input.fbclid.trim()
+        : undefined;
+    return {
+      utmSource: clean(input.utm_source, 255),
+      campaign: clean(input.utm_campaign, 255),
+      medium: clean(input.utm_medium, 255),
+      content: clean(input.utm_content, 255),
+      term: clean(input.utm_term, 255),
+      fbclid,
+    };
+  }
+
   private async lockIdentity(
     tx: Prisma.TransactionClient,
     email: string | undefined,
@@ -396,7 +701,7 @@ export class LeadService {
     // Serialize concurrent claims for the same person across instances,
     // so two submissions cannot both create a lead for one identity.
     const keys = [
-      ...(email ? ['lead-email:' + email.toLowerCase()] : []),
+      ...(email ? ['lead-email:' + canonicalEmail(email)] : []),
       ...(phoneE164 ? ['lead-phone:' + phoneE164] : []),
     ].sort();
     for (const key of keys)
@@ -412,21 +717,10 @@ export class LeadService {
       (digits.length === 12 || digits.length === 13) &&
       digits.startsWith('55')
     )
-      return '+' + digits;
-    if (digits.length === 10 || digits.length === 11) return '+55' + digits;
+      return canonicalPhone(digits);
+    if (digits.length === 10 || digits.length === 11)
+      return canonicalPhone('55' + digits);
     return raw;
-  }
-
-  private parseGrantedAt(value: unknown): Date {
-    const now = new Date();
-    if (typeof value !== 'string') return now;
-    const parsed = new Date(value);
-    if (
-      Number.isNaN(parsed.getTime()) ||
-      parsed.getTime() > now.getTime() + 5 * 60_000
-    )
-      return now;
-    return parsed;
   }
 
   private validate(

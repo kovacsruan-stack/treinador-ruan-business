@@ -187,3 +187,13 @@ Nomes e placeholders em `.env.example` (nenhum segredo real no repositório).
 - Consentimento: grant de marketing em lead pré-existente atualiza `marketingConsentAt` (monotônico) e gera evento auditável com texto, versão `marketing-v1` e `occurredAt`; privacidade/termos idem com a versão do texto aceito.
 - Tracking: Lead (GA4/Meta) só em salvamento novo confirmado — duplicado não dispara; dedupe persistente por `event_id = client_submission_id` entre reloads; eventos `*_failed` ficam só no dataLayer, nunca viram conversão.
 - CI/testes: arquivos TS formatados (Prettier), testes de concorrência (claim simultâneo, replay com token errado, identidade reutilizada, grant em lead existente) e mock da API (segredo ausente, headers de complete/fail, E.164).
+
+## Sete P1 (29/12/2026)
+- Outbox transacional `lead_delivery_outbox`: intenção de entrega por canal (`notify_email`/`participant_email`) grava na mesma transação do claim; takeover só reenvia canal não confirmado `SENT`; `complete` é bloqueado com entrega pendente. Chave de idempotência do provedor é determinística por submissão/canal.
+- Heartbeat: `POST /leads/site/heartbeat` renova o lease (60s) durante envios, validando lease+fencing token; `api/lead` renova a cada 15s.
+- Consentimento: versão do texto e `occurredAt` são derivados no servidor (cliente não forja); evento guarda `evidence_hash`, hash do IP e user-agent. Marketing recusado vira evento `DECLINED` auditável, sem rebaixar grant anterior.
+- Tracking/atribuição: UTMs passam por allowlist/normalização no front, na API e no backend; conversão só após salvamento novo confirmado, `event_id = client_submission_id`.
+- Identidade: e-mail canônico (caixa/espaços, Gmail sem pontos/`+tag`) e telefone BR canônico (9º dígito) com lock por identidade; conflito e-mail×telefone grava em `lead_identity_conflicts` (status `OPEN`) para reconciliação, sem fusão automática.
+- Auth: webhook assinado com HMAC-SHA256 (`X-Lead-Signature`, timestamp ±5min, nonce de uso único anti-replay); rotação com `LEAD_WEBHOOK_SECRET_PREVIOUS`; `LEAD_WEBHOOK_REQUIRE_SIGNATURE=true` exige assinatura após o rollout. Sem assinatura, o segredo compartilhado continua aceito na transição.
+- Testes: integração PostgreSQL real (`lead-submission.postgres.integration.spec.ts`) no CI — claim concorrente, takeover com outbox, heartbeat, identidade canônica, conflito registrado e replay de nonce.
+- Deploy: rodar migration `20261229210000_lead_outbox_consent_auth` no backend antes de publicar; manter `LEAD_WEBHOOK_URL` em `.../api/v1/leads/site` e o mesmo `LEAD_WEBHOOK_SECRET` nos dois lados.

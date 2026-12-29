@@ -16,6 +16,7 @@ const server = http.createServer((req, res) => {
     received.push({ url: req.url, headers: req.headers, json });
     if (webhookStatus !== 200) { res.writeHead(webhookStatus, { 'Content-Type': 'application/json' }); return res.end('{}'); }
     const send=(code,obj)=>{res.writeHead(code,{'Content-Type':'application/json'});return res.end(JSON.stringify(obj));};
+    if (req.url.endsWith('/delivery') || req.url.endsWith('/heartbeat')) return send(200,{ state: 'ok' });
     if (req.url.endsWith('/complete')) { const c = claims.get(json.client_submission_id); if (c) c.state = 'completed'; return send(200,{ state: 'completed' }); }
     if (req.url.endsWith('/fail')) { const c = claims.get(json.client_submission_id); if (c) c.state = 'failed'; return send(200,{ state: 'failed' }); }
     const existing = claims.get(json.client_submission_id);
@@ -23,7 +24,7 @@ const server = http.createServer((req, res) => {
     if (existing && existing.state === 'completed') return send(200,{ state: 'completed', duplicate: true });
     if (existing && existing.state === 'processing') return send(200,{ state: 'processing', duplicate: true });
     claims.set(json.client_submission_id, { hash: json.payload_hash, state: 'processing' });
-    return send(200,{ state: 'owner', leaseToken: '11111111-1111-4111-8111-111111111111', fencingToken: 1, duplicate: !!existing });
+    return send(200,{ state: 'owner', leaseToken: '11111111-1111-4111-8111-111111111111', fencingToken: 1, duplicate: !!existing, deliveries: json.delivery_channels || [] });
   });
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -89,6 +90,8 @@ check('payload com questionario completo', got.json.questionario?.objetivo === '
 check('payload com consent registrado', got.json.consent?.granted === true && !!got.json.consent?.granted_at);
 check('header Idempotency-Key presente', !!got.headers['idempotency-key'] && got.headers['idempotency-key'] === got.json.idempotency_key);
 check('header X-Lead-Secret enviado', got.headers['x-lead-secret'] === 'segredo-ficticio-de-teste');
+check('header HMAC assinatura presente', /^sha256=[0-9a-f]{64}$/.test(got.headers['x-lead-signature'] || '') && !!got.headers['x-lead-nonce'] && !!got.headers['x-lead-timestamp']);
+check('consent evidence ip_hash presente', /^[0-9a-f]{64}$/.test(got.json.consent_evidence?.ip_hash || ''));
 
 // 2) duplicado (mesmo client_submission_id) -> 200 duplicate, sem reenviar
 res = await post(onboarding);
@@ -150,7 +153,7 @@ check('hash canonico duplicado -> 200 duplicate', res.status === 200 && body.dup
 // 11) submissionId invalido -> 400
 res = await post({ ...onboarding, client_submission_id: 'mock' });
 check('submissionId invalido -> 400', res.status === 400, `status=${res.status}`);
-check('complete/fail carry X-Lead-Secret', received.filter(r=>r.url.endsWith('/complete')||r.url.endsWith('/fail')).every(r=>r.headers['x-lead-secret']==='segredo-ficticio-de-teste'));
+check('complete/fail carry X-Lead-Secret', received.filter(r=>r.url.endsWith('/complete')||r.url.endsWith('/fail')).every(r=>r.headers['x-lead-secret']==='segredo-ficticio-de-teste' && /^sha256=/.test(r.headers['x-lead-signature']||'')));
 // 13) webhook sem segredo -> 503 fail-closed, sem claim
 delete process.env.LEAD_WEBHOOK_SECRET;
 const beforeSecret = received.length;
@@ -163,6 +166,10 @@ process.env.LEAD_WEBHOOK_SECRET = 'segredo-ficticio-de-teste';
 res = await post({ ...onboarding, email: 'fone.br@exemplo.com', whatsapp: '11999999999', client_submission_id: '34343434-3434-4343-8343-343434343434' });
 check('whatsapp BR sem + -> 200', res.status === 200, `status=${res.status}`);
 check('payload whatsapp E.164', received.at(-2)?.json?.whatsapp === '+5511999999999' || received.some(r=>r.json?.whatsapp==='+5511999999999'));
+res = await post({ ...onboarding, email: 'utm@exemplo.com', client_submission_id: '56565656-5656-4565-8565-565656565656', utm_source: 'Instagram Ads!', utm_campaign: 'Essencial_Jan', fbclid: 'abc.DEF-123' });
+check('utm sanitizado -> 200', res.status === 200, `status=${res.status}`);
+const utmPayload = received.filter(r=>r.json?.email==='utm@exemplo.com')[0]?.json || {};
+check('utm invalido descartado, valido normalizado', utmPayload.utm_source === '' && utmPayload.utm_campaign === 'essencial_jan' && utmPayload.fbclid === 'abc.DEF-123', JSON.stringify(utmPayload.utm_source)+'/'+utmPayload.utm_campaign);
 server.close();
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

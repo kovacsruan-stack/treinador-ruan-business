@@ -10,6 +10,14 @@ document.addEventListener('DOMContentLoaded', function () {
 		} catch (_) { return false; }
 	}
 	const rkTracked = new Set();
+	function rkAttribution() {
+		try {
+			const p = new URLSearchParams(location.search);
+			const cleanUtm = function (v) { const t = String(v || '').trim().toLowerCase().slice(0, 255); return /^[a-z0-9][a-z0-9._-]*$/.test(t) ? t : undefined; };
+			const fb = String(p.get('fbclid') || '').trim().slice(0, 512);
+			return { utm_source: cleanUtm(p.get('utm_source')), utm_campaign: cleanUtm(p.get('utm_campaign')), utm_medium: cleanUtm(p.get('utm_medium')), utm_content: cleanUtm(p.get('utm_content')), utm_term: cleanUtm(p.get('utm_term')), fbclid: /^[A-Za-z0-9._-]+$/.test(fb) ? fb : undefined };
+		} catch (_) { return {}; }
+	}
 	window.rkTrack = function (eventName, params) {
 		if (!hasTrackingConsent()) return;
 		const eventId = params && (params.event_id || params.eventID);
@@ -856,7 +864,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				};
 				let saved = false; let duplicateLead = false;
 				try {
-				const leadResult = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
+				const leadResult = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, ...rkAttribution(), lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
 					if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
 				});
 				saved = !!(leadResult && leadResult.saved); duplicateLead = !!(leadResult && leadResult.duplicate); if (saved) rkClearSubmissionId('comecar-onboarding');
@@ -903,7 +911,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				e.preventDefault();
 				const fd = Object.fromEntries(new FormData(form));
 				if (!form.dataset.submissionId) form.dataset.submissionId = rkStoredSubmissionId('material:' + location.pathname);
-				const _r = await rkPostLeadWithRetry({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, client_submission_id: form.dataset.submissionId, consent: !!(form.querySelector('input[name="consent"]') || form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelector('input[name="marketing_opt_in"]') || form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' }, form.dataset.submissionId);
+				const _r = await rkPostLeadWithRetry({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, ...rkAttribution(), client_submission_id: form.dataset.submissionId, consent: !!(form.querySelector('input[name="consent"]') || form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelector('input[name="marketing_opt_in"]') || form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' }, form.dataset.submissionId);
 				const msg = form.querySelector('.rk-form-msg');
 				if (msg) {
 					msg.style.display = 'block';

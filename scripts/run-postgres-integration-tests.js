@@ -53,6 +53,7 @@ const result = spawnSync(
     'src/shared/presentation/guards/distributed-rate-limit.postgres.integration.spec.ts',
     'src/modules/whatsapp-access/application/whatsapp-commercial-concurrency.postgres.integration.spec.ts',
     'src/modules/leads/application/lead-follow-up.postgres.integration.spec.ts',
+    'src/modules/leads/application/lead-submission.postgres.integration.spec.ts',
   ],
   {
     cwd: process.cwd(),

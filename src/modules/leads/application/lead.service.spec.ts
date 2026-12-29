@@ -19,11 +19,24 @@ describe('LeadService', () => {
       update: jest.fn(),
     },
     leadConsentEvent: { createMany: jest.fn() },
+    leadDeliveryOutbox: {
+      createMany: jest.fn(),
+      findMany: jest.fn(),
+      updateMany: jest.fn(),
+      findUnique: jest.fn(),
+    },
+    leadIdentityConflict: { createMany: jest.fn() },
     leadFollowUp: { createMany: jest.fn() },
   };
   const prisma = {
     $transaction: jest.fn(),
-    leadSubmission: { updateMany: jest.fn(), findUnique: jest.fn() },
+    leadSubmission: {
+      updateMany: jest.fn(),
+      findUnique: jest.fn(),
+      findFirst: jest.fn(),
+    },
+    leadDeliveryOutbox: { count: jest.fn() },
+    leadWebhookNonce: { createMany: jest.fn(), deleteMany: jest.fn() },
   };
   const service = new LeadService(prisma as unknown as PrismaService);
 
@@ -51,6 +64,10 @@ describe('LeadService', () => {
     tx.lead.updateMany.mockResolvedValue({ count: 1 });
     tx.leadConsentEvent.createMany.mockResolvedValue({ count: 1 });
     tx.leadFollowUp.createMany.mockResolvedValue({ count: 1 });
+    tx.leadDeliveryOutbox.createMany.mockResolvedValue({ count: 1 });
+    tx.leadDeliveryOutbox.findMany.mockResolvedValue([]);
+    tx.leadIdentityConflict.createMany.mockResolvedValue({ count: 1 });
+    prisma.leadDeliveryOutbox.count.mockResolvedValue(0);
     prisma.$transaction.mockImplementation(
       async (callback: (transaction: typeof tx) => Promise<unknown>) =>
         callback(tx),
@@ -356,9 +373,10 @@ describe('LeadService', () => {
         leadId: null,
       });
       tx.lead.findMany.mockResolvedValue([{ id: 'lead-a' }, { id: 'lead-b' }]);
-      await expect(
-        service.claimSiteSubmission(siteInput),
-      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.claimSiteSubmission(siteInput)).resolves.toEqual(
+        expect.objectContaining({ state: 'identity_conflict' }),
+      );
+      expect(tx.leadIdentityConflict.createMany).toHaveBeenCalled();
     });
     it('finish requires current fencing token and live lease', async () => {
       prisma.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
@@ -438,9 +456,9 @@ describe('LeadService', () => {
           phoneE164: '+5511888888888',
         },
       ]);
-      await expect(
-        service.claimSiteSubmission(siteInput),
-      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.claimSiteSubmission(siteInput)).resolves.toEqual(
+        expect.objectContaining({ state: 'identity_conflict' }),
+      );
     });
     it('concurrent claim of same submission: one owner, other processing', async () => {
       tx.leadSubmission.createMany
@@ -490,6 +508,98 @@ describe('LeadService', () => {
       await expect(
         service.finishSiteSubmission(finishInput, false),
       ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('heartbeat extends lease only for current fencing owner', async () => {
+      prisma.leadSubmission.updateMany.mockResolvedValue({ count: 1 });
+      const input = {
+        client_submission_id: siteInput.client_submission_id,
+        lease_token: '8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12',
+        fencing_token: 2,
+      };
+      await expect(service.heartbeatSiteSubmission(input)).resolves.toEqual(
+        expect.objectContaining({ state: 'processing' }),
+      );
+      prisma.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
+      await expect(
+        service.heartbeatSiteSubmission(input),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+    it('complete is blocked while outbox deliveries are pending', async () => {
+      prisma.leadDeliveryOutbox.count.mockResolvedValue(1);
+      await expect(
+        service.finishSiteSubmission(
+          {
+            client_submission_id: siteInput.client_submission_id,
+            lease_token: '8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12',
+            fencing_token: 1,
+          },
+          true,
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+    it('claim creates outbox rows and returns only pending channels', async () => {
+      tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
+      tx.leadSubmission.findUnique.mockResolvedValue({
+        payloadHash: siteInput.payload_hash,
+        status: 'PROCESSING',
+        leadId: null,
+        fencingToken: 1,
+      });
+      tx.leadDeliveryOutbox.findMany.mockResolvedValue([
+        { channel: 'participant_email' },
+      ]);
+      const result = await service.claimSiteSubmission({
+        ...siteInput,
+        delivery_channels: ['notify_email', 'participant_email', 'evil'],
+      });
+      expect(tx.leadDeliveryOutbox.createMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skipDuplicates: true }),
+      );
+      expect(result).toEqual(
+        expect.objectContaining({
+          state: 'owner',
+          deliveries: ['participant_email'],
+        }),
+      );
+    });
+    it('records declined marketing consent with server version and evidence', async () => {
+      tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
+      tx.leadSubmission.findUnique.mockResolvedValue({
+        payloadHash: siteInput.payload_hash,
+        status: 'PROCESSING',
+        leadId: null,
+        fencingToken: 1,
+      });
+      await service.claimSiteSubmission({
+        ...siteInput,
+        consent: {
+          granted: true,
+          marketing_opt_in: false,
+          text_version: 'forged-v99',
+        },
+        consent_evidence: { ip_hash: 'a'.repeat(64), user_agent: 'test' },
+      });
+      const calls = tx.leadConsentEvent.createMany.mock
+        .calls as unknown as Array<[{ data: Array<Record<string, unknown>> }]>;
+      const events = calls.flatMap((c) => c[0].data);
+      expect(
+        events.some(
+          (e) =>
+            e.action === 'DECLINED' &&
+            e.policyVersion === 'marketing-v1' &&
+            typeof e.evidenceHash === 'string',
+        ),
+      ).toBe(true);
+      expect(events.some((e) => e.policyVersion === 'forged-v99')).toBe(false);
+    });
+    it('webhook nonce is accepted exactly once', async () => {
+      prisma.leadWebhookNonce.createMany
+        .mockResolvedValueOnce({ count: 1 })
+        .mockResolvedValueOnce({ count: 0 });
+      prisma.leadWebhookNonce.deleteMany.mockResolvedValue({ count: 0 });
+      await expect(service.registerWebhookNonce('n-1')).resolves.toBe(true);
+      await expect(service.registerWebhookNonce('n-1')).resolves.toBe(false);
     });
   });
 });
