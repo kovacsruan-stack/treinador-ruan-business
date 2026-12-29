@@ -34,6 +34,7 @@ if (
 }
 
 process.env.RUN_DB_INTEGRATION_TESTS = 'true';
+process.env.REQUIRE_DB_INTEGRATION_TESTS = 'true';
 
 let jestBin;
 try {
