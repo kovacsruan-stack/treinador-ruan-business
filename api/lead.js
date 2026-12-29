@@ -232,7 +232,10 @@ function validate(data) {
       consent: {
         granted: consentGranted,
         text_version: clean(data.consent_text_version, 60) || CONSENT_TEXT_VERSION_DEFAULT,
-        marketing_opt_in: isTruthy(data.marketing_opt_in),
+        marketing_opt_in:
+          data.marketing_opt_in === undefined || data.marketing_opt_in === null
+            ? null
+            : isTruthy(data.marketing_opt_in),
       },
     },
   };
@@ -475,17 +478,30 @@ async function handler(request) {
   }
 
   const pending = new Set(delivery.pendingChannels || payload.delivery_channels);
+  let leaseLost = false;
+  const heartbeatOnce = async () => {
+    if (!delivery.leaseToken || !process.env.LEAD_WEBHOOK_SECRET) return true;
+    const beat = await postSigned(webhookUrl.replace(/\/?$/, '/heartbeat'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken }, process.env.LEAD_WEBHOOK_SECRET);
+    if (!beat.ok) leaseLost = true;
+    return beat.ok;
+  };
   let heartbeat = null;
   if (delivery.leaseToken && process.env.LEAD_WEBHOOK_SECRET) {
-    heartbeat = setInterval(() => {
-      postSigned(webhookUrl.replace(/\/?$/, '/heartbeat'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken }, process.env.LEAD_WEBHOOK_SECRET).catch(() => {});
-    }, 15000);
+    heartbeat = setInterval(() => { void heartbeatOnce(); }, 15000);
     if (heartbeat.unref) heartbeat.unref();
   }
   const markDelivery = async (channel, ok) => {
-    if (!delivery.leaseToken || !process.env.LEAD_WEBHOOK_SECRET) return;
-    await postSigned(webhookUrl.replace(/\/?$/, '/delivery'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken, channel, sent: ok, error: ok ? undefined : 'provider_failed' }, process.env.LEAD_WEBHOOK_SECRET);
+    if (!delivery.leaseToken || !process.env.LEAD_WEBHOOK_SECRET) return true;
+    const marked = await postSigned(webhookUrl.replace(/\/?$/, '/delivery'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken, channel, sent: ok, error: ok ? undefined : 'provider_failed' }, process.env.LEAD_WEBHOOK_SECRET);
+    if (!marked.ok) leaseLost = true;
+    return marked.ok;
   };
+  // Renew before any external effect: a lost lease must stop this worker
+  // before it can duplicate a takeover owner's sends.
+  if (pending.size > 0 && !(await heartbeatOnce())) {
+    if (heartbeat) clearInterval(heartbeat);
+    return json(request, 409, { ok: false, code: 'lead_processing', error: 'Cadastro em processamento. Tente novamente em instantes.' }, { 'Retry-After': '2' });
+  }
   if (hasResend && delivery.webhook !== false && pending.has('notify_email')) {
     delivery.email = await postJson(
       'https://api.resend.com/emails',
@@ -505,12 +521,15 @@ async function handler(request) {
     );
   }
 
-  const trialSubject = fields.lang === 'en' ? 'Your test workout is here' : 'Seu treino de teste chegou'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is Your test workout is here: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (delivery.webhook !== false && pending.has('participant_email') && process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY, 'Idempotency-Key': `${idempotencyKey}:trial` }); } else if (delivery.webhook !== false && pending.has('participant_email') && resendKey) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>', to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}`, 'Idempotency-Key': `${idempotencyKey}:trial` }); } if (delivery.email && typeof delivery.email === 'object') delivery.email = delivery.email.ok;
+  if (!leaseLost && pending.has('participant_email')) await heartbeatOnce();
+  const trialSubject = fields.lang === 'en' ? 'Your test workout is here' : 'Seu treino de teste chegou'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is Your test workout is here: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (!leaseLost && delivery.webhook !== false && pending.has('participant_email') && process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY, 'Idempotency-Key': `${idempotencyKey}:trial` }); } else if (!leaseLost && delivery.webhook !== false && pending.has('participant_email') && resendKey) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>', to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}`, 'Idempotency-Key': `${idempotencyKey}:trial` }); } if (delivery.email && typeof delivery.email === 'object') delivery.email = delivery.email.ok;
   if (delivery.participantEmail && typeof delivery.participantEmail === 'object') delivery.participantEmail = delivery.participantEmail.ok;
   if (pending.has('notify_email') && delivery.email !== null) await markDelivery('notify_email', delivery.email === true);
-  if (pending.has('participant_email') && delivery.participantEmail !== null) await markDelivery('participant_email', delivery.participantEmail === true);
+  if (!leaseLost && pending.has('participant_email') && delivery.participantEmail !== null) await markDelivery('participant_email', delivery.participantEmail === true);
   if (heartbeat) clearInterval(heartbeat);
-  const failed = delivery.webhook === false || delivery.email === false || delivery.participantEmail === false;
+  if (pending.has('notify_email') && delivery.email === null) delivery.email = false;
+  if (pending.has('participant_email') && delivery.participantEmail === null) delivery.participantEmail = false;
+  const failed = leaseLost || delivery.webhook === false || delivery.email === false || delivery.participantEmail === false;
   if (failed) {
     // Não marca idempotência: o cliente pode tentar de novo sem duplicar no
     // receptor que deduplica por Idempotency-Key.
@@ -526,7 +545,10 @@ async function handler(request) {
 
   if (delivery.leaseToken) {
     const done = await postSigned(webhookUrl.replace(/\/?$/, '/complete'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken, delivery: { webhook: delivery.webhook, email: delivery.email, participantEmail: delivery.participantEmail } }, process.env.LEAD_WEBHOOK_SECRET || '');
-    if (!done.ok) return json(request, 502, { ok: false, code: 'lead_completion_failed', error: 'Cadastro recebido, mas a confirmação falhou. Tente novamente com o mesmo envio.' });
+    if (!done.ok) {
+      await postSigned(webhookUrl.replace(/\/?$/, '/fail'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken }, process.env.LEAD_WEBHOOK_SECRET || '');
+      return json(request, 502, { ok: false, code: 'lead_completion_failed', error: 'Cadastro recebido, mas a confirmação falhou. Tente novamente com o mesmo envio.' });
+    }
   }
   logEvent('lead_received', {
     hash: shortHash,

@@ -170,6 +170,12 @@ res = await post({ ...onboarding, email: 'utm@exemplo.com', client_submission_id
 check('utm sanitizado -> 200', res.status === 200, `status=${res.status}`);
 const utmPayload = received.filter(r=>r.json?.email==='utm@exemplo.com')[0]?.json || {};
 check('utm invalido descartado, valido normalizado', utmPayload.utm_source === '' && utmPayload.utm_campaign === 'essencial_jan' && utmPayload.fbclid === 'abc.DEF-123', JSON.stringify(utmPayload.utm_source)+'/'+utmPayload.utm_campaign);
+// 15) marketing ausente nao vira recusa registrada
+const noMarketing = { ...onboarding, email: 'sem.marketing@exemplo.com', client_submission_id: '78787878-7878-4787-8787-787878787878' };
+delete noMarketing.marketing_opt_in;
+res = await post(noMarketing);
+check('sem marketing_opt_in -> 200', res.status === 200, `status=${res.status}`);
+check('marketing ausente vai null, nao false', received.some(r=>r.json?.email==='sem.marketing@exemplo.com' && r.json?.consent?.marketing_opt_in === null));
 server.close();
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

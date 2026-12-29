@@ -862,6 +862,7 @@ model LeadSubmission {
   fencingToken   Int       @default(1) @map("fencing_token")
   leadId         String?   @map("lead_id") @db.Uuid
   delivery       Json?     @db.JsonB
+  deliveryPayload Json?    @map("delivery_payload") @db.JsonB
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   completedAt    DateTime? @map("completed_at") @db.Timestamptz(3)
@@ -924,18 +925,20 @@ model LeadDeliveryOutbox {
   attempts       Int       @default(0)
   lastError      String?   @map("last_error") @db.VarChar(200)
   sentAt         DateTime? @map("sent_at") @db.Timestamptz(3)
+  nextAttemptAt  DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  claimedFencingToken Int? @map("claimed_fencing_token")
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   submission     LeadSubmission @relation(fields: [submissionKey], references: [submissionKey], onDelete: Restrict)
 
   @@unique([submissionKey, channel])
-  @@index([status, createdAt])
+  @@index([status, nextAttemptAt])
   @@map("lead_delivery_outbox")
 }
 
 model LeadIdentityConflict {
   id            String   @id @default(uuid()) @db.Uuid
-  submissionKey String   @map("submission_key") @db.VarChar(36)
+  submissionKey String   @unique @map("submission_key") @db.VarChar(36)
   emailHash     String   @map("email_hash") @db.Char(64)
   phoneHash     String?  @map("phone_hash") @db.Char(64)
   leadIds       Json     @map("lead_ids") @db.JsonB

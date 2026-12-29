@@ -197,3 +197,28 @@ Nomes e placeholders em `.env.example` (nenhum segredo real no repositório).
 - Auth: webhook assinado com HMAC-SHA256 (`X-Lead-Signature`, timestamp ±5min, nonce de uso único anti-replay); rotação com `LEAD_WEBHOOK_SECRET_PREVIOUS`; `LEAD_WEBHOOK_REQUIRE_SIGNATURE=true` exige assinatura após o rollout. Sem assinatura, o segredo compartilhado continua aceito na transição.
 - Testes: integração PostgreSQL real (`lead-submission.postgres.integration.spec.ts`) no CI — claim concorrente, takeover com outbox, heartbeat, identidade canônica, conflito registrado e replay de nonce.
 - Deploy: rodar migration `20261229210000_lead_outbox_consent_auth` no backend antes de publicar; manter `LEAD_WEBHOOK_URL` em `.../api/v1/leads/site` e o mesmo `LEAD_WEBHOOK_SECRET` nos dois lados.
+
+## Seis P1 restantes (29/12/2026)
+- **Outbox com consumidor**: payload mínimo de entrega fica em
+  `lead_submissions.delivery_payload` (apagado ao concluir);
+  `POST /api/v1/leads/site/recover` reivindica atomicamente submissões
+  FAILED/lease expirado com entregas pendentes vencidas (`next_attempt_at`,
+  backoff de 60s) e devolve payload + canais não enviados com novo
+  fencing token. `api/lead-outbox.js` é o consumidor (Bearer `CRON_SECRET`),
+  disparado a cada minuto pelo worker do backend
+  (`LEAD_OUTBOX_CONSUMER_URL` + `LEAD_OUTBOX_CRON_SECRET`) e diariamente
+  pelo cron da Vercel como reserva.
+- **Heartbeat/lease**: `api/lead` renova o lease de forma aguardada antes
+  de cada envio externo e para se perder o lease; `markDelivery` é uma
+  atualização atômica condicionada a lease+fencing+lease vivo na relação,
+  então dono antigo não marca entrega após takeover. `complete` só fecha
+  atomicamente sem entregas pendentes.
+- **Consentimento**: marketing ausente vai `null` (não vira recusa);
+  recusa posterior revoga `marketingConsentAt`; decisão vale pela data da
+  submissão, retry antigo não sobrescreve decisão mais nova; evidência
+  amarra ação/versão/hash do payload.
+- **Identidade**: e-mail canônico com `+tag` nos provedores que o ignoram,
+  telefone BR canônico com 9º dígito (inclusive legado sem 9 na busca),
+  conflito de identidade único por submissão (`skipDuplicates`).
+- **Testes**: integração PostgreSQL cobre recover + dono antigo barrado +
+  revogação; mocks cobrem consumidor do outbox e marketing ausente.
