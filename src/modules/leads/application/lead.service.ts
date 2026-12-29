@@ -833,6 +833,7 @@ export class LeadService {
           where: { submissionKey_channel: { submissionKey, channel } },
           select: {
             status: true,
+            claimedFencingToken: true,
             submission: {
               select: { leaseToken: true, fencingToken: true },
             },
