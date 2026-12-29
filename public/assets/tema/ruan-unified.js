@@ -713,7 +713,7 @@ document.addEventListener('DOMContentLoaded', function () {
 	// servidor e o backend deduplicam e nao gravam lead duplicado.
 	// So repete em falha de rede ou 502/503/429 (receptor acordando).
 	async function rkPostLeadWithRetry(payload, submissionId, onRetry) {
-		const delays = [0, 3000, 8000];
+		const delays = [0, 2000];
 		let lastStatus = 0;
 		for (let attempt = 0; attempt < delays.length; attempt += 1) {
 			if (delays[attempt] > 0) {
@@ -721,11 +721,17 @@ document.addEventListener('DOMContentLoaded', function () {
 				await new Promise(function (resolve) { setTimeout(resolve, delays[attempt]); });
 			}
 			try {
-				const res = await fetch('/api/lead', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submissionId },
-					body: JSON.stringify(payload)
-				});
+				const ctrl = new AbortController();
+				const timer = setTimeout(function () { ctrl.abort(); }, 4000);
+				let res;
+				try {
+					res = await fetch('/api/lead', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submissionId },
+						body: JSON.stringify(payload),
+						signal: ctrl.signal
+					});
+				} finally { clearTimeout(timer); }
 				lastStatus = res.status;
 				if (res.ok) return true;
 				if (!(res.status === 502 || res.status === 503 || res.status === 429)) return false;
@@ -811,17 +817,21 @@ document.addEventListener('DOMContentLoaded', function () {
 					frequencia_semanal: state.weekly_frequency, frequencia_semanal_en: state.weekly_frequency_en,
 					barreira: state.barrier, barreira_en: state.barrier_en
 				};
-				const saved = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
+				let saved = false;
+				try {
+				saved = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
 					if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
 				});
-				// API do lead nao e barreira: falha de salvamento nao bloqueia o acesso ao treino.
+				} catch (_) { saved = false; } finally {
+				// API do lead nao e barreira: falha/timeout nao bloqueia acesso.
 				const doneBox = document.getElementById('rk-onb-done');
 				const firstName = (fd.nome || 'Aluno').split(' ')[0];
 				const nameEl = document.getElementById('rk-onb-done-name');
 				if (nameEl) nameEl.textContent = firstName;
 				leadForm.style.display = 'none';
 				if (doneBox) doneBox.style.display = 'block';
-				window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier, lead_saved: !!saved });
+				if (saved) window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier, lead_saved: true });
+				}
 			});
 		}
 		showStep(0);
