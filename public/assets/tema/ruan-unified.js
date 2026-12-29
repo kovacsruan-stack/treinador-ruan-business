@@ -708,10 +708,10 @@ document.addEventListener('DOMContentLoaded', function () {
 		renderRecipes();
 	}
 
-	// Retry do lead contra cold start do backend gratuito: reenvia o MESMO
-	// payload com a MESMA Idempotency-Key/client_submission_id, entao o
-	// servidor e o backend deduplicam e nao gravam lead duplicado.
-	// So repete em falha de rede ou 502/503/429 (receptor acordando).
+	// Retry somente após resposta HTTP explícita e transitória. Timeout,
+	// abort ou falha de rede são ambíguos: o servidor pode ter gravado o lead,
+	// então não reenviar automaticamente. Nos retries permitidos, payload e
+	// Idempotency-Key/client_submission_id permanecem idênticos.
 	async function rkPostLeadWithRetry(payload, submissionId, onRetry) {
 		const delays = [0, 2000];
 		let lastStatus = 0;
@@ -733,11 +733,15 @@ document.addEventListener('DOMContentLoaded', function () {
 					});
 				} finally { clearTimeout(timer); }
 				lastStatus = res.status;
-				if (res.ok) return true;
-				if (!(res.status === 502 || res.status === 503 || res.status === 429)) return false;
-			} catch (_) { lastStatus = 0; }
+				if (res.ok) return { saved: true, status: res.status, attempts: attempt + 1, ambiguous: false };
+				if (!(res.status === 502 || res.status === 503 || res.status === 429)) {
+					return { saved: false, status: res.status, attempts: attempt + 1, ambiguous: false, reason: 'http_' + res.status };
+				}
+			} catch (_) {
+				return { saved: false, status: lastStatus, attempts: attempt + 1, ambiguous: true, reason: 'timeout_or_network' };
+			}
 		}
-		return false;
+		return { saved: false, status: lastStatus, attempts: delays.length, ambiguous: false, reason: 'http_' + lastStatus };
 	}
 	function rkNewSubmissionId() {
 		return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
@@ -819,10 +823,12 @@ document.addEventListener('DOMContentLoaded', function () {
 				};
 				let saved = false;
 				try {
-				saved = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
+				const leadResult = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
 					if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
 				});
-				} catch (_) { saved = false; } finally {
+				saved = !!(leadResult && leadResult.saved);
+				if (!saved) window.rkTrack('onboarding_lead_submit_failed', { goal: state.goal, level: state.level, lead_saved: false, status: leadResult ? leadResult.status : 0, attempts: leadResult ? leadResult.attempts : 0, ambiguous: !!(leadResult && leadResult.ambiguous), reason: leadResult ? leadResult.reason : 'unknown' });
+				} catch (_) { saved = false; window.rkTrack('onboarding_lead_submit_failed', { goal: state.goal, level: state.level, lead_saved: false, status: 0, attempts: 0, ambiguous: true, reason: 'exception' }); } finally {
 				// API do lead nao e barreira: falha/timeout nao bloqueia acesso.
 				const doneBox = document.getElementById('rk-onb-done');
 				const firstName = (fd.nome || 'Aluno').split(' ')[0];
@@ -848,7 +854,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				const btn = form.querySelector('button[type="submit"]');
 				if (btn) { btn.disabled = true; btn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
 				if (!form.dataset.submissionId) form.dataset.submissionId = rkNewSubmissionId();
-				const ok = await rkPostLeadWithRetry({ ...fd, consent: true, lang: currentLang, origem: 'suporte', pagina: location.pathname, client_submission_id: form.dataset.submissionId }, form.dataset.submissionId);
+				const ok = (await rkPostLeadWithRetry({ ...fd, consent: true, lang: currentLang, origem: 'suporte', pagina: location.pathname, client_submission_id: form.dataset.submissionId }, form.dataset.submissionId)).saved;
 				const msg = form.querySelector('.rk-form-msg');
 				if (msg) {
 					msg.style.display = 'block';
