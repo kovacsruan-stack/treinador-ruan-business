@@ -143,7 +143,7 @@ const QUESTIONNAIRE_FIELDS = [
   'frequencia_semanal','frequencia_semanal_en','barreira','barreira_en',
 ];
 const REQUIRED_QUESTIONNAIRE_FIELDS = [
-  'objetivo','nivel','local_treino','preferencia_alimentar','duracao_treino','frequencia_semanal','barreira',
+  'objetivo','nivel','local_treino','preferencia_alimentar','duracao_treino','frequencia_semanal',
 ];
 function cleanQuestionnaire(raw, data) {
   const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
