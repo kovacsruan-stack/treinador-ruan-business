@@ -165,13 +165,13 @@ integrationDescribe('Lead submission PostgreSQL integration', () => {
   });
 
   it('identity conflict is recorded for reconciliation, never merged', async () => {
-    const a = input({ whatsapp: '+5531911111111' });
-    const b = input({ whatsapp: '+5531922222222' });
+    const a = input({ whatsapp: '+5531981111111' });
+    const b = input({ whatsapp: '+5531982222222' });
     await service.claimSiteSubmission(a);
     await service.claimSiteSubmission(b);
     const clash = input({
       email: a.email,
-      whatsapp: '+5531922222222',
+      whatsapp: '+5531982222222',
     });
     await expect(service.claimSiteSubmission(clash)).resolves.toEqual(
       expect.objectContaining({ state: 'identity_conflict' }),
