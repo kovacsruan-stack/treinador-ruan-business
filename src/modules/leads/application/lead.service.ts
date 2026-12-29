@@ -388,12 +388,7 @@ export class LeadService {
   }
 
   private async lockIdentity(
-    tx: {
-      $executeRaw: (
-        strings: TemplateStringsArray,
-        ...values: unknown[]
-      ) => Promise<unknown>;
-    },
+    tx: Prisma.TransactionClient,
     email: string | undefined,
     phoneE164: string | undefined,
   ): Promise<void> {
