@@ -1,8 +1,8 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
-import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
-import { LeadService } from './lead.service';
+import { BadRequestException, ConflictException } from "@nestjs/common";
+import { PrismaService } from "../../../shared/infrastructure/prisma/prisma.service";
+import { LeadService } from "./lead.service";
 
-describe('LeadService', () => {
+describe("LeadService", () => {
   const tx = {
     $executeRaw: jest.fn(),
     lead: {
@@ -42,22 +42,23 @@ describe('LeadService', () => {
   const service = new LeadService(prisma as unknown as PrismaService);
 
   const validInput = {
-    submissionKey: '8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12',
-    name: 'Ruan',
-    email: 'RUAN@example.com',
-    phoneE164: '+5531999999999',
-    campaign: 'black-friday',
-    medium: 'paid-social',
-    content: 'reels-a',
-    term: 'personal-trainer',
-    landingPath: '/treino-essencial',
-    fbclid: 'fb-click-id',
+    submissionKey: "8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12",
+    name: "Ruan",
+    email: "RUAN@example.com",
+    phoneE164: "+5531999999999",
+    campaign: "black-friday",
+    medium: "paid-social",
+    content: "reels-a",
+    term: "personal-trainer",
+    landingPath: "/treino-essencial",
+    fbclid: "fb-click-id",
   };
 
   beforeEach(() => {
     jest.clearAllMocks();
+    tx.lead.findMany.mockResolvedValue([]);
     tx.lead.upsert.mockResolvedValue({
-      id: 'lead-1',
+      id: "lead-1",
       contactChannel: null,
       marketingConsentAt: null,
     });
@@ -78,10 +79,10 @@ describe('LeadService', () => {
     );
   });
 
-  it('captures attribution data and does not assume marketing consent or a contact channel', async () => {
+  it("captures attribution data and does not assume marketing consent or a contact channel", async () => {
     await expect(service.capture(validInput)).resolves.toEqual({
-      id: 'lead-1',
-      status: 'RECEIVED',
+      id: "lead-1",
+      status: "RECEIVED",
     });
 
     expect(tx.lead.upsert).toHaveBeenCalledWith(
@@ -89,17 +90,17 @@ describe('LeadService', () => {
         where: { submissionKey: validInput.submissionKey },
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         create: expect.objectContaining({
-          name: 'Ruan',
-          email: 'ruan@example.com',
+          name: "Ruan",
+          email: "ruan@example.com",
           phoneE164: validInput.phoneE164,
-          source: 'landing_page',
-          campaign: 'black-friday',
-          medium: 'paid-social',
-          fbclid: 'fb-click-id',
+          source: "landing_page",
+          campaign: "black-friday",
+          medium: "paid-social",
+          fbclid: "fb-click-id",
           marketingConsentAt: null,
           contactChannel: undefined,
           contactRequestedAt: null,
-          status: 'NEW',
+          status: "NEW",
         }),
         update: {},
       }),
@@ -108,11 +109,12 @@ describe('LeadService', () => {
     expect(tx.leadFollowUp.createMany).not.toHaveBeenCalled();
   });
 
-  it('stores explicit marketing consent as an auditable event without granting a channel', async () => {
+  it("stores explicit marketing consent as an auditable event without granting a channel", async () => {
+    tx.lead.findMany.mockResolvedValue([]);
     tx.lead.upsert.mockResolvedValue({
-      id: 'lead-1',
+      id: "lead-1",
       contactChannel: null,
-      marketingConsentAt: new Date('2026-11-26T10:00:00.000Z'),
+      marketingConsentAt: new Date("2026-11-26T10:00:00.000Z"),
     });
     await service.capture({ ...validInput, marketingConsent: true });
 
@@ -120,13 +122,13 @@ describe('LeadService', () => {
       expect.objectContaining({
         data: [
           expect.objectContaining({
-            leadId: 'lead-1',
-            purpose: 'MARKETING_COMMUNICATION',
-            channel: 'UNSPECIFIED',
-            action: 'GRANTED',
-            source: 'landing_page',
-            policyVersion: 'marketing-v1',
-            consentText: 'Quero receber novidades e ofertas do Treinador Ruan.',
+            leadId: "lead-1",
+            purpose: "MARKETING_COMMUNICATION",
+            channel: "UNSPECIFIED",
+            action: "GRANTED",
+            source: "landing_page",
+            policyVersion: "marketing-v1",
+            consentText: "Quero receber novidades e ofertas do Treinador Ruan.",
           }),
         ],
         skipDuplicates: true,
@@ -134,17 +136,18 @@ describe('LeadService', () => {
     );
   });
 
-  it('schedules an internal follow-up only when the visitor explicitly chooses a valid channel', async () => {
+  it("schedules an internal follow-up only when the visitor explicitly chooses a valid channel", async () => {
+    tx.lead.findMany.mockResolvedValue([]);
     tx.lead.upsert.mockResolvedValue({
-      id: 'lead-1',
-      contactChannel: 'WHATSAPP',
+      id: "lead-1",
+      contactChannel: "WHATSAPP",
       marketingConsentAt: null,
     });
     const before = Date.now();
 
     await service.capture({
       ...validInput,
-      contactChannel: 'WHATSAPP',
+      contactChannel: "WHATSAPP",
     });
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
@@ -159,10 +162,10 @@ describe('LeadService', () => {
       skipDuplicates: boolean;
     };
     expect(args.data[0]).toMatchObject({
-      leadId: 'lead-1',
-      channel: 'WHATSAPP',
-      status: 'PENDING',
-      idempotencyKey: 'lead:lead-1:follow-up:1',
+      leadId: "lead-1",
+      channel: "WHATSAPP",
+      status: "PENDING",
+      idempotencyKey: "lead:lead-1:follow-up:1",
     });
     expect(args.data[0].scheduledAt.getTime()).toBeGreaterThanOrEqual(
       before + 14 * 60 * 1000,
@@ -170,55 +173,56 @@ describe('LeadService', () => {
     expect(args.skipDuplicates).toBe(true);
   });
 
-  it('does not create an outbound message when scheduling the internal follow-up', async () => {
+  it("does not create an outbound message when scheduling the internal follow-up", async () => {
+    tx.lead.findMany.mockResolvedValue([]);
     tx.lead.upsert.mockResolvedValue({
-      id: 'lead-1',
-      contactChannel: 'EMAIL',
+      id: "lead-1",
+      contactChannel: "EMAIL",
       marketingConsentAt: null,
     });
-    await service.capture({ ...validInput, contactChannel: 'EMAIL' });
+    await service.capture({ ...validInput, contactChannel: "EMAIL" });
 
     expect(tx.leadFollowUp.createMany).toHaveBeenCalledTimes(1);
     expect(tx.leadConsentEvent.createMany).not.toHaveBeenCalled();
   });
 
-  it('requires at least one contact method', async () => {
+  it("requires at least one contact method", async () => {
     await expect(
-      service.capture({ ...validInput, email: '', phoneE164: '' }),
+      service.capture({ ...validInput, email: "", phoneE164: "" }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('rejects a selected channel when its matching contact detail is missing', async () => {
+  it("rejects a selected channel when its matching contact detail is missing", async () => {
     await expect(
-      service.capture({ ...validInput, email: '', contactChannel: 'EMAIL' }),
+      service.capture({ ...validInput, email: "", contactChannel: "EMAIL" }),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
       service.capture({
         ...validInput,
-        phoneE164: '',
-        contactChannel: 'WHATSAPP',
+        phoneE164: "",
+        contactChannel: "WHATSAPP",
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('rejects invalid phone numbers, malformed submission keys and unknown channels', async () => {
+  it("rejects invalid phone numbers, malformed submission keys and unknown channels", async () => {
     await expect(
-      service.capture({ ...validInput, phoneE164: '31999999999' }),
+      service.capture({ ...validInput, phoneE164: "31999999999" }),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      service.capture({ ...validInput, submissionKey: 'not-a-uuid' }),
+      service.capture({ ...validInput, submissionKey: "not-a-uuid" }),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      service.capture({ ...validInput, contactChannel: 'SMS' as never }),
+      service.capture({ ...validInput, contactChannel: "SMS" as never }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('rejects unexpected fields instead of silently accepting mass-assignment payloads', async () => {
+  it("rejects unexpected fields instead of silently accepting mass-assignment payloads", async () => {
     await expect(
-      service.capture({ ...validInput, status: 'CONVERTED' } as never),
+      service.capture({ ...validInput, status: "CONVERTED" } as never),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
       service.capture({
@@ -229,16 +233,17 @@ describe('LeadService', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('rejects unsafe landing paths', async () => {
+  it("rejects unsafe landing paths", async () => {
     await expect(
-      service.capture({ ...validInput, landingPath: '//external.example' }),
+      service.capture({ ...validInput, landingPath: "//external.example" }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('records marketing grant for a pre-existing lead without prior consent', async () => {
+  it("records marketing grant for a pre-existing lead without prior consent", async () => {
+    tx.lead.findMany.mockResolvedValue([]);
     tx.lead.upsert.mockResolvedValue({
-      id: 'lead-1',
+      id: "lead-1",
       contactChannel: null,
       marketingConsentAt: null,
     });
@@ -246,97 +251,97 @@ describe('LeadService', () => {
     expect(tx.$executeRaw).toHaveBeenCalled();
     expect(tx.lead.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'lead-1', marketingConsentAt: null },
+        where: { id: "lead-1", marketingConsentAt: null },
       }),
     );
     expect(tx.leadConsentEvent.createMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: [expect.objectContaining({ purpose: 'MARKETING_COMMUNICATION' })],
+        data: [expect.objectContaining({ purpose: "MARKETING_COMMUNICATION" })],
       }),
     );
   });
 
-  describe('claimSiteSubmission', () => {
+  describe("claimSiteSubmission", () => {
     const siteInput = {
       client_submission_id: validInput.submissionKey,
-      payload_hash: 'a'.repeat(64),
-      nome: 'Ruan',
-      email: 'ruan@example.com',
-      whatsapp: '+5531999999999',
-      origem: 'comecar-onboarding',
-      pagina: '/comecar/',
-      questionario: { objetivo: 'Hipertrofia' },
+      payload_hash: "a".repeat(64),
+      nome: "Ruan",
+      email: "ruan@example.com",
+      whatsapp: "+5531999999999",
+      origem: "comecar-onboarding",
+      pagina: "/comecar/",
+      questionario: { objetivo: "Hipertrofia" },
       consent: { granted: true, marketing_opt_in: false },
     };
     beforeEach(() => {
       tx.lead.createMany.mockResolvedValue({ count: 1 });
       tx.lead.findMany.mockResolvedValue([]);
-      tx.lead.findUnique.mockResolvedValue({ id: 'lead-1' });
+      tx.lead.findUnique.mockResolvedValue({ id: "lead-1" });
       tx.leadSubmission.update.mockResolvedValue({});
       tx.leadSubmission.updateMany.mockResolvedValue({ count: 1 });
     });
-    it('first claim is owner and creates lead once', async () => {
+    it("first claim is owner and creates lead once", async () => {
       tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
-        status: 'PROCESSING',
+        status: "PROCESSING",
         leadId: null,
       });
       const result = await service.claimSiteSubmission(siteInput);
-      expect(result.state).toBe('owner');
+      expect(result.state).toBe("owner");
       expect(tx.lead.createMany).toHaveBeenCalledWith(
         expect.objectContaining({ skipDuplicates: true }),
       );
     });
-    it('completed duplicate does not recreate lead', async () => {
+    it("completed duplicate does not recreate lead", async () => {
       tx.leadSubmission.createMany.mockResolvedValue({ count: 0 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
-        status: 'COMPLETED',
-        leadId: 'lead-1',
+        status: "COMPLETED",
+        leadId: "lead-1",
       });
       await expect(service.claimSiteSubmission(siteInput)).resolves.toEqual(
-        expect.objectContaining({ state: 'completed', duplicate: true }),
+        expect.objectContaining({ state: "completed", duplicate: true }),
       );
       expect(tx.lead.createMany).not.toHaveBeenCalled();
     });
-    it('processing with live lease returns processing', async () => {
+    it("processing with live lease returns processing", async () => {
       tx.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
       tx.leadSubmission.createMany.mockResolvedValue({ count: 0 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
-        status: 'PROCESSING',
-        leadId: 'lead-1',
+        status: "PROCESSING",
+        leadId: "lead-1",
       });
       await expect(service.claimSiteSubmission(siteInput)).resolves.toEqual(
-        expect.objectContaining({ state: 'processing' }),
+        expect.objectContaining({ state: "processing" }),
       );
     });
-    it('expired lease takeover recovers as owner', async () => {
+    it("expired lease takeover recovers as owner", async () => {
       tx.leadSubmission.createMany.mockResolvedValue({ count: 0 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
-        status: 'PROCESSING',
-        leadId: 'lead-1',
+        status: "PROCESSING",
+        leadId: "lead-1",
       });
       tx.leadSubmission.updateMany.mockResolvedValue({ count: 1 });
       const result = await service.claimSiteSubmission(siteInput);
-      expect(result.state).toBe('owner');
+      expect(result.state).toBe("owner");
       expect(result.duplicate).toBe(true);
     });
-    it('same id with different payload conflicts', async () => {
+    it("same id with different payload conflicts", async () => {
       tx.leadSubmission.createMany.mockResolvedValue({ count: 0 });
       tx.leadSubmission.findUnique.mockResolvedValue({
-        payloadHash: 'b'.repeat(64),
-        status: 'COMPLETED',
-        leadId: 'lead-1',
+        payloadHash: "b".repeat(64),
+        status: "COMPLETED",
+        leadId: "lead-1",
       });
       await expect(
         service.claimSiteSubmission(siteInput),
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
-    it('rejects site claim without required consent', async () => {
+    it("rejects site claim without required consent", async () => {
       await expect(
         service.claimSiteSubmission({
           ...siteInput,
@@ -344,54 +349,54 @@ describe('LeadService', () => {
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
-    it('reuses identity for same email and records privacy consent once', async () => {
+    it("reuses identity for same email and records privacy consent once", async () => {
       tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
-        status: 'PROCESSING',
+        status: "PROCESSING",
         leadId: null,
         fencingToken: 1,
       });
-      tx.lead.findMany.mockResolvedValue([{ id: 'lead-existing' }]);
+      tx.lead.findMany.mockResolvedValue([{ id: "lead-existing" }]);
       const result = await service.claimSiteSubmission(siteInput);
       expect(result).toEqual(
         expect.objectContaining({
-          state: 'owner',
-          leadId: 'lead-existing',
+          state: "owner",
+          leadId: "lead-existing",
           fencingToken: 1,
         }),
       );
       expect(tx.lead.createMany).not.toHaveBeenCalled();
       expect(tx.leadConsentEvent.createMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: [expect.objectContaining({ purpose: 'PRIVACY_TERMS' })],
+          data: [expect.objectContaining({ purpose: "PRIVACY_TERMS" })],
           skipDuplicates: true,
         }),
       );
     });
-    it('never merges email and phone from different leads', async () => {
+    it("never merges email and phone from different leads", async () => {
       tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
-        status: 'PROCESSING',
+        status: "PROCESSING",
         leadId: null,
       });
-      tx.lead.findMany.mockResolvedValue([{ id: 'lead-a' }, { id: 'lead-b' }]);
+      tx.lead.findMany.mockResolvedValue([{ id: "lead-a" }, { id: "lead-b" }]);
       await expect(service.claimSiteSubmission(siteInput)).resolves.toEqual(
-        expect.objectContaining({ state: 'identity_conflict' }),
+        expect.objectContaining({ state: "identity_conflict" }),
       );
       expect(tx.leadIdentityConflict.createMany).toHaveBeenCalled();
     });
-    it('finish requires current fencing token and live lease', async () => {
+    it("finish requires current fencing token and live lease", async () => {
       tx.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
       prisma.leadSubmission.findUnique.mockResolvedValue({
-        status: 'PROCESSING',
+        status: "PROCESSING",
       });
       await expect(
         service.finishSiteSubmission(
           {
             client_submission_id: siteInput.client_submission_id,
-            lease_token: '8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12',
+            lease_token: "8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12",
             fencing_token: 1,
           },
           true,
@@ -406,19 +411,19 @@ describe('LeadService', () => {
       expect(updateArgs.where.leaseExpiresAt.gt).toBeInstanceOf(Date);
     });
 
-    it('second submission reuses identity and records marketing grant', async () => {
+    it("second submission reuses identity and records marketing grant", async () => {
       tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
-        status: 'PROCESSING',
+        status: "PROCESSING",
         leadId: null,
         fencingToken: 1,
       });
       tx.lead.findMany.mockResolvedValue([
         {
-          id: 'lead-existing',
-          email: 'ruan@example.com',
-          phoneE164: '+5531999999999',
+          id: "lead-existing",
+          email: "ruan@example.com",
+          phoneE164: "+5531999999999",
         },
       ]);
       const result = await service.claimSiteSubmission({
@@ -426,7 +431,7 @@ describe('LeadService', () => {
         consent: { granted: true, marketing_opt_in: true },
       });
       expect(result).toEqual(
-        expect.objectContaining({ state: 'owner', leadId: 'lead-existing' }),
+        expect.objectContaining({ state: "owner", leadId: "lead-existing" }),
       );
       expect(tx.$executeRaw).toHaveBeenCalled();
       const updateCalls = tx.lead.updateMany.mock.calls as unknown as Array<
@@ -435,7 +440,7 @@ describe('LeadService', () => {
       expect(
         updateCalls.some(
           ([args]) =>
-            args.where.id === 'lead-existing' &&
+            args.where.id === "lead-existing" &&
             args.data.marketingConsentAt instanceof Date,
         ),
       ).toBe(true);
@@ -443,39 +448,39 @@ describe('LeadService', () => {
         expect.objectContaining({
           data: [
             expect.objectContaining({
-              purpose: 'MARKETING_COMMUNICATION',
-              policyVersion: 'marketing-v1',
+              purpose: "MARKETING_COMMUNICATION",
+              policyVersion: "marketing-v1",
             }),
           ],
         }),
       );
     });
-    it('conflicts when email matches a lead with a different phone', async () => {
+    it("conflicts when email matches a lead with a different phone", async () => {
       tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
-        status: 'PROCESSING',
+        status: "PROCESSING",
         leadId: null,
         fencingToken: 1,
       });
       tx.lead.findMany.mockResolvedValue([
         {
-          id: 'lead-existing',
-          email: 'ruan@example.com',
-          phoneE164: '+5511888888888',
+          id: "lead-existing",
+          email: "ruan@example.com",
+          phoneE164: "+5511888888888",
         },
       ]);
       await expect(service.claimSiteSubmission(siteInput)).resolves.toEqual(
-        expect.objectContaining({ state: 'identity_conflict' }),
+        expect.objectContaining({ state: "identity_conflict" }),
       );
     });
-    it('concurrent claim of same submission: one owner, other processing', async () => {
+    it("concurrent claim of same submission: one owner, other processing", async () => {
       tx.leadSubmission.createMany
         .mockResolvedValueOnce({ count: 1 })
         .mockResolvedValueOnce({ count: 0 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
-        status: 'PROCESSING',
+        status: "PROCESSING",
         leadId: null,
         fencingToken: 1,
       });
@@ -489,25 +494,25 @@ describe('LeadService', () => {
         service.claimSiteSubmission(siteInput),
       ]);
       expect([first.state, second.state].sort()).toEqual([
-        'owner',
-        'processing',
+        "owner",
+        "processing",
       ]);
     });
-    it('finish replay needs the exact finishing token; fail after complete conflicts', async () => {
+    it("finish replay needs the exact finishing token; fail after complete conflicts", async () => {
       const finishInput = {
         client_submission_id: siteInput.client_submission_id,
-        lease_token: '8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12',
+        lease_token: "8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12",
         fencing_token: 2,
       };
       tx.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
       prisma.leadSubmission.findUnique.mockResolvedValue({
-        status: 'COMPLETED',
+        status: "COMPLETED",
         leaseToken: finishInput.lease_token,
         fencingToken: 2,
       });
       await expect(
         service.finishSiteSubmission(finishInput, true),
-      ).resolves.toEqual({ state: 'completed', duplicate: true });
+      ).resolves.toEqual({ state: "completed", duplicate: true });
       await expect(
         service.finishSiteSubmission(
           { ...finishInput, fencing_token: 1 },
@@ -519,67 +524,67 @@ describe('LeadService', () => {
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
-    it('heartbeat extends lease only for current fencing owner', async () => {
+    it("heartbeat extends lease only for current fencing owner", async () => {
       prisma.leadSubmission.updateMany.mockResolvedValue({ count: 1 });
       const input = {
         client_submission_id: siteInput.client_submission_id,
-        lease_token: '8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12',
+        lease_token: "8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12",
         fencing_token: 2,
       };
       await expect(service.heartbeatSiteSubmission(input)).resolves.toEqual(
-        expect.objectContaining({ state: 'processing' }),
+        expect.objectContaining({ state: "processing" }),
       );
       prisma.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
       await expect(
         service.heartbeatSiteSubmission(input),
       ).rejects.toBeInstanceOf(ConflictException);
     });
-    it('complete is blocked while outbox deliveries are pending', async () => {
+    it("complete is blocked while outbox deliveries are pending", async () => {
       tx.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
       prisma.leadSubmission.findUnique.mockResolvedValue({
-        status: 'PROCESSING',
+        status: "PROCESSING",
       });
       await expect(
         service.finishSiteSubmission(
           {
             client_submission_id: siteInput.client_submission_id,
-            lease_token: '8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12',
+            lease_token: "8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12",
             fencing_token: 1,
           },
           true,
         ),
       ).rejects.toBeInstanceOf(ConflictException);
     });
-    it('claim creates outbox rows and returns only pending channels', async () => {
+    it("claim creates outbox rows and returns only pending channels", async () => {
       tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
-        status: 'PROCESSING',
+        status: "PROCESSING",
         leadId: null,
         fencingToken: 1,
       });
       tx.leadDeliveryOutbox.findMany.mockResolvedValue([
-        { channel: 'participant_email' },
+        { channel: "participant_email" },
       ]);
       const result = await service.claimSiteSubmission({
         ...siteInput,
-        delivery_channels: ['notify_email', 'participant_email', 'evil'],
+        delivery_channels: ["notify_email", "participant_email", "evil"],
       });
       expect(tx.leadDeliveryOutbox.createMany).toHaveBeenCalledWith(
         expect.objectContaining({ skipDuplicates: true }),
       );
       expect(result).toEqual(
         expect.objectContaining({
-          state: 'owner',
-          deliveries: ['participant_email'],
+          state: "owner",
+          deliveries: ["participant_email"],
         }),
       );
     });
-    it('records declined marketing consent with server version and evidence', async () => {
+    it("records declined marketing consent with server version and evidence", async () => {
       tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
-        status: 'PROCESSING',
+        status: "PROCESSING",
         leadId: null,
         fencingToken: 1,
       });
@@ -588,9 +593,9 @@ describe('LeadService', () => {
         consent: {
           granted: true,
           marketing_opt_in: false,
-          text_version: 'forged-v99',
+          text_version: "forged-v99",
         },
-        consent_evidence: { ip_hash: 'a'.repeat(64), user_agent: 'test' },
+        consent_evidence: { ip_hash: "a".repeat(64), user_agent: "test" },
       });
       const calls = tx.leadConsentEvent.createMany.mock
         .calls as unknown as Array<[{ data: Array<Record<string, unknown>> }]>;
@@ -598,48 +603,48 @@ describe('LeadService', () => {
       expect(
         events.some(
           (e) =>
-            e.action === 'DECLINED' &&
-            e.policyVersion === 'marketing-v1' &&
-            typeof e.evidenceHash === 'string',
+            e.action === "DECLINED" &&
+            e.policyVersion === "marketing-v1" &&
+            typeof e.evidenceHash === "string",
         ),
       ).toBe(true);
-      expect(events.some((e) => e.policyVersion === 'forged-v99')).toBe(false);
+      expect(events.some((e) => e.policyVersion === "forged-v99")).toBe(false);
     });
-    it('declined marketing consent revokes a previous grant', async () => {
+    it("declined marketing consent revokes a previous grant", async () => {
       tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
       tx.leadSubmission.findUnique.mockResolvedValue({
         payloadHash: siteInput.payload_hash,
-        status: 'PROCESSING',
+        status: "PROCESSING",
         leadId: null,
         fencingToken: 1,
         createdAt: new Date(),
       });
       tx.lead.findMany.mockResolvedValue([
         {
-          id: 'lead-existing',
-          email: 'ruan@example.com',
-          phoneE164: '+5531999999999',
+          id: "lead-existing",
+          email: "ruan@example.com",
+          phoneE164: "+5531999999999",
           marketingConsentAt: new Date(),
         },
       ]);
       await service.claimSiteSubmission(siteInput);
       expect(tx.lead.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'lead-existing' },
+          where: { id: "lead-existing" },
           data: { marketingConsentAt: null },
         }),
       );
     });
-    it('recoverOutbox claims stale submissions with a new fencing token', async () => {
+    it("recoverOutbox claims stale submissions with a new fencing token", async () => {
       tx.leadSubmission.findMany.mockResolvedValue([
         {
           submissionKey: siteInput.client_submission_id,
-          status: 'FAILED',
+          status: "FAILED",
           fencingToken: 3,
-          deliveryPayload: { nome: 'Ruan', email: 'ruan@example.com' },
+          deliveryPayload: { nome: "Ruan", email: "ruan@example.com" },
           deliveries: [
-            { channel: 'notify_email', status: 'SENT' },
-            { channel: 'participant_email', status: 'FAILED' },
+            { channel: "notify_email", status: "SENT" },
+            { channel: "participant_email", status: "FAILED" },
           ],
         },
       ]);
@@ -647,18 +652,42 @@ describe('LeadService', () => {
       const result = await service.recoverOutbox(10);
       expect(result.items).toHaveLength(1);
       expect(result.items[0].fencingToken).toBe(4);
-      expect(result.items[0].deliveries).toEqual(['participant_email']);
+      expect(result.items[0].deliveries).toEqual(["participant_email"]);
       expect(result.items[0].payload).toEqual(
-        expect.objectContaining({ email: 'ruan@example.com' }),
+        expect.objectContaining({ email: "ruan@example.com" }),
       );
     });
-    it('webhook nonce is accepted exactly once', async () => {
+    it("webhook nonce is accepted exactly once", async () => {
       prisma.leadWebhookNonce.createMany
         .mockResolvedValueOnce({ count: 1 })
         .mockResolvedValueOnce({ count: 0 });
       prisma.leadWebhookNonce.deleteMany.mockResolvedValue({ count: 0 });
-      await expect(service.registerWebhookNonce('n-1')).resolves.toBe(true);
-      await expect(service.registerWebhookNonce('n-1')).resolves.toBe(false);
+      await expect(service.registerWebhookNonce("n-1")).resolves.toBe(true);
+      await expect(service.registerWebhookNonce("n-1")).resolves.toBe(false);
     });
+  });
+
+  it("capture does not expose or mutate an existing lead on email-only IDOR", async () => {
+    tx.lead.findMany.mockResolvedValue([
+      {
+        id: "lead-9",
+        submissionKey: "11111111-1111-4111-8111-111111111111",
+        email: "ruan@example.com",
+        emailCanonical: "ruan@example.com",
+        phoneE164: "+5531888888888",
+        contactChannel: "EMAIL",
+        marketingConsentAt: new Date(),
+      },
+    ]);
+    await expect(
+      service.capture({
+        ...validInput,
+        phoneE164: undefined,
+        marketingConsent: false,
+        contactChannel: "EMAIL",
+      }),
+    ).resolves.toEqual({ status: "RECEIVED" });
+    expect(tx.leadConsentEvent.createMany).not.toHaveBeenCalled();
+    expect(tx.leadFollowUp.createMany).not.toHaveBeenCalled();
   });
 });

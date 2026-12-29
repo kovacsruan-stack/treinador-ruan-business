@@ -21,14 +21,11 @@ document.addEventListener('DOMContentLoaded', function () {
 	window.rkTrack = function (eventName, params) {
 		if (!hasTrackingConsent()) return;
 		const eventId = params && (params.event_id || params.eventID);
+		let dedupeKey = '';
 		if (eventId) {
-			const dedupeKey = eventName + ':' + eventId;
+			dedupeKey = eventName + ':' + eventId;
 			if (rkTracked.has(dedupeKey)) return;
-			try {
-				if (localStorage.getItem('rk-tracked:' + dedupeKey)) return;
-				localStorage.setItem('rk-tracked:' + dedupeKey, '1');
-			} catch (_) {}
-			rkTracked.add(dedupeKey);
+			try { if (localStorage.getItem('rk-tracked:' + dedupeKey)) return; } catch (_) {}
 		}
 		// Failure diagnostics stay in dataLayer only: never a GA4/Meta conversion.
 		const diagnosticOnly = /_failed$/.test(eventName);
@@ -36,8 +33,9 @@ document.addEventListener('DOMContentLoaded', function () {
 		if (eventId) cleanParams.event_id = eventId;
 		delete cleanParams.eventID;
 		const payload = Object.assign({ event: eventName, page_path: location.pathname, lang: document.documentElement.lang || 'pt-BR' }, cleanParams);
-		try { window.dataLayer.push(payload); } catch (_) {}
-		try { if (!diagnosticOnly && typeof window.gtag === 'function') window.gtag('event', eventName, cleanParams); } catch (_) {}
+		let dispatched = false;
+		try { window.dataLayer.push(payload); dispatched = true; } catch (_) {}
+		try { if (!diagnosticOnly && typeof window.gtag === 'function') { window.gtag('event', eventName, cleanParams); dispatched = true; } } catch (_) {}
 		try {
 			if (!diagnosticOnly && typeof window.fbq === 'function') {
 				const fbOptions = eventId ? { eventID: eventId } : undefined;
@@ -46,6 +44,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				else window.fbq('trackCustom', eventName, cleanParams, fbOptions);
 			}
 		} catch (_) {}
+		if (dedupeKey && dispatched) { rkTracked.add(dedupeKey); try { localStorage.setItem('rk-tracked:' + dedupeKey, '1'); } catch (_) {} }
 	};
 	// Track Try Free CTA & MFIT final link clicks automatically
 	document.querySelectorAll('a[href="/comecar/"]').forEach(function (a) {
@@ -877,7 +876,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				if (nameEl) nameEl.textContent = firstName;
 				leadForm.style.display = 'none';
 				if (doneBox) doneBox.style.display = 'block';
-				if (saved && !duplicateLead) window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier, lead_saved: true, event_id: submissionId });
+				if (saved) window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier, lead_saved: true, event_id: submissionId });
 				}
 			});
 		}
@@ -932,7 +931,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				}
 				const btn = form.querySelector('button[type="submit"]');
 				if (btn) btn.style.display = 'none';
-				if (_r && _r.saved) { rkClearSubmissionId('material:' + location.pathname); if (!_r.duplicate) window.rkTrack('resource_lead_submit', { resource_path: location.pathname, lead_saved: true, event_id: form.dataset.submissionId }); }
+				if (_r && _r.saved) { rkClearSubmissionId('material:' + location.pathname); window.rkTrack('resource_lead_submit', { resource_path: location.pathname, lead_saved: true, event_id: form.dataset.submissionId }); }
 			}
 		});
 	});
