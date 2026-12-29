@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
-import { LeadService } from './lead.service';
+import { canonicalPhone, LeadService } from './lead.service';
 
 describe('LeadService', () => {
   const tx = {
@@ -357,7 +357,13 @@ describe('LeadService', () => {
         leadId: null,
         fencingToken: 1,
       });
-      tx.lead.findMany.mockResolvedValue([{ id: 'lead-existing' }]);
+      tx.lead.findMany.mockResolvedValue([
+        {
+          id: 'lead-existing',
+          email: 'ruan@example.com',
+          phoneE164: '+5531999999999',
+        },
+      ]);
       const result = await service.claimSiteSubmission(siteInput);
       expect(result).toEqual(
         expect.objectContaining({
@@ -588,6 +594,12 @@ describe('LeadService', () => {
         leadId: null,
         fencingToken: 1,
       });
+      tx.lead.findUnique.mockResolvedValue({
+        id: 'lead-1',
+        submissionKey: siteInput.client_submission_id,
+        email: 'ruan@example.com',
+        phoneE164: '+5531999999999',
+      });
       await service.claimSiteSubmission({
         ...siteInput,
         consent: {
@@ -656,6 +668,87 @@ describe('LeadService', () => {
       expect(result.items[0].payload).toEqual(
         expect.objectContaining({ email: 'ruan@example.com' }),
       );
+    });
+    it('claim with email only does not mutate or revoke an existing lead (IDOR)', async () => {
+      tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
+      tx.leadSubmission.findUnique.mockResolvedValue({
+        payloadHash: siteInput.payload_hash,
+        status: 'PROCESSING',
+        leadId: null,
+        fencingToken: 1,
+        createdAt: new Date(),
+      });
+      tx.lead.findMany.mockResolvedValue([
+        {
+          id: 'lead-existing',
+          email: 'ruan@example.com',
+          phoneE164: null,
+          marketingConsentAt: new Date(),
+        },
+      ]);
+      const result = await service.claimSiteSubmission(siteInput);
+      expect(result.state).toBe('owner');
+      expect(tx.lead.updateMany).not.toHaveBeenCalled();
+      expect(tx.leadConsentEvent.createMany).not.toHaveBeenCalled();
+    });
+    it('stale marketing replay does not write a new consent event', async () => {
+      tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
+      tx.leadSubmission.findUnique.mockResolvedValue({
+        payloadHash: siteInput.payload_hash,
+        status: 'PROCESSING',
+        leadId: null,
+        fencingToken: 1,
+        createdAt: new Date('2026-12-01T00:00:00Z'),
+      });
+      tx.lead.findMany.mockResolvedValue([
+        {
+          id: 'lead-existing',
+          email: 'ruan@example.com',
+          phoneE164: '+5531999999999',
+        },
+      ]);
+      tx.leadConsentEvent.findFirst.mockResolvedValue({
+        occurredAt: new Date('2026-12-20T00:00:00Z'),
+      });
+      await service.claimSiteSubmission({
+        ...siteInput,
+        consent: { granted: true, marketing_opt_in: true },
+      });
+      const calls = tx.leadConsentEvent.createMany.mock
+        .calls as unknown as Array<[{ data: Array<Record<string, unknown>> }]>;
+      const events = calls.flatMap((c) => c[0].data);
+      expect(events.some((e) => e.purpose === 'MARKETING_COMMUNICATION')).toBe(
+        false,
+      );
+    });
+    it('recoverOutbox completes all-SENT in place without returning PII payload', async () => {
+      tx.leadSubmission.findMany.mockResolvedValue([
+        {
+          submissionKey: siteInput.client_submission_id,
+          status: 'FAILED',
+          fencingToken: 3,
+          leaseToken: '8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12',
+          attempts: 2,
+          deliveryPayload: { nome: 'Ruan', email: 'ruan@example.com' },
+          deliveries: [
+            {
+              channel: 'notify_email',
+              status: 'SENT',
+              nextAttemptAt: new Date(),
+            },
+          ],
+        },
+      ]);
+      tx.leadSubmission.updateMany.mockResolvedValue({ count: 1 });
+      const result = await service.recoverOutbox(10);
+      expect(result.items).toHaveLength(0);
+      const updateCalls = tx.leadSubmission.updateMany.mock
+        .calls as unknown as Array<[{ data: { status?: string } }]>;
+      expect(updateCalls[0][0].data.status).toBe('COMPLETED');
+    });
+    it('canonicalPhone collapses a duplicated BR country code', () => {
+      expect(canonicalPhone('+55 55 31 99999-9999')).toBe('+5531999999999');
+      expect(canonicalPhone('+5531999999999')).toBe('+5531999999999');
     });
     it('webhook nonce is accepted exactly once', async () => {
       prisma.leadWebhookNonce.createMany

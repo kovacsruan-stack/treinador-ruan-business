@@ -78,6 +78,13 @@ export function isValidPhoneE164(phone: string): boolean {
 export function canonicalPhone(raw: string): string {
   const trimmed = raw.trim();
   let digits = trimmed.replace(/\D/g, '');
+  // Autofill/typing may repeat the country code (+55 55 DDD number):
+  // collapse a duplicated 55 prefix on an over-long BR number.
+  if (
+    (digits.length === 14 || digits.length === 15) &&
+    digits.startsWith('5555')
+  )
+    digits = digits.slice(2);
   // Only a bare 10/11-digit number is assumed Brazilian; an explicit '+'
   // (international) number is never rewritten into a BR number.
   if (
@@ -530,26 +537,26 @@ export class LeadService {
             lead.email &&
             canonicalEmail(lead.email) === emailCanonical,
           );
-        await tx.lead.updateMany({
-          where: { id: lead.id },
-          data: {
-            ...(lead.email ? {} : { email }),
-            ...(lead.emailCanonical ? {} : { emailCanonical }),
-            ...(lead.utmSource ? {} : attribution),
-            ...(lead.phoneE164 || !phoneE164 ? {} : { phoneE164 }),
-            ...(ownsExistingLead
-              ? {
-                  qualificationData: {
-                    questionnaire,
-                    lang: this.clean(input.lang, 10),
-                    country: this.clean(input.country, 2),
-                    material: this.clean(input.material, 200),
-                    consent: input.consent ?? null,
-                  } as Prisma.InputJsonValue,
-                }
-              : {}),
-          },
-        });
+        // Knowing only an e-mail (or only a phone) must not mutate an
+        // existing lead: no contact fill, attribution or questionnaire
+        // overwrite without proof of both identifiers (IDOR).
+        if (ownsExistingLead)
+          await tx.lead.updateMany({
+            where: { id: lead.id },
+            data: {
+              ...(lead.email ? {} : { email }),
+              ...(lead.emailCanonical ? {} : { emailCanonical }),
+              ...(lead.utmSource ? {} : attribution),
+              ...(lead.phoneE164 || !phoneE164 ? {} : { phoneE164 }),
+              qualificationData: {
+                questionnaire,
+                lang: this.clean(input.lang, 10),
+                country: this.clean(input.country, 2),
+                material: this.clean(input.material, 200),
+                consent: input.consent ?? null,
+              } as Prisma.InputJsonValue,
+            },
+          });
         const decisionAt = submission?.createdAt ?? grantedAt;
         const latestMarketing = await tx.leadConsentEvent.findFirst({
           where: {
@@ -570,7 +577,11 @@ export class LeadService {
             where: { id: lead.id },
             data: { marketingConsentAt: decisionAt },
           });
-        if (isLatestDecision && consent.marketing_opt_in === false)
+        if (
+          ownsExistingLead &&
+          isLatestDecision &&
+          consent.marketing_opt_in === false
+        )
           await tx.lead.updateMany({
             where: { id: lead.id },
             data: { marketingConsentAt: null },
@@ -609,26 +620,35 @@ export class LeadService {
         });
         // Required privacy/terms consent is an auditable, idempotent event,
         // separate from optional marketing consent.
-        await tx.leadConsentEvent.createMany({
-          data: [
-            {
-              leadId: lead.id,
-              purpose: ConsentPurpose.PRIVACY_TERMS,
-              channel: ConsentChannel.UNSPECIFIED,
-              action: ConsentAction.GRANTED,
-              source: this.clean(input.origem, 60) || 'site',
-              policyVersion: PRIVACY_TERMS_VERSION,
-              evidenceHash: evidenceFor('PRIVACY_TERMS', PRIVACY_TERMS_VERSION),
-              ipHash,
-              userAgent,
-              consentText: 'Li e aceito a Política de Privacidade e os Termos.',
-              occurredAt: decisionAt,
-              idempotencyKey: 'lead:' + lead.id + ':privacy:' + submissionKey,
-            },
-          ],
-          skipDuplicates: true,
-        });
-        if (ownsExistingLead && consent.marketing_opt_in === true)
+        if (ownsExistingLead)
+          await tx.leadConsentEvent.createMany({
+            data: [
+              {
+                leadId: lead.id,
+                purpose: ConsentPurpose.PRIVACY_TERMS,
+                channel: ConsentChannel.UNSPECIFIED,
+                action: ConsentAction.GRANTED,
+                source: this.clean(input.origem, 60) || 'site',
+                policyVersion: PRIVACY_TERMS_VERSION,
+                evidenceHash: evidenceFor(
+                  'PRIVACY_TERMS',
+                  PRIVACY_TERMS_VERSION,
+                ),
+                ipHash,
+                userAgent,
+                consentText:
+                  'Li e aceito a Política de Privacidade e os Termos.',
+                occurredAt: decisionAt,
+                idempotencyKey: 'lead:' + lead.id + ':privacy:' + submissionKey,
+              },
+            ],
+            skipDuplicates: true,
+          });
+        if (
+          ownsExistingLead &&
+          isLatestDecision &&
+          consent.marketing_opt_in === true
+        )
           await tx.leadConsentEvent.createMany({
             data: [
               {
@@ -650,7 +670,11 @@ export class LeadService {
             ],
             skipDuplicates: true,
           });
-        if (consent.marketing_opt_in === false)
+        if (
+          ownsExistingLead &&
+          isLatestDecision &&
+          consent.marketing_opt_in === false
+        )
           await tx.leadConsentEvent.createMany({
             data: [
               {
@@ -888,14 +912,37 @@ export class LeadService {
           take,
           include: { deliveries: true },
         });
-        const claimed = [];
+        const claimed: Array<{
+          client_submission_id: string;
+          leaseToken: string;
+          fencingToken: number;
+          leaseExpiresAt: Date;
+          deliveries: string[];
+          payload: Prisma.JsonValue;
+        }> = [];
         for (const candidate of candidates) {
-          if (
-            candidate.deliveries.some(
-              (d) => d.status !== 'SENT' && d.nextAttemptAt > now,
-            )
-          )
+          const pending = candidate.deliveries.filter(
+            (d) => d.status !== 'SENT',
+          );
+          if (pending.length === 0) {
+            // Nothing left to send: complete in place and clear the PII
+            // payload instead of handing it to a consumer again.
+            await tx.leadSubmission.updateMany({
+              where: {
+                submissionKey: candidate.submissionKey,
+                status: candidate.status,
+                fencingToken: candidate.fencingToken,
+                leaseToken: candidate.leaseToken,
+              },
+              data: {
+                status: 'COMPLETED',
+                completedAt: now,
+                leaseExpiresAt: null,
+                deliveryPayload: Prisma.DbNull,
+              },
+            });
             continue;
+          }
           if (candidate.attempts >= 20) {
             await tx.leadSubmission.updateMany({
               where: {
@@ -918,6 +965,7 @@ export class LeadService {
             });
             continue;
           }
+          if (pending.some((d) => d.nextAttemptAt > now)) continue;
           const leaseToken = randomUUID();
           const leaseExpiresAt = new Date(Date.now() + 60_000);
           const updated = await tx.leadSubmission.updateMany({

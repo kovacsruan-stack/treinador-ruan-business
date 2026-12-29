@@ -183,7 +183,9 @@ function validate(data) {
   let whatsapp = '';
   const rawWhatsapp = clean(data.whatsapp ?? data.phone, 32);
   if (rawWhatsapp) {
-    const digits = rawWhatsapp.replace(/\D/g, '');
+    let digits = rawWhatsapp.replace(/\D/g, '');
+    // Autofill may repeat the country code (+55 55 DDD number).
+    if ((digits.length === 14 || digits.length === 15) && digits.startsWith('5555')) digits = digits.slice(2);
     if (digits.length < 8 || digits.length > 15) errors.push('whatsapp');
     else if (rawWhatsapp.startsWith('+')) whatsapp = digits.length === 12 && digits.startsWith('55') && /[6-9]/.test(digits[4]) ? '+' + digits.slice(0, 4) + '9' + digits.slice(4) : '+' + digits;
     else if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) whatsapp = digits.length === 12 && /[6-9]/.test(digits[4]) ? '+' + digits.slice(0, 4) + '9' + digits.slice(4) : '+' + digits;

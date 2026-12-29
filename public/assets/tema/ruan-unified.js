@@ -32,9 +32,11 @@ document.addEventListener('DOMContentLoaded', function () {
 		const cleanParams = Object.assign({}, params || {});
 		if (eventId) cleanParams.event_id = eventId;
 		delete cleanParams.eventID;
+		// Never send personal data to GA4/Meta.
+		['email','phone','whatsapp','nome','name','telefone'].forEach(function (k) { delete cleanParams[k]; });
 		const payload = Object.assign({ event: eventName, page_path: location.pathname, lang: document.documentElement.lang || 'pt-BR' }, cleanParams);
 		let dispatched = false;
-		try { window.dataLayer.push(payload); dispatched = true; } catch (_) {}
+		try { window.dataLayer.push(payload); } catch (_) {} // dataLayer alone is not a conversion dispatch: do not burn the dedupe key
 		try { if (!diagnosticOnly && typeof window.gtag === 'function') { window.gtag('event', eventName, cleanParams); dispatched = true; } } catch (_) {}
 		try {
 			if (!diagnosticOnly && typeof window.fbq === 'function') {
@@ -42,6 +44,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				if (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit') window.fbq('track', 'Lead', cleanParams, fbOptions);
 				else if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', cleanParams, fbOptions);
 				else window.fbq('trackCustom', eventName, cleanParams, fbOptions);
+				dispatched = true;
 			}
 		} catch (_) {}
 		if (dedupeKey && dispatched) { rkTracked.add(dedupeKey); try { localStorage.setItem('rk-tracked:' + dedupeKey, '1'); } catch (_) {} }
@@ -863,7 +866,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				};
 				let saved = false; let duplicateLead = false;
 				try {
-				const leadResult = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, ...rkAttribution(), lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
+				const leadResult = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (function () { const cc = fd.phone_country === "other" ? String(fd.phone_country_code || "").replace(/\D/g, "") : String(fd.phone_country || "+55").replace(/\D/g, ""); let d = String(fd.whatsapp || "").replace(/\D/g, ""); if (cc && d.startsWith(cc) && d.length > cc.length + 8) d = d.slice(cc.length); return "+" + cc + d; })(), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, ...rkAttribution(), lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
 					if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
 				});
 				saved = !!(leadResult && leadResult.saved); duplicateLead = !!(leadResult && leadResult.duplicate); if (saved) rkClearSubmissionId('comecar-onboarding');

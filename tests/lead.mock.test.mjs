@@ -176,6 +176,10 @@ delete noMarketing.marketing_opt_in;
 res = await post(noMarketing);
 check('sem marketing_opt_in -> 200', res.status === 200, `status=${res.status}`);
 check('marketing ausente vai null, nao revoga', received.some(r=>r.json?.email==='sem.marketing@exemplo.com' && r.json?.consent?.marketing_opt_in === null));
+// 16) whatsapp com codigo do pais duplicado normaliza
+res = await post({ ...onboarding, email: 'fone.dup@exemplo.com', whatsapp: '+55 55 11 99999-9999', client_submission_id: '90909090-9090-4909-8909-909090909090' });
+check('whatsapp +55 duplicado -> 200', res.status === 200, `status=${res.status}`);
+check('payload whatsapp sem duplicar pais', received.some(r=>r.json?.email==='fone.dup@exemplo.com' && r.json?.whatsapp==='+5511999999999'));
 server.close();
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);
