@@ -713,7 +713,7 @@ document.addEventListener('DOMContentLoaded', function () {
 	// então não reenviar automaticamente. Nos retries permitidos, payload e
 	// Idempotency-Key/client_submission_id permanecem idênticos.
 	async function rkPostLeadWithRetry(payload, submissionId, onRetry) {
-		const delays = [0, 2000];
+		const delays = [0, 2000, 5000];
 		let lastStatus = 0;
 		for (let attempt = 0; attempt < delays.length; attempt += 1) {
 			if (delays[attempt] > 0) {
@@ -722,7 +722,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			}
 			try {
 				const ctrl = new AbortController();
-				const timer = setTimeout(function () { ctrl.abort(); }, 4000);
+				const timer = setTimeout(function () { ctrl.abort(); }, 10000);
 				let res;
 				try {
 					res = await fetch('/api/lead', {
@@ -734,17 +734,33 @@ document.addEventListener('DOMContentLoaded', function () {
 				} finally { clearTimeout(timer); }
 				lastStatus = res.status;
 				if (res.ok) return { saved: true, status: res.status, attempts: attempt + 1, ambiguous: false };
-				if (!(res.status === 502 || res.status === 503 || res.status === 429)) {
+				if (!(res.status === 409 || res.status === 502 || res.status === 503 || res.status === 429)) {
 					return { saved: false, status: res.status, attempts: attempt + 1, ambiguous: false, reason: 'http_' + res.status };
 				}
 			} catch (_) {
-				return { saved: false, status: lastStatus, attempts: attempt + 1, ambiguous: true, reason: 'timeout_or_network' };
+				// Retry seguro: mesmo submissionId, dedupe persistente no servidor.
+				if (attempt === delays.length - 1) return { saved: false, status: lastStatus, attempts: attempt + 1, ambiguous: true, reason: 'timeout_or_network' };
 			}
 		}
 		return { saved: false, status: lastStatus, attempts: delays.length, ambiguous: false, reason: 'http_' + lastStatus };
 	}
 	function rkNewSubmissionId() {
-		return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+		if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+		const b = new Uint8Array(16); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach(function (_, i) { b[i] = Math.floor(Math.random() * 256); });
+		b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+		const h = Array.from(b, function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+		return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+	}
+	function rkStoredSubmissionId(scope) {
+		const key = 'rk-submission:' + scope;
+		try {
+			let id = sessionStorage.getItem(key);
+			if (!id) { id = rkNewSubmissionId(); sessionStorage.setItem(key, id); }
+			return id;
+		} catch (_) { return rkNewSubmissionId(); }
+	}
+	function rkClearSubmissionId(scope) {
+		try { sessionStorage.removeItem('rk-submission:' + scope); } catch (_) {}
 	}
 
 
@@ -811,7 +827,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				const submitBtn = leadForm.querySelector('button[type="submit"]');
 				if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
 				const fd = Object.fromEntries(new FormData(leadForm));
-				if (!submissionId) submissionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+				if (!submissionId) submissionId = rkStoredSubmissionId('comecar-onboarding');
 				const questionnaire = {
 					objetivo: state.goal, objetivo_en: state.goal_en,
 					nivel: state.level, nivel_en: state.level_en,
@@ -826,7 +842,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				const leadResult = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
 					if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
 				});
-				saved = !!(leadResult && leadResult.saved);
+				saved = !!(leadResult && leadResult.saved); if (saved) rkClearSubmissionId('comecar-onboarding');
 				if (!saved) window.rkTrack('onboarding_lead_submit_failed', { goal: state.goal, level: state.level, lead_saved: false, status: leadResult ? leadResult.status : 0, attempts: leadResult ? leadResult.attempts : 0, ambiguous: !!(leadResult && leadResult.ambiguous), reason: leadResult ? leadResult.reason : 'unknown' });
 				} catch (_) { saved = false; window.rkTrack('onboarding_lead_submit_failed', { goal: state.goal, level: state.level, lead_saved: false, status: 0, attempts: 0, ambiguous: true, reason: 'exception' }); } finally {
 				// API do lead nao e barreira: falha/timeout nao bloqueia acesso.
@@ -853,7 +869,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				const fd = Object.fromEntries(new FormData(form));
 				const btn = form.querySelector('button[type="submit"]');
 				if (btn) { btn.disabled = true; btn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
-				if (!form.dataset.submissionId) form.dataset.submissionId = rkNewSubmissionId();
+				if (!form.dataset.submissionId) form.dataset.submissionId = rkStoredSubmissionId('suporte');
 				const ok = (await rkPostLeadWithRetry({ ...fd, consent: true, lang: currentLang, origem: 'suporte', pagina: location.pathname, client_submission_id: form.dataset.submissionId }, form.dataset.submissionId)).saved;
 				const msg = form.querySelector('.rk-form-msg');
 				if (msg) {
@@ -862,15 +878,15 @@ document.addEventListener('DOMContentLoaded', function () {
 						? (currentLang === 'en' ? 'Message sent. We will reply to the email you provided.' : 'Mensagem enviada. Responderemos no e-mail que você informou.')
 						: (currentLang === 'en' ? 'We could not send your message. Please try again in a moment.' : 'Não conseguimos enviar sua mensagem. Tente novamente em instantes.');
 				}
-				if (ok && btn) btn.style.display = 'none';
+				if (ok) rkClearSubmissionId('suporte'); if (ok && btn) btn.style.display = 'none';
 				else if (btn) { btn.disabled = false; btn.textContent = currentLang === 'en' ? 'Send Message' : 'Enviar Mensagem'; }
 				return;
 			}
 			if (form.getAttribute('data-static-form') === '1') {
 				e.preventDefault();
 				const fd = Object.fromEntries(new FormData(form));
-				if (!form.dataset.submissionId) form.dataset.submissionId = rkNewSubmissionId();
-				await rkPostLeadWithRetry({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, client_submission_id: form.dataset.submissionId, consent: !!(form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' }, form.dataset.submissionId);
+				if (!form.dataset.submissionId) form.dataset.submissionId = rkStoredSubmissionId('material:' + location.pathname);
+				const _r = await rkPostLeadWithRetry({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, client_submission_id: form.dataset.submissionId, consent: !!(form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' }, form.dataset.submissionId);
 				const msg = form.querySelector('.rk-form-msg');
 				if (msg) {
 					msg.style.display = 'block';
@@ -891,7 +907,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				}
 				const btn = form.querySelector('button[type="submit"]');
 				if (btn) btn.style.display = 'none';
-				window.rkTrack('resource_lead_submit', { resource_path: location.pathname });
+				if (_r && _r.saved) rkClearSubmissionId('material:' + location.pathname); window.rkTrack('resource_lead_submit', { resource_path: location.pathname });
 			}
 		});
 	});

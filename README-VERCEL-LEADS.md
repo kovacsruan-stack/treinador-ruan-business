@@ -30,12 +30,17 @@
   `https://treinador-ruan-business.vercel.app`, `localhost`/`127.0.0.1`
   (homologação local) e origens extras de `LEAD_ALLOWED_ORIGINS`.
   Origem externa não listada → `403`.
-- **Idempotência**: chave = SHA-256(`email|material|dia UTC`). Reenvio no
-  mesmo dia (mesma instância) responde `200 {duplicate:true}` sem
-  reencaminhar. A chave também vai no payload (`idempotency_key`) e no
-  header `Idempotency-Key` do webhook — **o receptor (Sheets/Make/n8n/CRM)
-  deve deduplicar por essa chave**, porque a memória da função não é durável
-  entre instâncias/deploys.
+- **Idempotência persistente**: `client_submission_id` UUID v4 por submissão
+  lógica (persistido em `sessionStorage` até confirmação; retry manual ou
+  automático reutiliza o mesmo ID). `api/lead` faz claim atômico no backend
+  (`POST /api/v1/leads/site`, tabela `lead_submissions`, lease de 60s) antes
+  de qualquer e-mail; só o dono do lease envia e-mails e chama
+  `/site/complete` (falha: `/site/fail`). Reenvio concluído responde
+  `200 {duplicate:true}` sem reenviar; em processamento, `409
+  lead_processing`; mesmo ID com payload diferente, `409
+  submission_conflict`; novo ID do mesmo e-mail é submissão legítima nova.
+  Lease expirado permite recuperação por takeover. Sem webhook configurado a
+  função falha fechado (`503`), pois e-mail sozinho não garante dedupe.
 - **Sem falha silenciosa**:
   - Webhook configurado que falha (timeout de 8s, HTTP não-2xx, URL inválida)
     → `502 lead_delivery_failed`; a idempotência **não** é marcada, então o

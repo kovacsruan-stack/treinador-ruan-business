@@ -840,11 +840,30 @@ model Lead {
   orders             Order[]
   followUps          LeadFollowUp[]
   consentEvents      LeadConsentEvent[]
+  submission         LeadSubmission?
 
   @@index([email, createdAt])
   @@index([phoneE164, createdAt])
   @@index([status, createdAt])
   @@map("leads")
+}
+
+model LeadSubmission {
+  submissionKey  String    @id @map("submission_key") @db.VarChar(36)
+  payloadHash    String    @map("payload_hash") @db.Char(64)
+  status         String    @default("PROCESSING") @db.VarChar(20)
+  leaseToken     String?   @map("lease_token") @db.VarChar(36)
+  leaseExpiresAt DateTime? @map("lease_expires_at") @db.Timestamptz(3)
+  attempts       Int       @default(1)
+  leadId         String?   @unique @map("lead_id") @db.Uuid
+  delivery       Json?     @db.JsonB
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(3)
+  lead           Lead?     @relation(fields: [leadId], references: [id], onDelete: Restrict)
+
+  @@index([status, leaseExpiresAt])
+  @@map("lead_submissions")
 }
 
 model LeadFollowUp {

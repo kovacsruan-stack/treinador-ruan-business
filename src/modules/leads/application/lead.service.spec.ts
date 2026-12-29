@@ -1,15 +1,22 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
 import { LeadService } from './lead.service';
 
 describe('LeadService', () => {
   const tx = {
-    lead: { upsert: jest.fn() },
+    lead: { upsert: jest.fn(), createMany: jest.fn(), findUnique: jest.fn() },
+    leadSubmission: {
+      createMany: jest.fn(),
+      findUnique: jest.fn(),
+      updateMany: jest.fn(),
+      update: jest.fn(),
+    },
     leadConsentEvent: { createMany: jest.fn() },
     leadFollowUp: { createMany: jest.fn() },
   };
   const prisma = {
     $transaction: jest.fn(),
+    leadSubmission: { updateMany: jest.fn(), findUnique: jest.fn() },
   };
   const service = new LeadService(prisma as unknown as PrismaService);
 
@@ -197,5 +204,74 @@ describe('LeadService', () => {
       service.capture({ ...validInput, landingPath: '//external.example' }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  describe('claimSiteSubmission', () => {
+    const siteInput = {
+      client_submission_id: validInput.submissionKey,
+      payload_hash: 'a'.repeat(64),
+      nome: 'Ruan',
+      email: 'ruan@example.com',
+      whatsapp: '+5531999999999',
+      origem: 'comecar-onboarding',
+      pagina: '/comecar/',
+      questionario: { objetivo: 'Hipertrofia' },
+      consent: { granted: true, marketing_opt_in: false },
+    };
+    beforeEach(() => {
+      tx.lead.createMany.mockResolvedValue({ count: 1 });
+      tx.lead.findUnique.mockResolvedValue({ id: 'lead-1' });
+      tx.leadSubmission.update.mockResolvedValue({});
+      tx.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
+    });
+    it('first claim is owner and creates lead once', async () => {
+      tx.leadSubmission.createMany.mockResolvedValue({ count: 1 });
+      tx.leadSubmission.findUnique.mockResolvedValue({
+        payloadHash: siteInput.payload_hash, status: 'PROCESSING', leadId: null,
+      });
+      const result = await service.claimSiteSubmission(siteInput);
+      expect(result.state).toBe('owner');
+      expect(tx.lead.createMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skipDuplicates: true }),
+      );
+    });
+    it('completed duplicate does not recreate lead', async () => {
+      tx.leadSubmission.createMany.mockResolvedValue({ count: 0 });
+      tx.leadSubmission.findUnique.mockResolvedValue({
+        payloadHash: siteInput.payload_hash, status: 'COMPLETED', leadId: 'lead-1',
+      });
+      await expect(service.claimSiteSubmission(siteInput)).resolves.toEqual(
+        expect.objectContaining({ state: 'completed', duplicate: true }),
+      );
+      expect(tx.lead.createMany).not.toHaveBeenCalled();
+    });
+    it('processing with live lease returns processing', async () => {
+      tx.leadSubmission.createMany.mockResolvedValue({ count: 0 });
+      tx.leadSubmission.findUnique.mockResolvedValue({
+        payloadHash: siteInput.payload_hash, status: 'PROCESSING', leadId: 'lead-1',
+      });
+      await expect(service.claimSiteSubmission(siteInput)).resolves.toEqual(
+        expect.objectContaining({ state: 'processing' }),
+      );
+    });
+    it('expired lease takeover recovers as owner', async () => {
+      tx.leadSubmission.createMany.mockResolvedValue({ count: 0 });
+      tx.leadSubmission.findUnique.mockResolvedValue({
+        payloadHash: siteInput.payload_hash, status: 'PROCESSING', leadId: 'lead-1',
+      });
+      tx.leadSubmission.updateMany.mockResolvedValue({ count: 1 });
+      const result = await service.claimSiteSubmission(siteInput);
+      expect(result.state).toBe('owner');
+      expect(result.duplicate).toBe(true);
+    });
+    it('same id with different payload conflicts', async () => {
+      tx.leadSubmission.createMany.mockResolvedValue({ count: 0 });
+      tx.leadSubmission.findUnique.mockResolvedValue({
+        payloadHash: 'b'.repeat(64), status: 'COMPLETED', leadId: 'lead-1',
+      });
+      await expect(service.claimSiteSubmission(siteInput)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+    });
   });
 });

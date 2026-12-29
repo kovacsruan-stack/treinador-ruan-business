@@ -1,4 +1,9 @@
-﻿import { BadRequestException, Injectable } from '@nestjs/common';
+﻿import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import {
   ConsentAction,
   ConsentChannel,
@@ -63,7 +68,7 @@ export class LeadService {
           input.marketingConsent === true &&
           lead.marketingConsentAt !== null
         ) {
-          await tx.leadConsentEvent.createMany({
+          if ((input.consent as { marketing_opt_in?: unknown } | undefined)?.marketing_opt_in === true) await tx.leadConsentEvent.createMany({
             data: [
               {
                 leadId: lead.id,
@@ -104,6 +109,145 @@ export class LeadService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+  }
+
+
+  async claimSiteSubmission(input: Record<string, unknown>) {
+    const submissionKey = this.clean(input.client_submission_id, 36);
+    const payloadHash = this.clean(input.payload_hash, 64).toLowerCase();
+    const name = this.clean(input.nome, 160);
+    const email = this.clean(input.email, 254).toLowerCase();
+    const phoneE164 = this.clean(input.whatsapp, 20) || undefined;
+    if (!UUID_V4.test(submissionKey) || !/^[0-9a-f]{64}$/.test(payloadHash))
+      throw new BadRequestException('Identificador de envio inválido.');
+    if (name.length < 2 || !EMAIL.test(email))
+      throw new BadRequestException('Dados do contato inválidos.');
+    const leaseToken = randomUUID();
+    const leaseExpiresAt = new Date(Date.now() + 60_000);
+    return this.prisma.$transaction(
+      async (tx) => {
+        const inserted = await tx.leadSubmission.createMany({
+          data: [{ submissionKey, payloadHash, leaseToken, leaseExpiresAt }],
+          skipDuplicates: true,
+        });
+        let submission = await tx.leadSubmission.findUnique({
+          where: { submissionKey },
+        });
+        if (!submission) throw new ConflictException('Envio em processamento.');
+        if (submission.payloadHash !== payloadHash)
+          throw new ConflictException(
+            'Identificador reutilizado com dados diferentes.',
+          );
+        if (submission.status === 'COMPLETED')
+          return { state: 'completed' as const, duplicate: true, leadId: submission.leadId };
+        let owner = inserted.count === 1;
+        if (!owner) {
+          const takeover = await tx.leadSubmission.updateMany({
+            where: {
+              submissionKey,
+              payloadHash,
+              OR: [
+                { status: 'FAILED' },
+                { status: 'PROCESSING', leaseExpiresAt: { lt: new Date() } },
+              ],
+            },
+            data: {
+              status: 'PROCESSING',
+              leaseToken,
+              leaseExpiresAt,
+              attempts: { increment: 1 },
+            },
+          });
+          owner = takeover.count === 1;
+          if (!owner)
+            return { state: 'processing' as const, duplicate: true, leadId: submission.leadId };
+          submission = await tx.leadSubmission.findUnique({ where: { submissionKey } });
+        }
+        const questionnaire =
+          input.questionario && typeof input.questionario === 'object'
+            ? (input.questionario as Record<string, unknown>)
+            : {};
+        await tx.lead.createMany({
+          data: [{
+            submissionKey,
+            name,
+            email,
+            phoneE164,
+            source: this.clean(input.origem, 60) || 'site',
+            landingPath: this.clean(input.pagina, 500) || undefined,
+            status: 'NEW',
+            qualificationData: {
+              questionnaire,
+              lang: this.clean(input.lang, 10),
+              country: this.clean(input.country, 2),
+              material: this.clean(input.material, 200),
+              consent: input.consent ?? null,
+            } as Prisma.InputJsonValue,
+            marketingConsentAt:
+              (input.consent as { marketing_opt_in?: unknown } | undefined)
+                ?.marketing_opt_in === true ? new Date() : null,
+          }],
+          skipDuplicates: true,
+        });
+        const lead = await tx.lead.findUnique({ where: { submissionKey } });
+        if (!lead) throw new ConflictException('Envio em processamento.');
+        await tx.leadSubmission.update({
+          where: { submissionKey },
+          data: { leadId: lead.id },
+        });
+        if ((input.consent as { marketing_opt_in?: unknown } | undefined)?.marketing_opt_in === true) await tx.leadConsentEvent.createMany({
+          data: [{
+            leadId: lead.id,
+            purpose: ConsentPurpose.MARKETING_COMMUNICATION,
+            channel: ConsentChannel.UNSPECIFIED,
+            action: ConsentAction.GRANTED,
+            source: this.clean(input.origem, 60) || 'site',
+            policyVersion:
+              this.clean(
+                (input.consent as { text_version?: unknown } | undefined)?.text_version,
+                40,
+              ) || 'privacy-terms-v1',
+            idempotencyKey: 'lead:' + lead.id + ':marketing:' + submissionKey,
+          }],
+          skipDuplicates: true,
+        });
+        return {
+          state: 'owner' as const,
+          duplicate: inserted.count === 0,
+          leadId: lead.id,
+          leaseToken,
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  }
+
+  async finishSiteSubmission(
+    input: Record<string, unknown>,
+    completed: boolean,
+  ) {
+    const submissionKey = this.clean(input.client_submission_id, 36);
+    const leaseToken = this.clean(input.lease_token, 36);
+    if (!UUID_V4.test(submissionKey) || !UUID_V4.test(leaseToken))
+      throw new BadRequestException('Identificador de envio inválido.');
+    const updated = await this.prisma.leadSubmission.updateMany({
+      where: { submissionKey, leaseToken, status: 'PROCESSING' },
+      data: completed
+        ? {
+            status: 'COMPLETED',
+            completedAt: new Date(),
+            leaseExpiresAt: null,
+            delivery: (input.delivery ?? {}) as Prisma.InputJsonValue,
+          }
+        : { status: 'FAILED', leaseExpiresAt: null },
+    });
+    if (updated.count === 1) return { state: completed ? 'completed' : 'failed' };
+    const existing = await this.prisma.leadSubmission.findUnique({
+      where: { submissionKey },
+    });
+    if (existing?.status === 'COMPLETED')
+      return { state: 'completed', duplicate: true };
+    throw new ConflictException('Lease de envio inválido ou expirado.');
   }
 
   private validate(
