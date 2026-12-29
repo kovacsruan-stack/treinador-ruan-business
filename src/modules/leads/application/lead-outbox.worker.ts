@@ -3,7 +3,7 @@ import {
   Logger,
   OnModuleDestroy,
   OnModuleInit,
-} from "@nestjs/common";
+} from '@nestjs/common';
 
 /**
  * Triggers the Vercel outbox consumer, which owns the e-mail provider keys.
@@ -19,19 +19,19 @@ export class LeadOutboxWorker implements OnModuleInit, OnModuleDestroy {
   private nextAttemptAt = 0;
 
   onModuleInit() {
-    const url = process.env.LEAD_OUTBOX_CONSUMER_URL || "";
-    const secret = process.env.LEAD_OUTBOX_CRON_SECRET || "";
+    const url = process.env.LEAD_OUTBOX_CONSUMER_URL || '';
+    const secret = process.env.LEAD_OUTBOX_CRON_SECRET || '';
     if (!url || !secret) return;
     try {
       const parsed = new URL(url);
       const local =
-        parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
-      if (parsed.protocol !== "https:" && !local) {
-        this.logger.error("Lead outbox consumer URL must be https");
+        parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+      if (parsed.protocol !== 'https:' && !local) {
+        this.logger.error('Lead outbox consumer URL must be https');
         return;
       }
     } catch {
-      this.logger.error("Lead outbox consumer URL is invalid");
+      this.logger.error('Lead outbox consumer URL is invalid');
       return;
     }
     const tick = () => void this.run(url, secret);
@@ -53,18 +53,18 @@ export class LeadOutboxWorker implements OnModuleInit, OnModuleDestroy {
       const timeout = setTimeout(() => controller.abort(), 50_000);
       try {
         const res = await fetch(url, {
-          method: "POST",
-          headers: { Authorization: "Bearer " + secret },
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + secret },
           signal: controller.signal,
         });
         if (!res.ok) {
           this.failures += 1;
           this.logger.warn(
-            "Lead outbox consumer returned " +
+            'Lead outbox consumer returned ' +
               res.status +
-              " (failure " +
+              ' (failure ' +
               this.failures +
-              ")",
+              ')',
           );
         } else this.failures = 0;
       } finally {
@@ -76,7 +76,7 @@ export class LeadOutboxWorker implements OnModuleInit, OnModuleDestroy {
     } catch {
       this.failures += 1;
       this.logger.warn(
-        "Lead outbox consumer unreachable (failure " + this.failures + ")",
+        'Lead outbox consumer unreachable (failure ' + this.failures + ')',
       );
     } finally {
       this.running = false;
