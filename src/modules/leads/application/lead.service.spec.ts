@@ -375,11 +375,11 @@ describe('LeadService', () => {
           true,
         ),
       ).rejects.toBeInstanceOf(ConflictException);
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-      const updateArgs = prisma.leadSubmission.updateMany.mock
-        .calls[0]?.[0] as {
-        where: { fencingToken: number; leaseExpiresAt: { gt: Date } };
-      };
+      const updateCalls = prisma.leadSubmission.updateMany.mock
+        .calls as unknown as Array<
+        [{ where: { fencingToken: number; leaseExpiresAt: { gt: Date } } }]
+      >;
+      const updateArgs = updateCalls[0][0];
       expect(updateArgs.where.fencingToken).toBe(1);
       expect(updateArgs.where.leaseExpiresAt.gt).toBeInstanceOf(Date);
     });
