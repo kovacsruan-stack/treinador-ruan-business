@@ -220,7 +220,8 @@ export class LeadService {
           throw new ConflictException(
             'E-mail e telefone pertencem a cadastros diferentes.',
           );
-        let lead = identityMatches[0];
+        let lead: (typeof identityMatches)[number] | null | undefined =
+          identityMatches[0];
         if (!lead) {
           await tx.lead.createMany({
             data: [
