@@ -167,6 +167,23 @@ export class LeadService {
   }
 
   async claimSiteSubmission(input: Record<string, unknown>) {
+    // Serializable transactions can abort under true concurrency; retrying
+    // the whole claim is safe because it is idempotent by submissionKey.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.claimSiteSubmissionOnce(input);
+      } catch (error) {
+        const code = (error as { code?: string })?.code;
+        const message = error instanceof Error ? error.message : '';
+        const retryable =
+          code === 'P2034' || /serializ|deadlock/i.test(message);
+        if (!retryable || attempt >= 4) throw error;
+        await new Promise((r) => setTimeout(r, attempt * 50));
+      }
+    }
+  }
+
+  private async claimSiteSubmissionOnce(input: Record<string, unknown>) {
     const submissionKey = this.clean(input.client_submission_id, 36);
     const payloadHash = this.clean(input.payload_hash, 64).toLowerCase();
     const name = this.clean(input.nome, 160);

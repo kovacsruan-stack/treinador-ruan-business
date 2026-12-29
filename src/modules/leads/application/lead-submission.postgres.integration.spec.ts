@@ -23,7 +23,7 @@ integrationDescribe('Lead submission PostgreSQL integration', () => {
       payload_hash: createHash('sha256').update(key).digest('hex'),
       nome: 'Teste Integracao',
       email,
-      whatsapp: '+5531999999999',
+      whatsapp: '+55319' + key.replace(/\D/g, '').padEnd(8, '0').slice(0, 8),
       origem: 'comecar-onboarding',
       pagina: '/comecar/',
       questionario: { objetivo: 'Hipertrofia' },
