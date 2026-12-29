@@ -383,7 +383,7 @@ describe('LeadService', () => {
       expect(tx.leadIdentityConflict.createMany).toHaveBeenCalled();
     });
     it('finish requires current fencing token and live lease', async () => {
-      prisma.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
+      tx.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
       prisma.leadSubmission.findUnique.mockResolvedValue({
         status: 'PROCESSING',
       });
@@ -397,7 +397,7 @@ describe('LeadService', () => {
           true,
         ),
       ).rejects.toBeInstanceOf(ConflictException);
-      const updateCalls = prisma.leadSubmission.updateMany.mock
+      const updateCalls = tx.leadSubmission.updateMany.mock
         .calls as unknown as Array<
         [{ where: { fencingToken: number; leaseExpiresAt: { gt: Date } } }]
       >;
@@ -499,7 +499,7 @@ describe('LeadService', () => {
         lease_token: '8d4e5a80-3a70-4b9d-9c33-8fdbda7e6a12',
         fencing_token: 2,
       };
-      prisma.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
+      tx.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
       prisma.leadSubmission.findUnique.mockResolvedValue({
         status: 'COMPLETED',
         leaseToken: finishInput.lease_token,
@@ -535,7 +535,7 @@ describe('LeadService', () => {
       ).rejects.toBeInstanceOf(ConflictException);
     });
     it('complete is blocked while outbox deliveries are pending', async () => {
-      prisma.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
+      tx.leadSubmission.updateMany.mockResolvedValue({ count: 0 });
       prisma.leadSubmission.findUnique.mockResolvedValue({
         status: 'PROCESSING',
       });
