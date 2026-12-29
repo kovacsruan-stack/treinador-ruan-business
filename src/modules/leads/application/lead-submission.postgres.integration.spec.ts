@@ -151,7 +151,10 @@ integrationDescribe('Lead submission PostgreSQL integration', () => {
     expect(
       events.some((e) => e.action === 'DECLINED' && e.evidenceHash !== null),
     ).toBe(true);
-    const second = input({ email: 'itcanon@gmail.com' });
+    const second = input({
+      email: 'itcanon@gmail.com',
+      whatsapp: first.whatsapp,
+    });
     emails.push('itcanon@gmail.com');
     const reuse = await service.claimSiteSubmission(second);
     if (reuse.state !== 'owner') throw new Error('expected owner');
