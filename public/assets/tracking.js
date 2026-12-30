@@ -106,8 +106,8 @@
       document.head.appendChild(script);
       window.fbq('init', config.metaPixelId);
     }
-    track('PageView', {}, { gaEvent: 'page_view' });
-    if (location.pathname === '/' || location.pathname.includes('essencial')) {
+    if (!window.__rkSiteJs) track('PageView', {}, { gaEvent: 'page_view' });
+    if (!window.__rkSiteJs && (location.pathname === '/' || location.pathname.includes('essencial'))) {
       track('ViewContent', { content_name: 'Protocolo Essencial', content_type: 'product' },
         { gaEvent: 'view_item' });
     }

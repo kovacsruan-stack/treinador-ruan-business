@@ -1,4 +1,4 @@
-(() => { const s=document.createElement('script'); s.src='/assets/tracking.js?v=1'; s.defer=true; document.head.appendChild(s); })();
+window.__rkSiteJs=true; (() => { const s=document.createElement('script'); s.src='/assets/tracking.js?v=1'; s.defer=true; document.head.appendChild(s); })();
 const META_CONSENT_KEY = 'tr_marketing_consent';
 let metaPixelId = null;
 let metaPixelReady = false;
