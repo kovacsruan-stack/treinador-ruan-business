@@ -25,8 +25,9 @@
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "prisma:seed": "prisma db seed",
-    "validate": "npm run format:check && npm run lint && npm test -- --runInBand && npm run test:e2e -- --runInBand && npm run build && npx prisma validate",
-    "catalog:essential:preflight": "ts-node scripts/audit-essential-catalog.ts"
+    "validate": "npm run format:check && npm run lint && npm test -- --runInBand && npm run test:e2e -- --runInBand && npm run test:api-mocks && npm run build && npx prisma validate",
+    "catalog:essential:preflight": "ts-node scripts/audit-essential-catalog.ts",
+    "test:api-mocks": "node --check api/lead.js && node --check api/lead-outbox.js && node tests/lead.mock.test.mjs && node tests/lead-outbox.mock.test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

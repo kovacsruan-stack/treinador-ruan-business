@@ -127,5 +127,11 @@
       "destination": "/privacy",
       "permanent": true
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/lead-outbox",
+      "schedule": "0 3 * * *"
+    }
   ]
 }
