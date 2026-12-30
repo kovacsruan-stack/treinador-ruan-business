@@ -428,11 +428,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
 	}
 
+	let langChosenByUser = false;
+	function savedLang() {
+		try {
+			const v = localStorage.getItem('rk_lang_override');
+			if (v === 'pt' || v === 'en') return v;
+		} catch (_) {}
+		const m = document.cookie.match(/(?:^|; )rk_lang=(pt|en)(?:;|$)/);
+		return m ? m[1] : null;
+	}
 	function applyGlobalLang(lang, persist) {
 		currentLang = lang === 'en' ? 'en' : 'pt';
 		document.documentElement.lang = currentLang === 'en' ? 'en' : 'pt-BR';
 		if (persist) {
+			langChosenByUser = true;
 			try { localStorage.setItem('rk_lang_override', currentLang); } catch (_) {}
+			try { document.cookie = 'rk_lang=' + currentLang + '; Max-Age=31536000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); } catch (_) {}
 		}
 
 		// Update translatable UI text
@@ -509,9 +520,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
 	// Detect country by IP (/api/geo on Vercel Edge -> fallback ipapi.co -> navigator.language)
 	(async function detectLangByIP() {
-		let saved = null;
-		try { saved = localStorage.getItem('rk_lang_override'); } catch (_) {}
-		if (saved === 'pt' || saved === 'en') {
+		const saved = savedLang();
+		if (saved) {
 			applyGlobalLang(saved, false);
 			return;
 		}
@@ -532,6 +542,9 @@ document.addEventListener('DOMContentLoaded', function () {
 				}
 			} catch (_) {}
 		}
+		// Never let slow geo detection override a choice made while it loaded,
+		// nor a preference saved in another tab meanwhile.
+		if (langChosenByUser || savedLang()) return;
 		if (country) {
 			applyGlobalLang(PT_COUNTRIES.has(country) ? 'pt' : 'en', false);
 		} else {
