@@ -126,6 +126,46 @@
       "source": "/privacidade.html",
       "destination": "/privacy",
       "permanent": true
+    },
+    {
+      "source": "/artigos",
+      "destination": "/articles",
+      "permanent": true
+    },
+    {
+      "source": "/artigos/",
+      "destination": "/articles",
+      "permanent": true
+    },
+    {
+      "source": "/artigos/:slug",
+      "destination": "/articles/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/artigos/:slug/",
+      "destination": "/articles/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/receitas/:slug",
+      "destination": "/recipes/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/receitas/:slug/",
+      "destination": "/recipes/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/materiais/:slug",
+      "destination": "/resources/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/materiais/:slug/",
+      "destination": "/resources/:slug",
+      "permanent": true
     }
   ]
 }
