@@ -1095,4 +1095,14 @@ img,video{max-width:100%}
 .rk-blog-tools input,.rk-blog-tools select{width:100%;min-height:48px;border:1px solid var(--rk-border);border-radius:12px;padding:.75rem 1rem;font:inherit;background:#fff;color:#000}
 .rk-blog-empty{margin:1rem 0 0;color:var(--rk-muted);font-weight:600}
 #rk-blog-grid .rk-card[hidden]{display:none}
-@media(max-width:600px){.rk-blog-tools{flex-direction:column;align-items:stretch}.rk-blog-filter{flex-basis:auto}.rk-journey-figure figcaption{font-size:.88rem}}
+@media(max-width:600px){.rk-blog-tools{flex-direction:column;align-items:stretch;gap:.85rem}.rk-blog-search,.rk-blog-filter{flex:0 0 auto;width:100%}.rk-journey-figure figcaption{font-size:.88rem}}
+
+/* Espaçamento mobile listagens 2026-12-29: hero + busca/categoria sem buraco */
+@media(max-width:640px){
+ .rk-hero-curved{padding:1.6rem 0 1.25rem}
+ .rk-hero-shell + .rk-section{padding-top:1.25rem}
+ .rk-section:has(> .rk-container > .rk-blog-tools){padding-bottom:0}
+ .rk-section:has(> .rk-container > .rk-blog-tools) + .rk-section{padding-top:1.25rem}
+ .rk-filter-bar{margin-bottom:1.25rem}
+ .rk-search-input{flex:1 1 100%}
+}
