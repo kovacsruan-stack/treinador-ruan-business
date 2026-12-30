@@ -113,6 +113,7 @@
     }
 
     if (result.status === 'PAID') {
+      if (window.rkTrackConversion) window.rkTrackConversion('purchase', { transaction_id: sessionId, event_id: sessionId, currency: result.currency || undefined, value: typeof result.value === 'number' ? result.value : undefined });
       title.textContent = 'Sua compra foi confirmada!';
       const hasTriageToken =
         typeof result.triageToken === 'string' &&

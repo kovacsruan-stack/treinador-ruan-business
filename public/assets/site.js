@@ -1,3 +1,4 @@
+(() => { const s=document.createElement('script'); s.src='/assets/tracking.js?v=1'; s.defer=true; document.head.appendChild(s); })();
 const META_CONSENT_KEY = 'tr_marketing_consent';
 let metaPixelId = null;
 let metaPixelReady = false;
@@ -84,12 +85,12 @@ async function initializeMetaPixel() {
   if (!hasMarketingConsent() || metaPixelReady) return;
   try {
     if (!metaPixelId) {
-      const response = await fetch('/api/v1/marketing/meta/config', {
+      const response = await fetch('/api/tracking-config', {
         headers: { Accept: 'application/json' },
       });
       if (!response.ok) return;
       const config = await response.json();
-      metaPixelId = config.pixelId;
+      metaPixelId = config.metaPixelId || config.pixelId;
     }
     if (!metaPixelId || !/^\d{6,30}$/.test(metaPixelId)) return;
 
@@ -127,10 +128,10 @@ async function initializeMetaPixel() {
 
 function saveMarketingConsent(accepted) {
   try {
-    window.localStorage.setItem(
-      META_CONSENT_KEY,
-      accepted ? 'accepted' : 'rejected',
-    );
+    window.localStorage.setItem(META_CONSENT_KEY, accepted ? 'accepted' : 'rejected');
+    window.localStorage.setItem('rk_cookie_consent', accepted ? 'accepted' : 'rejected');
+    window.localStorage.setItem('cookie_consent', accepted ? 'accepted' : 'rejected');
+    window.localStorage.setItem('ga-consent', accepted ? 'yes' : 'no');
   } catch {
     accepted = false;
   }
@@ -222,7 +223,7 @@ if (leadForm && leadMessage) {
         /* Attribution is best-effort when storage is unavailable. */
       }
       leadMessage.textContent = 'Contato recebido. Obrigado!';
-      trackMetaEvent('Lead', { content_name: 'Lead capture' });
+      if (window.rkTrackConversion) window.rkTrackConversion('lead', { content_name: 'Lead capture', event_id: payload.submissionKey }); else trackMetaEvent('CompleteRegistration', { content_name: 'Lead capture' });
     } catch (error) {
       leadMessage.textContent =
         error instanceof Error
