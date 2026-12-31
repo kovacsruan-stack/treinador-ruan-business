@@ -1,4 +1,10 @@
-window.__rkSiteJs=true; (() => { const s=document.createElement('script'); s.src='/assets/tracking.js?v=1'; s.defer=true; document.head.appendChild(s); })();
+window.__rkSiteJs = true;
+(() => {
+  const s = document.createElement('script');
+  s.src = '/assets/tracking.js?v=1';
+  s.defer = true;
+  document.head.appendChild(s);
+})();
 const META_CONSENT_KEY = 'tr_marketing_consent';
 let metaPixelId = null;
 let metaPixelReady = false;
@@ -128,9 +134,18 @@ async function initializeMetaPixel() {
 
 function saveMarketingConsent(accepted) {
   try {
-    window.localStorage.setItem(META_CONSENT_KEY, accepted ? 'accepted' : 'rejected');
-    window.localStorage.setItem('rk_cookie_consent', accepted ? 'accepted' : 'rejected');
-    window.localStorage.setItem('cookie_consent', accepted ? 'accepted' : 'rejected');
+    window.localStorage.setItem(
+      META_CONSENT_KEY,
+      accepted ? 'accepted' : 'rejected',
+    );
+    window.localStorage.setItem(
+      'rk_cookie_consent',
+      accepted ? 'accepted' : 'rejected',
+    );
+    window.localStorage.setItem(
+      'cookie_consent',
+      accepted ? 'accepted' : 'rejected',
+    );
     window.localStorage.setItem('ga-consent', accepted ? 'yes' : 'no');
   } catch {
     accepted = false;
@@ -223,7 +238,15 @@ if (leadForm && leadMessage) {
         /* Attribution is best-effort when storage is unavailable. */
       }
       leadMessage.textContent = 'Contato recebido. Obrigado!';
-      if (window.rkTrackConversion) window.rkTrackConversion('lead', { content_name: 'Lead capture', event_id: payload.submissionKey }); else trackMetaEvent('CompleteRegistration', { content_name: 'Lead capture' });
+      if (window.rkTrackConversion)
+        window.rkTrackConversion('lead', {
+          content_name: 'Lead capture',
+          event_id: payload.submissionKey,
+        });
+      else
+        trackMetaEvent('CompleteRegistration', {
+          content_name: 'Lead capture',
+        });
     } catch (error) {
       leadMessage.textContent =
         error instanceof Error

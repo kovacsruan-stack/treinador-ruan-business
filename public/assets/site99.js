@@ -87,11 +87,18 @@
       ),
     )
     .catch(() => apply('BR'));
-  var consent = localStorage.getItem('ga-consent') || (localStorage.getItem('tr_marketing_consent')==='accepted'?'yes':localStorage.getItem('tr_marketing_consent')==='rejected'?'no':null),
+  var consent =
+      localStorage.getItem('ga-consent') ||
+      (localStorage.getItem('tr_marketing_consent') === 'accepted'
+        ? 'yes'
+        : localStorage.getItem('tr_marketing_consent') === 'rejected'
+          ? 'no'
+          : null),
     box = document.getElementById('consent');
   function loadGA() {
     if (window.__ga || window.__rkGaConfigured) return;
-    window.__ga = 1; window.__rkGaConfigured = 1;
+    window.__ga = 1;
+    window.__rkGaConfigured = 1;
     var s = document.createElement('script');
     s.async = 1;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=G-F2GYK6YC5H';
@@ -113,13 +120,21 @@
     no = document.getElementById('cno');
   if (y)
     y.onclick = () => {
-      localStorage.setItem('ga-consent','yes');localStorage.setItem('tr_marketing_consent','accepted');localStorage.setItem('rk_cookie_consent','accepted');localStorage.setItem('cookie_consent','accepted');if(window.rkTrackingConsent)window.rkTrackingConsent(true);
+      localStorage.setItem('ga-consent', 'yes');
+      localStorage.setItem('tr_marketing_consent', 'accepted');
+      localStorage.setItem('rk_cookie_consent', 'accepted');
+      localStorage.setItem('cookie_consent', 'accepted');
+      if (window.rkTrackingConsent) window.rkTrackingConsent(true);
       box.style.display = 'none';
       loadGA();
     };
   if (no)
     no.onclick = () => {
-      localStorage.setItem('ga-consent','no');localStorage.setItem('tr_marketing_consent','rejected');localStorage.setItem('rk_cookie_consent','rejected');localStorage.setItem('cookie_consent','rejected');if(window.rkTrackingConsent)window.rkTrackingConsent(false);
+      localStorage.setItem('ga-consent', 'no');
+      localStorage.setItem('tr_marketing_consent', 'rejected');
+      localStorage.setItem('rk_cookie_consent', 'rejected');
+      localStorage.setItem('cookie_consent', 'rejected');
+      if (window.rkTrackingConsent) window.rkTrackingConsent(false);
       box.style.display = 'none';
     };
   document.addEventListener('click', (e) => {
