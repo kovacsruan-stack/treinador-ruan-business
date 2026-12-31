@@ -177,19 +177,19 @@
   "rewrites": [
     {
       "source": "/en",
-      "destination": "/?lang=en"
+      "destination": "/index.html?lang=en"
     },
     {
       "source": "/en/",
-      "destination": "/?lang=en"
+      "destination": "/index.html?lang=en"
     },
     {
       "source": "/en/comecar",
-      "destination": "/comecar/?lang=en"
+      "destination": "/comecar/index.html?lang=en"
     },
     {
       "source": "/en/comecar/",
-      "destination": "/comecar/?lang=en"
+      "destination": "/comecar/index.html?lang=en"
     }
   ]
 }
