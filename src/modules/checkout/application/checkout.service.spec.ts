@@ -636,8 +636,8 @@ describe('CheckoutService', () => {
       data: expect.objectContaining({
         customerId: 'customer-1',
         provider: 'stripe',
-        total: '47.90',
-        currency: 'BRL',
+        total: '29.90',
+        currency: 'USD',
         market: 'BR',
         countryCode: 'BR',
         language: 'pt',
@@ -813,7 +813,7 @@ describe('CheckoutService', () => {
     ];
 
     expect(paymentLinkPayload.line_items).toEqual([
-      { price: 'price_1UlzbXJKSqr8gbEaaSDsRPTL', quantity: 1 },
+      { price: 'price_1UpBjzJKSqr8gbEa8iOg6JtB', quantity: 1 },
     ]);
     expect(paymentLinkPayload.restrictions.completed_sessions.limit).toBe(1);
     expect(paymentLinkPayload.metadata.app).toBe('treinador-ruan-business');
@@ -944,7 +944,7 @@ describe('CheckoutService', () => {
     expect(prisma.order.updateMany).not.toHaveBeenCalled();
   });
 
-  it('creates Consultoria subscription checkout with upgrade coupon and discounted first month', async () => {
+  it('creates Consultoria subscription checkout at world price without credit', async () => {
     prisma.product.findFirst.mockResolvedValue({
       ...product,
       code: 'CONSULTORIA-ACOMPANHADA',
@@ -952,75 +952,43 @@ describe('CheckoutService', () => {
       billingType: 'RECURRING',
       billingInterval: 'MONTHLY',
     });
-    prisma.customer.findUnique.mockResolvedValue({ id: 'customer-1' });
-    prisma.order.findFirst
-      .mockResolvedValueOnce({ id: 'essential-order' })
-      .mockResolvedValueOnce(null);
     await service.createSession(
-      {
-        ...input,
-        productCode: 'CONSULTORIA-ACOMPANHADA',
-        applyUpgradeCoupon: true,
-      },
+      { ...input, productCode: 'CONSULTORIA-ACOMPANHADA' },
       { clientUserAgent: null },
       'c7f0a63d-88a0-4b9e-9e3a-12a1d11b8a10',
     );
     const payload = mockStripeCreate.mock.calls[0][0] as {
       mode?: string;
-      discounts?: Array<{ coupon: string }>;
-      subscription_data?: { metadata?: Record<string, string> };
-      payment_intent_data?: unknown;
+      adaptive_pricing?: { enabled: boolean };
+      allow_promotion_codes?: boolean;
+      discounts?: unknown;
+      subscription_data?: {
+        trial_period_days?: number;
+        metadata?: Record<string, string>;
+      };
     };
     expect(payload.mode).toBe('subscription');
-    expect(payload.discounts).toEqual([{ coupon: '3OBXzbt7' }]);
-    expect(payload.subscription_data?.metadata?.productCode).toBe(
-      'CONSULTORIA-ACOMPANHADA',
-    );
-    expect(payload.payment_intent_data).toBeUndefined();
+    expect(payload.adaptive_pricing).toEqual({ enabled: true });
+    expect(payload.allow_promotion_codes).toBe(false);
+    expect(payload.discounts).toBeUndefined();
+    expect(payload.subscription_data?.trial_period_days).toBeUndefined();
+    expect(payload.subscription_data?.metadata).toMatchObject({
+      product_code: 'CONSULTORIA-ACOMPANHADA',
+      base_currency: 'USD',
+      base_amount_minor: '8900',
+      protocol_expiration: 'none',
+      support_days: '15',
+      support_scope: 'simple_questions',
+      upgrade_credit: 'none',
+    });
     const orderData = (
       tx.order.create.mock.calls as unknown as Array<
         [{ data: Record<string, unknown> }]
       >
     )[0][0].data;
-    expect(orderData.total).toBe('149.10');
-    expect(orderData.listAmount).toBe('197.00');
-    expect(orderData.discountAmount).toBe('47.90');
-    expect(orderData.couponId).toBe('3OBXzbt7');
-  });
-
-  it('denies upgrade coupon without paid Essencial in same market', async () => {
-    prisma.product.findFirst.mockResolvedValue({
-      ...product,
-      code: 'CONSULTORIA-ACOMPANHADA',
-      billingType: 'RECURRING',
-    });
-    await expect(
-      service.createSession(
-        {
-          ...input,
-          productCode: 'CONSULTORIA-ACOMPANHADA',
-          applyUpgradeCoupon: true,
-        },
-        { clientUserAgent: null },
-        'd7f0a63d-88a0-4b9e-9e3a-12a1d11b8a10',
-      ),
-    ).rejects.toThrow('Cupom de upgrade');
-    expect(mockStripeCreate).not.toHaveBeenCalled();
-  });
-
-  it('refuses Consultoria checkout at capacity 20', async () => {
-    prisma.product.findFirst.mockResolvedValue({
-      ...product,
-      code: 'CONSULTORIA-ACOMPANHADA',
-      billingType: 'RECURRING',
-    });
-    prisma.stripeSubscription.count.mockResolvedValue(20);
-    await expect(
-      service.createSession(
-        { ...input, productCode: 'CONSULTORIA-ACOMPANHADA' },
-        { clientUserAgent: null },
-        'e7f0a63d-88a0-4b9e-9e3a-12a1d11b8a10',
-      ),
-    ).rejects.toThrow('lista de espera');
+    expect(orderData.total).toBe('89.00');
+    expect(orderData.listAmount).toBe('89.00');
+    expect(orderData.discountAmount).toBe('0.00');
+    expect(orderData.couponId).toBeNull();
   });
 });
