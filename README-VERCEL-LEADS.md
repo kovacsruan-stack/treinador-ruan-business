@@ -30,12 +30,17 @@
   `https://treinador-ruan-business.vercel.app`, `localhost`/`127.0.0.1`
   (homologação local) e origens extras de `LEAD_ALLOWED_ORIGINS`.
   Origem externa não listada → `403`.
-- **Idempotência**: chave = SHA-256(`email|material|dia UTC`). Reenvio no
-  mesmo dia (mesma instância) responde `200 {duplicate:true}` sem
-  reencaminhar. A chave também vai no payload (`idempotency_key`) e no
-  header `Idempotency-Key` do webhook — **o receptor (Sheets/Make/n8n/CRM)
-  deve deduplicar por essa chave**, porque a memória da função não é durável
-  entre instâncias/deploys.
+- **Idempotência persistente**: `client_submission_id` UUID v4 por submissão
+  lógica (persistido em `sessionStorage` até confirmação; retry manual ou
+  automático reutiliza o mesmo ID). `api/lead` faz claim atômico no backend
+  (`POST /api/v1/leads/site`, tabela `lead_submissions`, lease de 60s) antes
+  de qualquer e-mail; só o dono do lease envia e-mails e chama
+  `/site/complete` (falha: `/site/fail`). Reenvio concluído responde
+  `200 {duplicate:true}` sem reenviar; em processamento, `409
+  lead_processing`; mesmo ID com payload diferente, `409
+  submission_conflict`; novo ID do mesmo e-mail é submissão legítima nova.
+  Lease expirado permite recuperação por takeover. Sem webhook configurado a
+  função falha fechado (`503`), pois e-mail sozinho não garante dedupe.
 - **Sem falha silenciosa**:
   - Webhook configurado que falha (timeout de 8s, HTTP não-2xx, URL inválida)
     → `502 lead_delivery_failed`; a idempotência **não** é marcada, então o
@@ -167,3 +172,53 @@ Nomes e placeholders em `.env.example` (nenhum segredo real no repositório).
   responde 503 de propósito em vez de fingir que salvou.
 - `LEAD_RATE_LIMIT_MAX` opcional (padrão 10 POSTs/IP em 10 min, em memória
   por instância — limite durável exigiria KV/Upstash).
+
+
+## A01/B01-B04 (29/12/2026)
+- Fencing monotônico: takeover incrementa `fencing_token`; `complete`/`fail` exigem lease token + fencing token atual + lease vivo. Dono antigo não finaliza.
+- Identidade: pessoa é e-mail/telefone normalizados; nova submissão legítima reutiliza o lead. E-mail e telefone de leads diferentes geram conflito, sem fusão automática.
+- Consentimento: privacidade/termos é obrigatório e vira evento auditável idempotente `PRIVACY_TERMS`, separado do marketing opcional. Tracking só com cookie `accepted`.
+- Tracking determinístico: `event_id = client_submission_id` em dataLayer/GA4/Meta (`eventID`), com dedupe local; Lead só após salvamento confirmado.
+- Hash de payload canônico: ordem de chaves e espaços não geram conflito falso.
+
+## Cinco P1 (29/12/2026)
+- Autenticação: `api/lead` falha fechado (503) se o webhook estiver configurado sem `LEAD_WEBHOOK_SECRET`; claim/complete/fail sempre enviam `X-Lead-Secret`. Replay de complete/fail só é aceito com o lease+fencing token exatos que finalizaram; fail após complete conflita.
+- Identidade: `lead_submissions.lead_id` não é mais único (migration `20261229200000_lead_identity_submissions`) — a mesma pessoa pode ter várias submissões ligadas ao mesmo lead. Claims concorrentes da mesma identidade são serializados com advisory lock transacional por e-mail/telefone normalizados; contato divergente no lead existente gera conflito, sem sobrescrever. WhatsApp BR sem `+` é normalizado para E.164.
+- Consentimento: grant de marketing em lead pré-existente atualiza `marketingConsentAt` (monotônico) e gera evento auditável com texto, versão `marketing-v1` e `occurredAt`; privacidade/termos idem com a versão do texto aceito.
+- Tracking: Lead (GA4/Meta) só em salvamento novo confirmado — duplicado não dispara; dedupe persistente por `event_id = client_submission_id` entre reloads; eventos `*_failed` ficam só no dataLayer, nunca viram conversão.
+- CI/testes: arquivos TS formatados (Prettier), testes de concorrência (claim simultâneo, replay com token errado, identidade reutilizada, grant em lead existente) e mock da API (segredo ausente, headers de complete/fail, E.164).
+
+## Sete P1 (29/12/2026)
+- Outbox transacional `lead_delivery_outbox`: intenção de entrega por canal (`notify_email`/`participant_email`) grava na mesma transação do claim; takeover só reenvia canal não confirmado `SENT`; `complete` é bloqueado com entrega pendente. Chave de idempotência do provedor é determinística por submissão/canal.
+- Heartbeat: `POST /leads/site/heartbeat` renova o lease (60s) durante envios, validando lease+fencing token; `api/lead` renova a cada 15s.
+- Consentimento: versão do texto e `occurredAt` são derivados no servidor (cliente não forja); evento guarda `evidence_hash`, hash do IP e user-agent. Marketing recusado vira evento `DECLINED` auditável, sem rebaixar grant anterior.
+- Tracking/atribuição: UTMs passam por allowlist/normalização no front, na API e no backend; conversão só após salvamento novo confirmado, `event_id = client_submission_id`.
+- Identidade: e-mail canônico (caixa/espaços, Gmail sem pontos/`+tag`) e telefone BR canônico (9º dígito) com lock por identidade; conflito e-mail×telefone grava em `lead_identity_conflicts` (status `OPEN`) para reconciliação, sem fusão automática.
+- Auth: webhook assinado com HMAC-SHA256 (`X-Lead-Signature`, timestamp ±5min, nonce de uso único anti-replay); rotação com `LEAD_WEBHOOK_SECRET_PREVIOUS`; `LEAD_WEBHOOK_REQUIRE_SIGNATURE=true` exige assinatura após o rollout. Sem assinatura, o segredo compartilhado continua aceito na transição.
+- Testes: integração PostgreSQL real (`lead-submission.postgres.integration.spec.ts`) no CI — claim concorrente, takeover com outbox, heartbeat, identidade canônica, conflito registrado e replay de nonce.
+- Deploy: rodar migration `20261229210000_lead_outbox_consent_auth` no backend antes de publicar; manter `LEAD_WEBHOOK_URL` em `.../api/v1/leads/site` e o mesmo `LEAD_WEBHOOK_SECRET` nos dois lados.
+
+## Seis P1 restantes (29/12/2026)
+- **Outbox com consumidor**: payload mínimo de entrega fica em
+  `lead_submissions.delivery_payload` (apagado ao concluir);
+  `POST /api/v1/leads/site/recover` reivindica atomicamente submissões
+  FAILED/lease expirado com entregas pendentes vencidas (`next_attempt_at`,
+  backoff de 60s) e devolve payload + canais não enviados com novo
+  fencing token. `api/lead-outbox.js` é o consumidor (Bearer `CRON_SECRET`),
+  disparado a cada minuto pelo worker do backend
+  (`LEAD_OUTBOX_CONSUMER_URL` + `LEAD_OUTBOX_CRON_SECRET`) e diariamente
+  pelo cron da Vercel como reserva.
+- **Heartbeat/lease**: `api/lead` renova o lease de forma aguardada antes
+  de cada envio externo e para se perder o lease; `markDelivery` é uma
+  atualização atômica condicionada a lease+fencing+lease vivo na relação,
+  então dono antigo não marca entrega após takeover. `complete` só fecha
+  atomicamente sem entregas pendentes.
+- **Consentimento**: marketing ausente vai `null` (não vira recusa);
+  recusa posterior revoga `marketingConsentAt`; decisão vale pela data da
+  submissão, retry antigo não sobrescreve decisão mais nova; evidência
+  amarra ação/versão/hash do payload.
+- **Identidade**: e-mail canônico com `+tag` nos provedores que o ignoram,
+  telefone BR canônico com 9º dígito (inclusive legado sem 9 na busca),
+  conflito de identidade único por submissão (`skipDuplicates`).
+- **Testes**: integração PostgreSQL cobre recover + dono antigo barrado +
+  revogação; mocks cobrem consumidor do outbox e marketing ausente.

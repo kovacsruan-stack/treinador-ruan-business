@@ -130,6 +130,8 @@ h1, h2, h3, h4 {
 	border-radius: 10px;
 	object-fit: cover;
 }
+.rk-brand { flex-shrink: 0; }
+.rk-header-right { flex-shrink: 0; }
 .rk-brand span {
 	font-family: var(--rk-font-heading);
 	font-weight: 900;
@@ -147,6 +149,7 @@ h1, h2, h3, h4 {
 	padding: 0;
 }
 .rk-nav a {
+	white-space: nowrap;
 	font-family: var(--rk-font-heading);
 	font-weight: 700;
 	font-size: 0.86rem;
@@ -991,9 +994,17 @@ h1, h2, h3, h4 {
 /* =========================================================
    Responsive
 ========================================================= */
-@media (max-width: 960px) {
+@media (max-width: 1280px) {
+	.rk-header-inner { gap: 0.85rem; }
+	.rk-nav { gap: 0.8rem; }
+	.rk-nav a { font-size: 0.8rem; }
+}
+@media (max-width: 1180px) {
 	.rk-nav { display: none; }
 	.rk-mobile-toggle { display: flex; }
+	.rk-mobile-drawer.is-open { display: flex; }
+}
+@media (max-width: 960px) {
 	.rk-split, .rk-featured-banner, .rk-recipe-cols { grid-template-columns: 1fr; }
 	.rk-split-rev .rk-split-media { order: 0; }
 	.rk-grid-3 { grid-template-columns: 1fr; }
@@ -1084,4 +1095,14 @@ img,video{max-width:100%}
 .rk-blog-tools input,.rk-blog-tools select{width:100%;min-height:48px;border:1px solid var(--rk-border);border-radius:12px;padding:.75rem 1rem;font:inherit;background:#fff;color:#000}
 .rk-blog-empty{margin:1rem 0 0;color:var(--rk-muted);font-weight:600}
 #rk-blog-grid .rk-card[hidden]{display:none}
-@media(max-width:600px){.rk-blog-tools{flex-direction:column;align-items:stretch}.rk-blog-filter{flex-basis:auto}.rk-journey-figure figcaption{font-size:.88rem}}
+@media(max-width:600px){.rk-blog-tools{flex-direction:column;align-items:stretch;gap:.85rem}.rk-blog-search,.rk-blog-filter{flex:0 0 auto;width:100%}.rk-journey-figure figcaption{font-size:.88rem}}
+
+/* Espaçamento mobile listagens 2026-12-29: hero + busca/categoria sem buraco */
+@media(max-width:640px){
+ .rk-hero-curved{padding:1.6rem 0 1.25rem}
+ .rk-hero-shell + .rk-section{padding-top:1.25rem}
+ .rk-section:has(> .rk-container > .rk-blog-tools){padding-bottom:0}
+ .rk-section:has(> .rk-container > .rk-blog-tools) + .rk-section{padding-top:1.25rem}
+ .rk-filter-bar{margin-bottom:1.25rem}
+ .rk-search-input{flex:1 1 100%}
+}

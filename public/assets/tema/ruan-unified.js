@@ -5,22 +5,49 @@ document.addEventListener('DOMContentLoaded', function () {
 	window.dataLayer = window.dataLayer || [];
 	function hasTrackingConsent() {
 		try {
-			const c = localStorage.getItem('rk_cookie_consent') || localStorage.getItem('cookie_consent');
-			return c !== 'rejected';
-		} catch (_) { return true; }
+			const c = localStorage.getItem('tr_marketing_consent') || localStorage.getItem('rk_cookie_consent') || localStorage.getItem('cookie_consent') || localStorage.getItem('ga-consent');
+			return c === 'accepted' || c === 'yes';
+		} catch (_) { return false; }
+	}
+	const rkTracked = new Set();
+	function rkAttribution() {
+		try {
+			const p = new URLSearchParams(location.search);
+			const cleanUtm = function (v) { const t = String(v || '').trim().toLowerCase().slice(0, 255); return /^[a-z0-9][a-z0-9._-]*$/.test(t) ? t : undefined; };
+			const fb = String(p.get('fbclid') || '').trim().slice(0, 512);
+			return { utm_source: cleanUtm(p.get('utm_source')), utm_campaign: cleanUtm(p.get('utm_campaign')), utm_medium: cleanUtm(p.get('utm_medium')), utm_content: cleanUtm(p.get('utm_content')), utm_term: cleanUtm(p.get('utm_term')), fbclid: /^[A-Za-z0-9._-]+$/.test(fb) ? fb : undefined };
+		} catch (_) { return {}; }
 	}
 	window.rkTrack = function (eventName, params) {
 		if (!hasTrackingConsent()) return;
-		const payload = Object.assign({ event: eventName, page_path: location.pathname, lang: document.documentElement.lang || 'pt-BR' }, params || {});
-		try { window.dataLayer.push(payload); } catch (_) {}
-		try { if (typeof window.gtag === 'function') window.gtag('event', eventName, params || {}); } catch (_) {}
+		const eventId = params && (params.event_id || params.eventID);
+		let dedupeKey = '';
+		if (eventId) {
+			dedupeKey = eventName + ':' + eventId;
+			if (rkTracked.has(dedupeKey)) return;
+			try { if (localStorage.getItem('rk-tracked:' + dedupeKey)) return; } catch (_) {}
+		}
+		// Failure diagnostics stay in dataLayer only: never a GA4/Meta conversion.
+		const diagnosticOnly = /_failed$/.test(eventName);
+		const cleanParams = Object.assign({}, params || {});
+		if (eventId) cleanParams.event_id = eventId;
+		delete cleanParams.eventID;
+		// Never send personal data to GA4/Meta.
+		['email','phone','whatsapp','nome','name','telefone','goal','level','barrier','objetivo','nivel','barreira','questionario','questionnaire','health','saude','injury','lesao','pain','dor'].forEach(function (k) { delete cleanParams[k]; });
+		const payload = Object.assign({ event: eventName, page_path: location.pathname, lang: document.documentElement.lang || 'pt-BR' }, cleanParams);
+		let dispatched = false;
+		try { window.dataLayer.push(payload); } catch (_) {} // dataLayer alone is not a conversion dispatch: do not burn the dedupe key
+		try { if (!diagnosticOnly && typeof window.gtag === 'function') { window.gtag('event', eventName, cleanParams); dispatched = true; } } catch (_) {}
 		try {
-			if (typeof window.fbq === 'function') {
-				if (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit') window.fbq('track', 'Lead', params || {});
-				else if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', params || {});
-				else window.fbq('trackCustom', eventName, params || {});
+			if (!diagnosticOnly && typeof window.fbq === 'function') {
+				const fbOptions = eventId ? { eventID: eventId } : undefined;
+				if (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit') { window.fbq('track', 'CompleteRegistration', cleanParams, fbOptions); if (window.rkTrackConversion) window.rkTrackConversion('lead', cleanParams); }
+				else if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', cleanParams, fbOptions);
+				else window.fbq('trackCustom', eventName, cleanParams, fbOptions);
+				dispatched = true;
 			}
 		} catch (_) {}
+		if (dedupeKey && dispatched) { rkTracked.add(dedupeKey); try { localStorage.setItem('rk-tracked:' + dedupeKey, '1'); } catch (_) {} }
 	};
 	// Track Try Free CTA & MFIT final link clicks automatically
 	document.querySelectorAll('a[href="/comecar/"]').forEach(function (a) {
@@ -142,7 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Sentir-se sobrecarregado': 'Feeling overwhelmed',
 		'Falta de um plano estruturado': 'Lack of a structured plan',
 		'Você consegue.': 'You can do this.',
-		'Liberar Treino de Teste no MFIT': 'Unlock My 1-Day MFIT Trial Workout',
+		'Liberar Treino de Teste no MFIT': 'Unlock My 1 Free Workout on MFIT',
 		'Acessar Treino de Teste no MFIT →': 'Start My MFIT Trial Workout →',
 		'Acesso Liberado': 'Access Unlocked',
 		// Home FAQ & Footer & Cards
@@ -156,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Seu plano evolui com progressão de carga, volume e novos estímulos conforme seu desempenho registrado no MFIT.': 'Your plan progresses with structured loads, volume, and new challenges tracked inside MFIT.',
 		'Preciso de academia?': 'Do I need a gym membership?',
 		'Não. O treino é adaptado para academia, casa ou rotina híbrida de acordo com o que você tem disponível.': 'No. Your plan adapts to gym, home, or hybrid training based on what you have.',
-		'Como funciona o treino de teste no MFIT?': 'How does the 1-day MFIT trial workout work?',
+		'Como funciona o treino de teste no MFIT?': 'How does the 1 free workout on MFIT work?',
 		'Quanto tempo duram os treinos?': 'How long are the workouts?',
 		'Os treinos variam entre 15 e 45 minutos para encaixar perfeitamente na sua rotina diária.': 'Workouts range from 15 to 45 minutes to fit smoothly into your daily schedule.',
 		'© 2026 Ruan Kovacs. Todos os direitos reservados.': '© 2026 Ruan Kovacs. All rights reserved.',
@@ -199,7 +226,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Treinos estruturados no MFIT (15 a 45 min, casa ou academia) e receitas práticas para a rotina.': 'Structured workouts on MFIT (15 to 45 min, home or gym) and practical recipes for your routine.',
 		'Preciso de academia ou equipamentos?': 'Do I need a gym or equipment?',
 		'Não. O treino se adapta ao que você tem: casa, academia ou híbrido, com ou sem equipamentos.': 'No. Training adapts to what you have: home, gym, or hybrid, with or without equipment.',
-		'Você responde ao questionário, libera o treino de teste de 1 dia no MFIT e ele permanece liberado na sua conta — sem cartão e sem cobrança automática.': 'Answer the questionnaire, unlock your 1-day trial workout on MFIT, and it stays unlocked in your account — no card and no automatic charge.',
+		'Você responde ao questionário, libera o 1 treino grátis no MFIT e ele permanece liberado na sua conta — sem cartão e sem cobrança automática.': 'Answer the questionnaire, unlock your 1 free workout on MFIT, and it stays unlocked in your account — no card and no automatic charge.',
 		'O protocolo expira? Como funciona o suporte?': 'Does the protocol expire? How does support work?',
 		'Seu Protocolo Essencial não expira. O suporte simples dura 15 dias a partir da confirmação, para dúvidas de acesso, app e protocolo.': 'Your Essential Protocol never expires. Simple support lasts 15 days from confirmation, for access, app, and protocol questions.',
 		'Qual a diferença para a Consultoria mensal?': 'What\'s the difference from monthly Coaching?',
@@ -209,13 +236,12 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Treino com direção.': 'Guided training.',
 		'Treino com direção, receitas práticas e suporte simples no MFIT para evoluir no seu ritmo.': 'Guided training, practical recipes, and simple support on MFIT to progress at your own pace.',
 		'Treino com direção, alimentação prática e acompanhamento no MFIT para evoluir no seu ritmo.': 'Guided training, practical nutrition, and simple support on MFIT to progress at your own pace.',
-		'Treino de teste de 1 dia no MFIT': '1-day trial workout on MFIT',
 		'Sem cartão e sem renovação automática': 'No card and no automatic renewal',
 		'O treino liberado permanece na sua conta': 'Your unlocked workout stays in your account',
 		'Seu Protocolo Essencial não expira. Suporte simples por 15 dias a partir da confirmação.': 'Your Essential Protocol never expires. Simple support for 15 days from confirmation.',
 		'🌍 Outro país': '🌍 Other country',
-		'Seu treino de teste de 1 dia está pronto para liberação.': 'Your 1-day trial workout is ready to unlock.',
-		'1 dia de treino no MFIT': '1 day of training on MFIT',
+		'Seu 1 treino grátis está pronto para liberação.': 'Your 1 free workout is ready to unlock.',
+		'1 treino grátis no MFIT': '1 free workout on MFIT',
 		'Estamos confirmando sua compra': 'Confirming your order',
 		'Divisão de treino preferida (opcional)': 'Preferred training split (optional)',
 		'Aguarde só um instante. Assim que o pagamento for confirmado, liberaremos o acesso ao atendimento pelo WhatsApp.': 'Just a moment. As soon as payment is confirmed, we will unlock access to support.',
@@ -241,7 +267,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Iniciantes': 'Beginners',
 		'Nenhum artigo encontrado. Tente outra busca ou categoria.': 'No articles found. Try another search or category.',
 		'Pronto para treinar com direção?': 'Ready to train with direction?',
-		'Experimente o treino de teste de 1 dia no MFIT e veja o método na prática.': 'Try the 1-day trial workout on MFIT and see the method in practice.',
+		'Experimente o 1 treino grátis no MFIT e veja o método na prática.': 'Try the 1 free workout on MFIT and see the method in practice.',
 		'Guias gratuitos em PDF sobre treino, receitas práticas e rotina.': 'Free PDF guides on training, practical recipes, and routine.',
 		'1. Responda ao questionário rápido': '1. Answer the quick questionnaire',
 		'2. Receba no MFIT após o cadastro': '2. Get it in MFIT after sign-up',
@@ -249,9 +275,8 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Corra seus primeiros quilômetros com Ruan Kovacs': 'Run Your First Kilometres with Ruan Kovacs',
 		'Planejamento Semanal de Treinos e Refeições': 'Weekly Workout & Meal Planner',
 		'Recomeço de 7 Dias na Primavera': '7-Day Spring Reset',
-		'Experimente o treino de teste de 1 dia no MFIT.': 'Try the 1-day trial workout on MFIT.',
-		'Experimente o treino teste de 1 dia no MFIT.': 'Try the 1-day trial workout on MFIT.',
-		'Você responde ao questionário, libera o treino de teste de 1 dia no MFIT e ele permanece liberado na sua conta.': 'Answer the questionnaire, unlock your 1-day trial workout on MFIT, and it stays unlocked in your account.',
+		'Experimente o 1 treino grátis no MFIT.': 'Try the 1 free workout on MFIT.',
+		'Você responde ao questionário, libera o 1 treino grátis no MFIT e ele permanece liberado na sua conta.': 'Answer the questionnaire, unlock your 1 free workout on MFIT, and it stays unlocked in your account.',
 		'Política de Privacidade': 'Privacy Policy',
 	};
 
@@ -370,7 +395,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		if (en) el.setAttribute('title', currentLang === 'en' ? en : pt);
 	});
 	const pageTitleEn = {
-		'/': 'Guided Training | Ruan Kovacs', '/comecar/': 'Start Your 1-Day Trial Workout | Ruan Kovacs',
+		'/': 'Guided Training | Ruan Kovacs', '/comecar/': 'Start Your 1 Free Workout | Ruan Kovacs',
 		'/resources/': 'Free Resources | Ruan Kovacs', '/support/': 'FAQ & Support | Ruan Kovacs',
 		'/articles/': 'Blog | Ruan Kovacs', '/recipes/': 'Recipes | Ruan Kovacs'
 	};
@@ -403,11 +428,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
 	}
 
+	let langChosenByUser = false;
+	function savedLang() {
+		try {
+			const v = localStorage.getItem('rk_lang_override');
+			if (v === 'pt' || v === 'en') return v;
+		} catch (_) {}
+		const m = document.cookie.match(/(?:^|; )rk_lang=(pt|en)(?:;|$)/);
+		return m ? m[1] : null;
+	}
 	function applyGlobalLang(lang, persist) {
 		currentLang = lang === 'en' ? 'en' : 'pt';
 		document.documentElement.lang = currentLang === 'en' ? 'en' : 'pt-BR';
 		if (persist) {
+			langChosenByUser = true;
 			try { localStorage.setItem('rk_lang_override', currentLang); } catch (_) {}
+			try { document.cookie = 'rk_lang=' + currentLang + '; Max-Age=31536000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); } catch (_) {}
 		}
 
 		// Update translatable UI text
@@ -484,9 +520,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
 	// Detect country by IP (/api/geo on Vercel Edge -> fallback ipapi.co -> navigator.language)
 	(async function detectLangByIP() {
-		let saved = null;
-		try { saved = localStorage.getItem('rk_lang_override'); } catch (_) {}
-		if (saved === 'pt' || saved === 'en') {
+		const saved = savedLang();
+		if (saved) {
 			applyGlobalLang(saved, false);
 			return;
 		}
@@ -507,6 +542,9 @@ document.addEventListener('DOMContentLoaded', function () {
 				}
 			} catch (_) {}
 		}
+		// Never let slow geo detection override a choice made while it loaded,
+		// nor a preference saved in another tab meanwhile.
+		if (langChosenByUser || savedLang()) return;
 		if (country) {
 			applyGlobalLang(PT_COUNTRIES.has(country) ? 'pt' : 'en', false);
 		} else {
@@ -710,13 +748,70 @@ document.addEventListener('DOMContentLoaded', function () {
 		renderRecipes();
 	}
 
+	// Retry somente após resposta HTTP explícita e transitória. Timeout,
+	// abort ou falha de rede são ambíguos: o servidor pode ter gravado o lead,
+	// então não reenviar automaticamente. Nos retries permitidos, payload e
+	// Idempotency-Key/client_submission_id permanecem idênticos.
+	async function rkPostLeadWithRetry(payload, submissionId, onRetry) {
+		const delays = [0, 2000, 5000];
+		let lastStatus = 0;
+		for (let attempt = 0; attempt < delays.length; attempt += 1) {
+			if (delays[attempt] > 0) {
+				if (onRetry) onRetry(attempt);
+				await new Promise(function (resolve) { setTimeout(resolve, delays[attempt]); });
+			}
+			try {
+				const ctrl = new AbortController();
+				const timer = setTimeout(function () { ctrl.abort(); }, 10000);
+				let res;
+				try {
+					res = await fetch('/api/lead', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submissionId },
+						body: JSON.stringify(payload),
+						signal: ctrl.signal
+					});
+				} finally { clearTimeout(timer); }
+				lastStatus = res.status;
+				if (res.ok) { let body = null; try { body = await res.json(); } catch (_) {} return { saved: true, duplicate: !!(body && body.duplicate), status: res.status, attempts: attempt + 1, ambiguous: false }; }
+				if (!(res.status === 409 || res.status === 502 || res.status === 503 || res.status === 429)) {
+					return { saved: false, status: res.status, attempts: attempt + 1, ambiguous: false, reason: 'http_' + res.status };
+				}
+			} catch (_) {
+				// Retry seguro: mesmo submissionId, dedupe persistente no servidor.
+				if (attempt === delays.length - 1) return { saved: false, status: lastStatus, attempts: attempt + 1, ambiguous: true, reason: 'timeout_or_network' };
+			}
+		}
+		return { saved: false, status: lastStatus, attempts: delays.length, ambiguous: false, reason: 'http_' + lastStatus };
+	}
+	function rkNewSubmissionId() {
+		if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+		const b = new Uint8Array(16); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach(function (_, i) { b[i] = Math.floor(Math.random() * 256); });
+		b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+		const h = Array.from(b, function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+		return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+	}
+	function rkStoredSubmissionId(scope) {
+		const key = 'rk-submission:' + scope;
+		try {
+			let id = sessionStorage.getItem(key);
+			if (!id) { id = rkNewSubmissionId(); sessionStorage.setItem(key, id); }
+			return id;
+		} catch (_) { return rkNewSubmissionId(); }
+	}
+	function rkClearSubmissionId(scope) {
+		try { sessionStorage.removeItem('rk-submission:' + scope); } catch (_) {}
+	}
+
+
 	// =========================================================
-	// 8. 9-Step Interactive Onboarding (/comecar/)
+	// 8. 8-Step Interactive Onboarding (/comecar/)
 	// =========================================================
 	const onb = document.getElementById('rk-onboarding');
 	if (onb) {
 		const steps = onb.querySelectorAll('.rk-onb-step');
 		const backBtn = document.getElementById('rk-onb-back');
+		const progressBar = onb.querySelector('.rk-onb-progress span');
 		let current = 0;
 		const state = { goal:'', goal_en:'', level:'', level_en:'', training_location:'', training_location_en:'', food_preference:'', food_preference_en:'', session_duration:'', session_duration_en:'', weekly_frequency:'', weekly_frequency_en:'', barrier:'', barrier_en:'' };
 		let submissionId = '';
@@ -726,6 +821,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			current = Math.max(0, Math.min(steps.length - 1, idx));
 			steps.forEach(function (s, i) { s.classList.toggle('is-active', i === current); });
 			if (backBtn) backBtn.style.visibility = current > 0 ? 'visible' : 'hidden';
+			if (progressBar) progressBar.style.width = ((current + 1) / steps.length * 100) + '%';
 			const goalSlot = document.getElementById('rk-onb-goal-echo');
 			if (goalSlot && state.goal) {
 				goalSlot.dataset.chosenPt = state.goal;
@@ -763,14 +859,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
 		if (backBtn) backBtn.addEventListener('click', function () { showStep(current - 1); });
 
-		const leadForm = document.getElementById('rk-onb-form');
+	
+	const leadForm = document.getElementById('rk-onb-form');
 		if (leadForm) {
 			leadForm.addEventListener('submit', async function (e) {
 				e.preventDefault();
 				const submitBtn = leadForm.querySelector('button[type="submit"]');
 				if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
 				const fd = Object.fromEntries(new FormData(leadForm));
-				if (!submissionId) submissionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+				if (!submissionId) submissionId = rkStoredSubmissionId('comecar-onboarding');
 				const questionnaire = {
 					objetivo: state.goal, objetivo_en: state.goal_en,
 					nivel: state.level, nivel_en: state.level_en,
@@ -780,28 +877,23 @@ document.addEventListener('DOMContentLoaded', function () {
 					frequencia_semanal: state.weekly_frequency, frequencia_semanal_en: state.weekly_frequency_en,
 					barreira: state.barrier, barreira_en: state.barrier_en
 				};
-				let saved = false;
+				let saved = false; let duplicateLead = false;
 				try {
-					const res = await fetch('/api/lead', {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submissionId },
-						body: JSON.stringify({ nome: fd.nome, email: fd.email, whatsapp: (fd.phone_country === "other" ? "+" + String(fd.phone_country_code || "").replace(/\D/g, "") : (fd.phone_country || "+55")) + String(fd.whatsapp || "").replace(/\D/g, ""), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' })
-					});
-					saved = res.ok;
-				} catch (_) {}
-				if (!saved) {
-					const err = document.getElementById('rk-onb-err');
-					if (err) err.textContent = currentLang === 'en' ? 'We could not save your answers. Please try again.' : 'Não conseguimos salvar suas respostas. Tente novamente.';
-					if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = currentLang === 'en' ? 'Unlock My 1-Day MFIT Trial Workout' : 'Liberar Treino de Teste no MFIT'; }
-					return;
-				}
+				const leadResult = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (function () { const cc = fd.phone_country === "other" ? String(fd.phone_country_code || "").replace(/\D/g, "") : String(fd.phone_country || "+55").replace(/\D/g, ""); let d = String(fd.whatsapp || "").replace(/\D/g, ""); if (cc && d.startsWith(cc) && d.length > cc.length + 8) d = d.slice(cc.length); return "+" + cc + d; })(), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, ...rkAttribution(), lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
+					if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
+				});
+				saved = !!(leadResult && leadResult.saved); duplicateLead = !!(leadResult && leadResult.duplicate); if (saved) rkClearSubmissionId('comecar-onboarding');
+				if (!saved) window.rkTrack('onboarding_lead_submit_failed', { lead_saved: false, status: leadResult ? leadResult.status : 0, attempts: leadResult ? leadResult.attempts : 0, ambiguous: !!(leadResult && leadResult.ambiguous), reason: leadResult ? leadResult.reason : 'unknown' });
+				} catch (_) { saved = false; window.rkTrack('onboarding_lead_submit_failed', { lead_saved: false, status: 0, attempts: 0, ambiguous: true, reason: 'exception' }); } finally {
+				// API do lead nao e barreira: falha/timeout nao bloqueia acesso.
 				const doneBox = document.getElementById('rk-onb-done');
 				const firstName = (fd.nome || 'Aluno').split(' ')[0];
 				const nameEl = document.getElementById('rk-onb-done-name');
 				if (nameEl) nameEl.textContent = firstName;
 				leadForm.style.display = 'none';
 				if (doneBox) doneBox.style.display = 'block';
-				window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier });
+				if (saved) window.rkTrack('onboarding_lead_submit', { lead_saved: true, event_id: submissionId });
+				}
 			});
 		}
 		showStep(0);
@@ -817,15 +909,8 @@ document.addEventListener('DOMContentLoaded', function () {
 				const fd = Object.fromEntries(new FormData(form));
 				const btn = form.querySelector('button[type="submit"]');
 				if (btn) { btn.disabled = true; btn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
-				let ok = false;
-				try {
-					const res = await fetch('/api/lead', {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ ...fd, consent: true, lang: currentLang, origem: 'suporte', pagina: location.pathname })
-					});
-					ok = res.ok;
-				} catch (_) {}
+				if (!form.dataset.submissionId) form.dataset.submissionId = rkStoredSubmissionId('suporte');
+				const ok = (await rkPostLeadWithRetry({ ...fd, consent: !!(form.querySelector('input[name="consent"]') || {}).checked, consent_text_version: 'privacy-terms-v1', lang: currentLang, origem: 'suporte', pagina: location.pathname, client_submission_id: form.dataset.submissionId }, form.dataset.submissionId)).saved;
 				const msg = form.querySelector('.rk-form-msg');
 				if (msg) {
 					msg.style.display = 'block';
@@ -833,20 +918,15 @@ document.addEventListener('DOMContentLoaded', function () {
 						? (currentLang === 'en' ? 'Message sent. We will reply to the email you provided.' : 'Mensagem enviada. Responderemos no e-mail que você informou.')
 						: (currentLang === 'en' ? 'We could not send your message. Please try again in a moment.' : 'Não conseguimos enviar sua mensagem. Tente novamente em instantes.');
 				}
-				if (ok && btn) btn.style.display = 'none';
+				if (ok) rkClearSubmissionId('suporte'); if (ok && btn) btn.style.display = 'none';
 				else if (btn) { btn.disabled = false; btn.textContent = currentLang === 'en' ? 'Send Message' : 'Enviar Mensagem'; }
 				return;
 			}
 			if (form.getAttribute('data-static-form') === '1') {
 				e.preventDefault();
 				const fd = Object.fromEntries(new FormData(form));
-				try {
-					await fetch('/api/lead', {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, consent: !!(form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' })
-					});
-				} catch (_) {}
+				if (!form.dataset.submissionId) form.dataset.submissionId = rkStoredSubmissionId('material:' + location.pathname);
+				const _r = await rkPostLeadWithRetry({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, ...rkAttribution(), client_submission_id: form.dataset.submissionId, consent: !!(form.querySelector('input[name="consent"]') || form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelector('input[name="marketing_opt_in"]') || form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' }, form.dataset.submissionId);
 				const msg = form.querySelector('.rk-form-msg');
 				if (msg) {
 					msg.style.display = 'block';
@@ -867,7 +947,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				}
 				const btn = form.querySelector('button[type="submit"]');
 				if (btn) btn.style.display = 'none';
-				window.rkTrack('resource_lead_submit', { resource_path: location.pathname });
+				if (_r && _r.saved) { rkClearSubmissionId('material:' + location.pathname); window.rkTrack('resource_lead_submit', { resource_path: location.pathname, lead_saved: true, event_id: form.dataset.submissionId }); }
 			}
 		});
 	});
