@@ -39,7 +39,7 @@ export function resolveStripeEnvironment(
       'APP_ENVIRONMENT inválido: use production, homologation, development ou test.',
     );
   }
-  const appEnvironment = raw as AppEnvironment;
+  const appEnvironment: AppEnvironment = raw;
   const derived = appEnvironment === 'production';
   const explicit = get('STRIPE_EXPECTED_LIVEMODE')?.trim().toLowerCase();
   if (explicit !== undefined && explicit !== '') {
