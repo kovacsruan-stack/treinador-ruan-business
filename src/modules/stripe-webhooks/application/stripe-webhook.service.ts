@@ -15,6 +15,11 @@ import {
   ProductBillingType,
 } from '@prisma/client';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
+import {
+  isStripeSessionPaid,
+  resolveStripeEnvironment,
+  stripeEventMatchesEnvironment,
+} from '../../../shared/stripe-environment';
 import { MetaConversionsService } from '../../meta-marketing/application/meta-conversions.service';
 import { WhatsAppAccessStatus } from '../../whatsapp-access/domain/whatsapp-access.policy';
 import { IntegrationConfigService } from '../../integrations/application/integration-config.service';
@@ -37,6 +42,7 @@ export class StripeWebhookService {
   private readonly logger = new Logger(StripeWebhookService.name);
   private readonly stripe: Stripe | null;
   private readonly webhookSecret: string | null;
+  private readonly config: ConfigService;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -46,6 +52,7 @@ export class StripeWebhookService {
     @Optional() private readonly leadFollowUps?: LeadFollowUpService,
     @Optional() private readonly studentRetention?: StudentRetentionService,
   ) {
+    this.config = config;
     const apiKey = config.get<string>('STRIPE_SECRET_KEY');
     this.webhookSecret = config.get<string>('STRIPE_WEBHOOK_SECRET') ?? null;
     this.stripe = apiKey ? new Stripe(apiKey) : null;
@@ -339,6 +346,28 @@ export class StripeWebhookService {
                 status: 'PROCESSING',
               },
             });
+          }
+
+          const stripeEnv = resolveStripeEnvironment((key) =>
+            this.config.get<string>(key),
+          );
+          if (!stripeEventMatchesEnvironment(event.livemode, stripeEnv)) {
+            await tx.auditLog.create({
+              data: {
+                actorType: 'SYSTEM',
+                actorId: 'stripe-webhook',
+                action: 'STRIPE_EVENT_LIVEMODE_MISMATCH_IGNORED',
+                entityType: 'STRIPE_EVENT',
+                entityId: event.id,
+                metadata: {
+                  eventType: event.type,
+                  eventLivemode: event.livemode,
+                  appEnvironment: stripeEnv.appEnvironment,
+                  expectedLivemode: stripeEnv.expectedLivemode,
+                },
+              },
+            });
+            return { received: true, duplicate: true } as const;
           }
 
           switch (event.type) {
@@ -704,10 +733,7 @@ export class StripeWebhookService {
     tx: Prisma.TransactionClient,
     session: Stripe.Checkout.Session,
   ): Promise<void> {
-    if (
-      session.payment_status !== 'paid' &&
-      session.payment_status !== 'no_payment_required'
-    ) {
+    if (!isStripeSessionPaid(session.payment_status)) {
       return;
     }
     if (session.mode !== 'payment') {
@@ -870,11 +896,7 @@ export class StripeWebhookService {
     session: Stripe.Checkout.Session,
     orderIdOverride?: string,
   ): Promise<void> {
-    if (
-      session.payment_status !== 'paid' &&
-      session.payment_status !== 'no_payment_required'
-    )
-      return;
+    if (!isStripeSessionPaid(session.payment_status)) return;
     const orderId = orderIdOverride ?? session.metadata?.orderId;
     if (!orderId) return;
 

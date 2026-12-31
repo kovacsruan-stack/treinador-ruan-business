@@ -86,7 +86,8 @@ Repita a entrega do mesmo `event.id` usando a funcionalidade de resend do Dashbo
 - Assinatura ausente, corpo bruto ausente ou assinatura invalida: HTTP 400, sem persistencia.
 - Credenciais Stripe ausentes: HTTP 503, sem persistencia.
 - Mesmo `event.id` entregue mais de uma vez: sucesso idempotente.
-- Checkout concluido sem `payment_status=paid` ou `no_payment_required`: nenhum pedido marcado como pago.
+- Checkout concluido sem `payment_status=paid`: nenhum pedido marcado como pago. `no_payment_required` (cupom 100%/sessao gratuita) tambem NAO marca PAID, nao concede acesso MFIT e nao dispara Purchase.
+- Evento com `livemode` divergente de `APP_ENVIRONMENT` (live em homologacao ou test em producao): ignorado com auditoria `STRIPE_EVENT_LIVEMODE_MISMATCH_IGNORED`, sem efeito comercial.
 - Checkout com pedido inexistente ou associacao de sessao divergente: nenhum acesso concedido; registrar/observar erro conforme o caso.
 - `invoice.paid`: atualizar `paidThrough` e reativar somente os acessos elegiveis.
 - `invoice.payment_failed`: preservar acesso apenas ate o fim do periodo ja pago; apos a expiracao, aplicar bloqueio/recovery conforme consentimento.

@@ -17,15 +17,7 @@ const products = [
     billingType: ProductBillingType.ONE_TIME,
     billingInterval: null,
   },
-  {
-    code: 'CLUBE-TREINADOR-RUAN',
-    name: 'Clube Treinador Ruan',
-    description:
-      'Assinatura mensal com acesso a biblioteca do Clube, um conteudo tecnico ou educativo por semana, um desafio mensal e pelo menos uma atualizacao de material por mes. Nao inclui prescricao individualizada.',
-    price: '39.90',
-    billingType: ProductBillingType.RECURRING,
-    billingInterval: BillingInterval.MONTHLY,
-  },
+  // CLUBE-TREINADOR-RUAN: sem oferta/preco aprovados; nao semear.
   {
     code: 'CONSULTORIA-ACOMPANHADA',
     name: 'Consultoria Acompanhada',
@@ -37,6 +29,8 @@ const products = [
   },
 ] as const;
 
+// Preco unico aprovado: Essencial US$ 29.90, Consultoria US$ 89/mes.
+// Um unico price USD mundial (conversao de moeda e do Adaptive Pricing).
 const marketPrices: Record<
   string,
   Array<{
@@ -78,14 +72,11 @@ async function main(): Promise<void> {
         currency: 'USD',
         status: ProductStatus.DRAFT,
       },
+      // Rerun do seed nunca rebaixa produto ativo nem sobrescreve
+      // preco/moeda/status ja configurados (homologacao ou producao).
       update: {
         name: product.name,
         description: product.description,
-        price: product.price,
-        billingType: product.billingType,
-        billingInterval: product.billingInterval,
-        currency: 'USD',
-        status: ProductStatus.DRAFT,
       },
     });
     for (const price of marketPrices[product.code] ?? []) {
