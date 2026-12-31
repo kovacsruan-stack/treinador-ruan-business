@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', function () {
 	}
 	const rkTracked = new Set();
 	function rkAttribution() {
+		// P0: UTM/fbclid sao dados de marketing; sem consentimento nao vao no lead.
+		if (!hasTrackingConsent()) return {};
 		try {
 			const p = new URLSearchParams(location.search);
 			const cleanUtm = function (v) { const t = String(v || '').trim().toLowerCase().slice(0, 255); return /^[a-z0-9][a-z0-9._-]*$/.test(t) ? t : undefined; };
@@ -41,7 +43,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		try {
 			if (!diagnosticOnly && typeof window.fbq === 'function') {
 				const fbOptions = eventId ? { eventID: eventId } : undefined;
-				if (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit') { window.fbq('track', 'CompleteRegistration', cleanParams, fbOptions); if (window.rkTrackConversion) window.rkTrackConversion('lead', cleanParams); }
+				if (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit') { /* P0: um unico caminho dispara CompleteRegistration (tracking.js dedupe por event_id); fbq direto so se tracking.js ausente. */ if (window.rkTrackConversion) window.rkTrackConversion('lead', cleanParams); else window.fbq('track', 'CompleteRegistration', cleanParams, fbOptions); }
 				else if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', cleanParams, fbOptions);
 				else window.fbq('trackCustom', eventName, cleanParams, fbOptions);
 				dispatched = true;
@@ -431,6 +433,11 @@ document.addEventListener('DOMContentLoaded', function () {
 	let langChosenByUser = false;
 	function savedLang() {
 		try {
+			const q = new URLSearchParams(location.search).get('lang');
+			if (q === 'en' || q === 'pt') return q;
+			if (location.pathname === '/en' || location.pathname.indexOf('/en/') === 0) return 'en';
+		} catch (_) {}
+		try {
 			const v = localStorage.getItem('rk_lang_override');
 			if (v === 'pt' || v === 'en') return v;
 		} catch (_) {}
@@ -752,7 +759,30 @@ document.addEventListener('DOMContentLoaded', function () {
 	// abort ou falha de rede são ambíguos: o servidor pode ter gravado o lead,
 	// então não reenviar automaticamente. Nos retries permitidos, payload e
 	// Idempotency-Key/client_submission_id permanecem idênticos.
-	async function rkPostLeadWithRetry(payload, submissionId, onRetry) {
+	// P1: lead que falhou nao se perde; fila local (mesmo submissionId/idempotencia)
+	// reenviada na proxima visita, expira em 7 dias, conversao so se nao duplicado.
+	function rkQueuePendingLead(payload, submissionId, meta) {
+		try {
+			const key = 'rk-pending-leads';
+			const list = JSON.parse(localStorage.getItem(key) || '[]').filter(function (x) { return x && x.submissionId !== submissionId; });
+			list.push({ payload: payload, submissionId: submissionId, event: (meta && meta.event) || '', queuedAt: Date.now() });
+			localStorage.setItem(key, JSON.stringify(list.slice(-5)));
+		} catch (_) {}
+	}
+	async function rkFlushPendingLeads() {
+		let list = [];
+		try { list = JSON.parse(localStorage.getItem('rk-pending-leads') || '[]'); } catch (_) { return; }
+		if (!Array.isArray(list) || !list.length) return;
+		const keep = [];
+		for (const item of list) {
+			if (!item || Date.now() - (item.queuedAt || 0) > 7 * 24 * 3600 * 1000) continue;
+			const r = await rkPostLeadWithRetry(item.payload, item.submissionId, null, { noQueue: true });
+			if (r && r.saved) { if (!r.duplicate && item.event) window.rkTrack(item.event, { lead_saved: true, event_id: item.submissionId }); }
+			else keep.push(item);
+		}
+		try { if (keep.length) localStorage.setItem('rk-pending-leads', JSON.stringify(keep)); else localStorage.removeItem('rk-pending-leads'); } catch (_) {}
+	}
+	async function rkPostLeadWithRetry(payload, submissionId, onRetry, meta) {
 		const delays = [0, 2000, 5000];
 		let lastStatus = 0;
 		for (let attempt = 0; attempt < delays.length; attempt += 1) {
@@ -775,14 +805,14 @@ document.addEventListener('DOMContentLoaded', function () {
 				lastStatus = res.status;
 				if (res.ok) { let body = null; try { body = await res.json(); } catch (_) {} return { saved: true, duplicate: !!(body && body.duplicate), status: res.status, attempts: attempt + 1, ambiguous: false }; }
 				if (!(res.status === 409 || res.status === 502 || res.status === 503 || res.status === 429)) {
-					return { saved: false, status: res.status, attempts: attempt + 1, ambiguous: false, reason: 'http_' + res.status };
+					const fail = { saved: false, status: res.status, attempts: attempt + 1, ambiguous: false, reason: 'http_' + res.status }; if (!(meta && meta.noQueue)) rkQueuePendingLead(payload, submissionId, meta); return fail;
 				}
 			} catch (_) {
 				// Retry seguro: mesmo submissionId, dedupe persistente no servidor.
-				if (attempt === delays.length - 1) return { saved: false, status: lastStatus, attempts: attempt + 1, ambiguous: true, reason: 'timeout_or_network' };
+				if (attempt === delays.length - 1) { const fail = { saved: false, status: lastStatus, attempts: attempt + 1, ambiguous: true, reason: 'timeout_or_network' }; if (!(meta && meta.noQueue)) rkQueuePendingLead(payload, submissionId, meta); return fail; }
 			}
 		}
-		return { saved: false, status: lastStatus, attempts: delays.length, ambiguous: false, reason: 'http_' + lastStatus };
+		const fail = { saved: false, status: lastStatus, attempts: delays.length, ambiguous: false, reason: 'http_' + lastStatus }; if (!(meta && meta.noQueue)) rkQueuePendingLead(payload, submissionId, meta); return fail;
 	}
 	function rkNewSubmissionId() {
 		if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -802,6 +832,7 @@ document.addEventListener('DOMContentLoaded', function () {
 	function rkClearSubmissionId(scope) {
 		try { sessionStorage.removeItem('rk-submission:' + scope); } catch (_) {}
 	}
+	rkFlushPendingLeads();
 
 
 	// =========================================================
@@ -881,7 +912,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				try {
 				const leadResult = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (function () { const cc = fd.phone_country === "other" ? String(fd.phone_country_code || "").replace(/\D/g, "") : String(fd.phone_country || "+55").replace(/\D/g, ""); let d = String(fd.whatsapp || "").replace(/\D/g, ""); if (cc && d.startsWith(cc) && d.length > cc.length + 8) d = d.slice(cc.length); return "+" + cc + d; })(), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, ...rkAttribution(), lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
 					if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
-				});
+				}, { event: 'onboarding_lead_submit' });
 				saved = !!(leadResult && leadResult.saved); duplicateLead = !!(leadResult && leadResult.duplicate); if (saved) rkClearSubmissionId('comecar-onboarding');
 				if (!saved) window.rkTrack('onboarding_lead_submit_failed', { lead_saved: false, status: leadResult ? leadResult.status : 0, attempts: leadResult ? leadResult.attempts : 0, ambiguous: !!(leadResult && leadResult.ambiguous), reason: leadResult ? leadResult.reason : 'unknown' });
 				} catch (_) { saved = false; window.rkTrack('onboarding_lead_submit_failed', { lead_saved: false, status: 0, attempts: 0, ambiguous: true, reason: 'exception' }); } finally {
@@ -892,7 +923,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				if (nameEl) nameEl.textContent = firstName;
 				leadForm.style.display = 'none';
 				if (doneBox) doneBox.style.display = 'block';
-				if (saved) window.rkTrack('onboarding_lead_submit', { lead_saved: true, event_id: submissionId });
+				if (saved && !duplicateLead) window.rkTrack('onboarding_lead_submit', { lead_saved: true, event_id: submissionId });
 				}
 			});
 		}
@@ -926,7 +957,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				e.preventDefault();
 				const fd = Object.fromEntries(new FormData(form));
 				if (!form.dataset.submissionId) form.dataset.submissionId = rkStoredSubmissionId('material:' + location.pathname);
-				const _r = await rkPostLeadWithRetry({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, ...rkAttribution(), client_submission_id: form.dataset.submissionId, consent: !!(form.querySelector('input[name="consent"]') || form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelector('input[name="marketing_opt_in"]') || form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' }, form.dataset.submissionId);
+				const _r = await rkPostLeadWithRetry({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, ...rkAttribution(), client_submission_id: form.dataset.submissionId, consent: !!(form.querySelector('input[name="consent"]') || form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelector('input[name="marketing_opt_in"]') || form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' }, form.dataset.submissionId, null, { event: 'resource_lead_submit' });
 				const msg = form.querySelector('.rk-form-msg');
 				if (msg) {
 					msg.style.display = 'block';
@@ -947,7 +978,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				}
 				const btn = form.querySelector('button[type="submit"]');
 				if (btn) btn.style.display = 'none';
-				if (_r && _r.saved) { rkClearSubmissionId('material:' + location.pathname); window.rkTrack('resource_lead_submit', { resource_path: location.pathname, lead_saved: true, event_id: form.dataset.submissionId }); }
+				if (_r && _r.saved) { rkClearSubmissionId('material:' + location.pathname); if (!_r.duplicate) window.rkTrack('resource_lead_submit', { resource_path: location.pathname, lead_saved: true, event_id: form.dataset.submissionId }); }
 			}
 		});
 	});

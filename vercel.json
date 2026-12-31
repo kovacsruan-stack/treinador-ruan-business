@@ -173,5 +173,23 @@
       "path": "/api/lead-outbox",
       "schedule": "0 3 * * *"
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/en",
+      "destination": "/?lang=en"
+    },
+    {
+      "source": "/en/",
+      "destination": "/?lang=en"
+    },
+    {
+      "source": "/en/comecar",
+      "destination": "/comecar/?lang=en"
+    },
+    {
+      "source": "/en/comecar/",
+      "destination": "/comecar/?lang=en"
+    }
   ]
 }
