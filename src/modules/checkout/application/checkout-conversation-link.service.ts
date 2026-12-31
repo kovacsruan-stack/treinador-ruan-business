@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { timingSafeEqual } from 'node:crypto';
 import Stripe from 'stripe';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
+import { isStripeSessionPaid } from '../../../shared/stripe-environment';
 import {
   createCheckoutAccessTokenSignature,
   signCheckoutAccessToken,
@@ -99,10 +100,7 @@ export class CheckoutConversationLinkService {
       );
     }
 
-    if (
-      session.payment_status !== 'paid' &&
-      session.payment_status !== 'no_payment_required'
-    ) {
+    if (!isStripeSessionPaid(session.payment_status)) {
       return { status: 'PROCESSING' };
     }
 

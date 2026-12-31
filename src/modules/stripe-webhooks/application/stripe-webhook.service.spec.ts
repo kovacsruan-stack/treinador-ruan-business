@@ -1913,6 +1913,29 @@ describe('StripeWebhookService subscription and checkout lifecycle', () => {
     expect(tx.order.findUnique).not.toHaveBeenCalled();
     expect(tx.order.update).not.toHaveBeenCalled();
   });
+
+  it('does not complete a no_payment_required session (free/100% coupon)', async () => {
+    const tx = {
+      order: { findUnique: jest.fn(), update: jest.fn() },
+      journey: { upsert: jest.fn() },
+      auditLog: { create: jest.fn() },
+    };
+
+    await service['completeCheckout'](
+      tx as never,
+      {
+        id: 'cs_free_1',
+        payment_status: 'no_payment_required',
+        amount_total: 0,
+        currency: 'usd',
+        metadata: { orderId: 'order-1' },
+      } as never,
+    );
+
+    expect(tx.order.findUnique).not.toHaveBeenCalled();
+    expect(tx.order.update).not.toHaveBeenCalled();
+    expect(tx.journey.upsert).not.toHaveBeenCalled();
+  });
 });
 
 describe('StripeWebhookService direct Checkout lifecycle', () => {

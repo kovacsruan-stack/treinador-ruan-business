@@ -19,6 +19,10 @@ import {
 } from '@prisma/client';
 import Stripe from 'stripe';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service';
+import {
+  assertStripeKeyMatchesEnvironment,
+  resolveStripeEnvironment,
+} from '../../../shared/stripe-environment';
 import { CreateCheckoutDto } from '../presentation/dto/create-checkout.dto';
 import { signCheckoutAccessToken } from './checkout-access-token';
 import {
@@ -73,6 +77,10 @@ export class CheckoutService {
           );
         const secretKey = resolved.decryptedSecrets.secretKey?.trim();
         if (secretKey) {
+          assertStripeKeyMatchesEnvironment(
+            secretKey,
+            resolveStripeEnvironment((key) => this.config.get<string>(key)),
+          );
           return new Stripe(secretKey);
         }
       } catch {
@@ -80,6 +88,13 @@ export class CheckoutService {
       }
     }
     if (this.stripe) {
+      const secretKey = this.config.get<string>('STRIPE_SECRET_KEY');
+      if (secretKey) {
+        assertStripeKeyMatchesEnvironment(
+          secretKey,
+          resolveStripeEnvironment((key) => this.config.get<string>(key)),
+        );
+      }
       return this.stripe;
     }
     throw new ServiceUnavailableException('Checkout ainda não configurado.');
@@ -742,8 +757,9 @@ export class CheckoutService {
       orderId: order.id,
       localCustomerId: order.customerId,
       productCode: product.code,
-      environment:
-        this.config.get<string>('NODE_ENV') === 'production' ? 'live' : 'test',
+      environment: resolveStripeEnvironment((key) =>
+        this.config.get<string>(key),
+      ).appEnvironment,
       product_code: product.code,
       idempotency_key: idempotencyKey,
       ...CHECKOUT_METADATA,
