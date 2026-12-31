@@ -5,8 +5,8 @@ document.addEventListener('DOMContentLoaded', function () {
 	window.dataLayer = window.dataLayer || [];
 	function hasTrackingConsent() {
 		try {
-			const c = localStorage.getItem('rk_cookie_consent') || localStorage.getItem('cookie_consent');
-			return c === 'accepted';
+			const c = localStorage.getItem('tr_marketing_consent') || localStorage.getItem('rk_cookie_consent') || localStorage.getItem('cookie_consent') || localStorage.getItem('ga-consent');
+			return c === 'accepted' || c === 'yes';
 		} catch (_) { return false; }
 	}
 	const rkTracked = new Set();
@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		if (eventId) cleanParams.event_id = eventId;
 		delete cleanParams.eventID;
 		// Never send personal data to GA4/Meta.
-		['email','phone','whatsapp','nome','name','telefone'].forEach(function (k) { delete cleanParams[k]; });
+		['email','phone','whatsapp','nome','name','telefone','goal','level','barrier','objetivo','nivel','barreira','questionario','questionnaire','health','saude','injury','lesao','pain','dor'].forEach(function (k) { delete cleanParams[k]; });
 		const payload = Object.assign({ event: eventName, page_path: location.pathname, lang: document.documentElement.lang || 'pt-BR' }, cleanParams);
 		let dispatched = false;
 		try { window.dataLayer.push(payload); } catch (_) {} // dataLayer alone is not a conversion dispatch: do not burn the dedupe key
@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		try {
 			if (!diagnosticOnly && typeof window.fbq === 'function') {
 				const fbOptions = eventId ? { eventID: eventId } : undefined;
-				if (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit') window.fbq('track', 'Lead', cleanParams, fbOptions);
+				if (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit') { window.fbq('track', 'CompleteRegistration', cleanParams, fbOptions); if (window.rkTrackConversion) window.rkTrackConversion('lead', cleanParams); }
 				else if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', cleanParams, fbOptions);
 				else window.fbq('trackCustom', eventName, cleanParams, fbOptions);
 				dispatched = true;
@@ -883,8 +883,8 @@ document.addEventListener('DOMContentLoaded', function () {
 					if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
 				});
 				saved = !!(leadResult && leadResult.saved); duplicateLead = !!(leadResult && leadResult.duplicate); if (saved) rkClearSubmissionId('comecar-onboarding');
-				if (!saved) window.rkTrack('onboarding_lead_submit_failed', { goal: state.goal, level: state.level, lead_saved: false, status: leadResult ? leadResult.status : 0, attempts: leadResult ? leadResult.attempts : 0, ambiguous: !!(leadResult && leadResult.ambiguous), reason: leadResult ? leadResult.reason : 'unknown' });
-				} catch (_) { saved = false; window.rkTrack('onboarding_lead_submit_failed', { goal: state.goal, level: state.level, lead_saved: false, status: 0, attempts: 0, ambiguous: true, reason: 'exception' }); } finally {
+				if (!saved) window.rkTrack('onboarding_lead_submit_failed', { lead_saved: false, status: leadResult ? leadResult.status : 0, attempts: leadResult ? leadResult.attempts : 0, ambiguous: !!(leadResult && leadResult.ambiguous), reason: leadResult ? leadResult.reason : 'unknown' });
+				} catch (_) { saved = false; window.rkTrack('onboarding_lead_submit_failed', { lead_saved: false, status: 0, attempts: 0, ambiguous: true, reason: 'exception' }); } finally {
 				// API do lead nao e barreira: falha/timeout nao bloqueia acesso.
 				const doneBox = document.getElementById('rk-onb-done');
 				const firstName = (fd.nome || 'Aluno').split(' ')[0];
@@ -892,7 +892,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				if (nameEl) nameEl.textContent = firstName;
 				leadForm.style.display = 'none';
 				if (doneBox) doneBox.style.display = 'block';
-				if (saved) window.rkTrack('onboarding_lead_submit', { goal: state.goal, level: state.level, barrier: state.barrier, lead_saved: true, event_id: submissionId });
+				if (saved) window.rkTrack('onboarding_lead_submit', { lead_saved: true, event_id: submissionId });
 				}
 			});
 		}
