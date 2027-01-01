@@ -227,15 +227,66 @@ export function validateEnvironment(config: Environment): Environment {
     );
   }
 
-  const stripeKeyMode = stripeSecretKey?.match(/^(?:sk|rk)_(test|live)_/)?.[1];
-  if (stripeSecretKey && nodeEnv === 'production' && stripeKeyMode !== 'live') {
+  // Fonte única de ambiente: APP_ENVIRONMENT. NODE_ENV=production também é
+  // o modo do processo em homologação (Render), então quem decide test x
+  // live é APP_ENVIRONMENT, nunca NODE_ENV sozinho.
+  const appEnvironment = readString(config, 'APP_ENVIRONMENT')?.toLowerCase();
+  if (
+    appEnvironment !== undefined &&
+    !['production', 'homologation', 'development', 'test'].includes(
+      appEnvironment,
+    )
+  ) {
     throw new Error(
-      'Invalid environment configuration: production must use a live-mode Stripe secret key.',
+      'Invalid environment configuration: APP_ENVIRONMENT must be production, homologation, development or test.',
     );
   }
-  if (stripeSecretKey && nodeEnv !== 'production' && stripeKeyMode !== 'test') {
+  if (nodeEnv === 'production' && !appEnvironment) {
     throw new Error(
-      'Invalid environment configuration: non-production environments must use a test-mode Stripe secret key.',
+      'Invalid environment configuration: APP_ENVIRONMENT is required when NODE_ENV=production (production or homologation).',
+    );
+  }
+  const legacyAppEnv = readString(config, 'APP_ENV')?.toLowerCase();
+  if (legacyAppEnv) {
+    const mapped = legacyAppEnv === 'staging' ? 'homologation' : legacyAppEnv;
+    if (!appEnvironment || mapped !== appEnvironment) {
+      throw new Error(
+        'Invalid environment configuration: APP_ENV diverges from APP_ENVIRONMENT; use APP_ENVIRONMENT only.',
+      );
+    }
+  }
+  const legacyStripeMode = readString(config, 'STRIPE_MODE')?.toLowerCase();
+  if (legacyStripeMode) {
+    const expectedMode = appEnvironment === 'production' ? 'live' : 'test';
+    if (!appEnvironment || legacyStripeMode !== expectedMode) {
+      throw new Error(
+        'Invalid environment configuration: STRIPE_MODE diverges from APP_ENVIRONMENT; use APP_ENVIRONMENT only.',
+      );
+    }
+  }
+  const stripeKeyMode = stripeSecretKey?.match(/^(?:sk|rk)_(test|live)_/)?.[1];
+  if (
+    stripeSecretKey &&
+    appEnvironment === 'production' &&
+    stripeKeyMode !== 'live'
+  ) {
+    throw new Error(
+      'Invalid environment configuration: APP_ENVIRONMENT=production must use a live-mode Stripe secret key.',
+    );
+  }
+  if (
+    stripeSecretKey &&
+    appEnvironment !== undefined &&
+    appEnvironment !== 'production' &&
+    stripeKeyMode !== 'test'
+  ) {
+    throw new Error(
+      'Invalid environment configuration: APP_ENVIRONMENT other than production must use a test-mode Stripe secret key.',
+    );
+  }
+  if (stripeSecretKey && !appEnvironment && stripeKeyMode !== 'test') {
+    throw new Error(
+      'Invalid environment configuration: without APP_ENVIRONMENT only a test-mode Stripe secret key is allowed.',
     );
   }
 
@@ -255,6 +306,22 @@ export function validateEnvironment(config: Environment): Environment {
     if (!publicWhatsAppNumber) {
       throw new Error(
         'Invalid environment configuration: WHATSAPP_PUBLIC_NUMBER is required when checkout is enabled.',
+      );
+    }
+  }
+
+  const whatsappAllowlist = readString(config, 'WHATSAPP_TEST_ALLOWLIST');
+  if (whatsappAllowlist) {
+    const entries = whatsappAllowlist
+      .split(',')
+      .map((entry) => entry.replace(/\D/g, ''))
+      .filter(Boolean);
+    if (
+      entries.length === 0 ||
+      entries.some((entry) => !/^\d{8,15}$/.test(entry))
+    ) {
+      throw new Error(
+        'Invalid environment configuration: WHATSAPP_TEST_ALLOWLIST must be comma-separated E.164 numbers.',
       );
     }
   }
