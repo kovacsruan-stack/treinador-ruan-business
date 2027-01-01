@@ -4,4 +4,9 @@ Disallow: /terms.html
 Disallow: /privacy.html
 Disallow: /404.html
 
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /bodycoach-preview
+Disallow: /bodycoach-preview.html
+Disallow: /api/
 Sitemap: https://treinador-ruan-business.vercel.app/sitemap.xml

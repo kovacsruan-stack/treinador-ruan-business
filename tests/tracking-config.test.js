@@ -66,15 +66,14 @@ test('rejects invented or malformed identifiers', () => {
 });
 
 test('browser inits each pixel once and tracks once per event', () => {
-  for (const file of ['public/assets/tracking.js', 'public/assets/site.js']) {
-    const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-    assert.match(source, /config\.metaPixelIds/, file);
-    assert.match(source, /__rkPixelsInit/, file);
-    assert.match(source, /fbq\('init', id\)/, file);
-    // Conversao vai por trackSingle explicito em cada pixel (isola o
-    // Treinador 3 do Matriz); nunca um track generico para conversao.
-    assert.match(source, /trackSingle/, file);
-  }
+  const tracking = fs.readFileSync(path.join(__dirname, '..', 'public/assets/tracking.js'), 'utf8');
+  const site = fs.readFileSync(path.join(__dirname, '..', 'public/assets/site.js'), 'utf8');
+  assert.match(tracking, /config\.metaPixelIds/);
+  assert.match(tracking, /__rkPixelsInit/);
+  assert.match(tracking, /fbq\('init', id\)/);
+  assert.match(tracking, /trackSingle/);
+  assert.doesNotMatch(site, /fbq\('init'/);
+  assert.doesNotMatch(site, /fbq\('track/);
 });
 
 test('PageView has a single owner and cache-busted loaders', () => {
@@ -89,11 +88,11 @@ test('PageView has a single owner and cache-busted loaders', () => {
   assert.match(tracking, /__rkPageViewSent/);
   assert.doesNotMatch(tracking, /!window\.__rkSiteJs\) track\('PageView'/);
   assert.doesNotMatch(site, /trackMetaEvent\('PageView'\)/);
-  assert.match(site, /tracking\.js\?v=6/);
+  assert.match(site, /tracking\.js\?v=7/);
   for (const file of ['public/index.html', 'public/comecar/index.html']) {
     assert.match(
       fs.readFileSync(path.join(__dirname, '..', file), 'utf8'),
-      /site\.js\?v=6/,
+      /site\.js\?v=7/,
       file,
     );
   }
@@ -112,13 +111,12 @@ test('CompleteRegistration carries test_event_code from Test Events session', ()
   assert.match(tracking, /restoreTestEventCodeInUrl/);
   assert.match(tracking, /test_event_code: testCode/);
   // Fallback sem tracking.js e caminho do onboarding tambem levam o codigo.
-  assert.match(site, /test_event_code: testCode/);
   assert.match(unified, /cleanParams\.test_event_code = testCode/);
-  assert.match(unified, /options\.test_event_code = testCode/);
+  assert.match(unified, /meta_test_event_code = rkTestEventCode\(\)/);
   assert.match(unified, /concat\(\['test_event_code'\]\)/);
   // Cache: loaders novos na home e no /comecar.
   for (const file of ['public/index.html', 'public/comecar/index.html']) {
-    assert.match(read(file), /ruan-unified\.js\?v=22/, file);
+    assert.match(read(file), /ruan-unified\.js\?v=23/, file);
   }
 });
 
@@ -133,12 +131,10 @@ test('CompleteRegistration queues until pixel init and fires for duplicate lead'
   assert.match(tracking, /1363609741532417/);
   // Conversao nao exige fbq pronto nem e suprimida por duplicate do servidor
   // (dedupe continua por submissionId/event_id).
-  assert.match(unified, /enfileira ate o pixel inicializar/);
-  assert.match(
-    unified,
-    /if \(saved\) window\.rkTrack\('onboarding_lead_submit'/,
-  );
-  assert.doesNotMatch(unified, /saved && !duplicateLead/);
+  assert.match(tracking, /pendingTracks/);
+  assert.match(unified, /leadResult && leadResult\.saved/);
+  assert.match(unified, /window\.rkTrack\('onboarding_lead_submit'/);
+  assert.doesNotMatch(unified, /API do lead nao e barreira/);
 });
 
 test('CompleteRegistration uses trackSingle per pixel and CAPI mirrors it', () => {
@@ -150,10 +146,10 @@ test('CompleteRegistration uses trackSingle per pixel and CAPI mirrors it', () =
   const lead = read('api/lead.js');
   assert.match(tracking, /TRACK_SINGLE_EVENTS/);
   assert.match(tracking, /fbq\('trackSingle', id, metaEvent/);
-  assert.match(site, /fbq\('trackSingle', id, name/);
-  assert.match(unified, /fbq\('trackSingle', id, 'CompleteRegistration'/);
+  assert.doesNotMatch(site, /fbq\('trackSingle'/);
+  assert.doesNotMatch(unified, /fbq\('trackSingle'/);
   // Cliente manda consentimento/test code/cookies so com consentimento.
-  assert.match(unified, /marketing_tracking_consent = true/);
+  assert.match(unified, /marketing_tracking_consent = consent/);
   assert.match(unified, /meta_test_event_code = rkTestEventCode\(\)/);
   // Servidor: CAPI com mesmo event_id, test_event_code no topo (fora de
   // data), e-mail/telefone hasheados, token por pixel via env.

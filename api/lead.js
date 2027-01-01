@@ -22,7 +22,7 @@ const MAX_BODY_BYTES = 32 * 1024;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_DEFAULT = 10;
 const WEBHOOK_TIMEOUT_MS = 8000;
-const TRIAL_URL = 'https://www.mfitpersonal.com.br/157r';
+const TRIAL_URL = 'https://desafio.mfitpersonal.com.br/desafio/157r';
 const LEAD_WEBHOOK_PATH = '/api/v1/leads/site';
 function resolveLeadWebhookUrl(raw) {
   const value = String(raw || '').trim();
@@ -41,6 +41,7 @@ const DEFAULT_ALLOWED_ORIGINS = new Set([
 
 // Estado em memória (por instância quente). Não é fonte durável de verdade.
 const rateBuckets = new Map(); // ip -> number[] (timestamps)
+const invalidRateBuckets = new Map();
 
 function envOrigins() {
   return String(process.env.LEAD_ALLOWED_ORIGINS || '')
@@ -105,8 +106,8 @@ function clientIp(request) {
   return first || request.headers.get('x-real-ip') || 'unknown';
 }
 
-function rateLimit(ip) {
-  const max = Number.parseInt(process.env.LEAD_RATE_LIMIT_MAX || '', 10) || RATE_MAX_DEFAULT;
+function rateLimit(ip, consume = true, bucket = rateBuckets, maxOverride) {
+  const max = maxOverride || Number.parseInt(process.env.LEAD_RATE_LIMIT_MAX || '', 10) || RATE_MAX_DEFAULT;
   const now = Date.now();
   const cutoff = now - RATE_WINDOW_MS;
   // Limpeza oportunista para o Map não crescer sem limite numa instância quente.
@@ -115,14 +116,14 @@ function rateLimit(ip) {
       if (!stamps.some((t) => t > cutoff)) rateBuckets.delete(key);
     }
   }
-  const stamps = (rateBuckets.get(ip) || []).filter((t) => t > cutoff);
+  const stamps = (bucket.get(ip) || []).filter((t) => t > cutoff);
   if (stamps.length >= max) {
     const retryAfterSec = Math.max(1, Math.ceil((stamps[0] + RATE_WINDOW_MS - now) / 1000));
-    rateBuckets.set(ip, stamps);
+    bucket.set(ip, stamps);
     return { limited: true, retryAfterSec };
   }
-  stamps.push(now);
-  rateBuckets.set(ip, stamps);
+  if (consume) stamps.push(now);
+  bucket.set(ip, stamps);
   return { limited: false };
 }
 
@@ -325,6 +326,18 @@ function logEvent(event, detail) {
   // Nunca logar nome/e-mail/WhatsApp completos — só hash curto e metadados.
   console.info(JSON.stringify({ event, ...detail }));
 }
+function verifiedLeadFromEmail() {
+  const from = clean(process.env.LEAD_FROM_EMAIL, 254);
+  if (!from || /onboarding@resend\.dev/i.test(from)) return '';
+  return from;
+}
+function leadDeliveryChannels() {
+  const from = verifiedLeadFromEmail();
+  return [
+    ...(process.env.RESEND_API_KEY && process.env.LEAD_NOTIFY_EMAIL && from ? ['notify_email'] : []),
+    ...(((process.env.BREVO_API_KEY || process.env.RESEND_API_KEY) && from) ? ['participant_email'] : []),
+  ];
+}
 
 // --- Meta Conversions API: CompleteRegistration server-side -------------
 // Espelho do evento do navegador com o MESMO event_id
@@ -384,12 +397,22 @@ function buildMetaCapiPayload(input) {
   return payload;
 }
 async function sendMetaCompleteRegistration({ fields, request, eventId, shortHash }) {
-  if (!fields.meta || !fields.meta.marketing_tracking_consent) return;
-  const targets = metaCapiTargets().filter((t) => t.accessToken);
-  if (!targets.length) {
-    logEvent('meta_capi_skipped_no_token', { hash: shortHash });
-    return;
+  if (!fields.meta || !fields.meta.marketing_tracking_consent) {
+    logEvent('meta_capi_skipped', { hash: shortHash, reason: 'marketing_tracking_consent_absent' });
+    return { sent: false, reason: 'marketing_tracking_consent_absent' };
   }
+  const allTargets = metaCapiTargets();
+  const targets = allTargets.filter((t) => t.accessToken);
+  if (!allTargets.length) {
+    logEvent('meta_capi_skipped', { hash: shortHash, reason: 'target_empty' });
+    return { sent: false, reason: 'target_empty' };
+  }
+  if (!targets.length) {
+    logEvent('meta_capi_skipped', { hash: shortHash, reason: 'token_absent', pixels: allTargets.map((t) => t.pixelId) });
+    return { sent: false, reason: 'token_absent' };
+  }
+  const skippedPixels = allTargets.filter((t) => !t.accessToken).map((t) => t.pixelId);
+  if (skippedPixels.length) logEvent('meta_capi_target_skipped', { hash: shortHash, reason: 'token_absent', pixels: skippedPixels });
   const version =
     String(process.env.META_CONVERSIONS_API_VERSION || '').trim() || 'v27.0';
   const fbc =
@@ -426,15 +449,26 @@ async function sendMetaCompleteRegistration({ fields, request, eventId, shortHas
             signal: controller.signal,
           },
         );
-        return { pixel: target.pixelId, ok: res.ok, status: res.status };
+        let body = null;
+        try { body = await res.json(); } catch { body = null; }
+        return {
+          pixel: target.pixelId,
+          ok: res.ok && Number(body && body.events_received || 0) >= 1,
+          status: res.status,
+          events_received: Number(body && body.events_received || 0),
+          fbtrace_id: clean(body && body.fbtrace_id, 80) || undefined,
+          error_code: body && body.error ? body.error.code : undefined,
+          error_subcode: body && body.error ? body.error.error_subcode : undefined,
+        };
       } catch {
-        return { pixel: target.pixelId, ok: false, status: 0 };
+        return { pixel: target.pixelId, ok: false, status: 0, events_received: 0, error_code: 'network_or_timeout' };
       } finally {
         clearTimeout(timer);
       }
     }),
   );
   logEvent('meta_capi_complete_registration', { hash: shortHash, results });
+  return { sent: results.some((r) => r.ok), results };
 }
 
 async function handler(request) {
@@ -465,7 +499,7 @@ async function handler(request) {
     return json(request, 415, { ok: false, code: 'unsupported_media_type', error: 'Envie JSON (Content-Type: application/json).' });
   }
 
-  const { limited, retryAfterSec } = rateLimit(clientIp(request));
+  const { limited, retryAfterSec } = rateLimit(clientIp(request), false);
   if (limited) {
     return json(
       request,
@@ -489,6 +523,7 @@ async function handler(request) {
 
   const { errors, fields } = validate(data);
   if (errors.length > 0) {
+    rateLimit(clientIp(request), true, invalidRateBuckets, 30);
     const consentOnly = errors.length === 1 && errors[0] === 'consent';
     return json(request, 400, {
       ok: false,
@@ -500,6 +535,7 @@ async function handler(request) {
     });
   }
 
+  rateLimit(clientIp(request), true);
   const now = new Date();
   const clientKey = clean(request.headers.get('idempotency-key') || fields.client_submission_id, 80);
   const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -545,10 +581,7 @@ async function handler(request) {
       ip_hash: createHash('sha256').update(clientIp(request)).digest('hex'),
       user_agent: clean(request.headers.get('user-agent'), 300),
     },
-    delivery_channels: [
-      ...((process.env.RESEND_API_KEY && process.env.LEAD_NOTIFY_EMAIL) ? ['notify_email'] : []),
-      ...(((process.env.BREVO_API_KEY || process.env.RESEND_API_KEY) && process.env.LEAD_FROM_EMAIL) || process.env.RESEND_API_KEY ? ['participant_email'] : []),
-    ],
+    delivery_channels: leadDeliveryChannels(),
     idempotency_key: idempotencyKey,
     payload_hash: payloadHash,
   };
@@ -557,7 +590,7 @@ async function handler(request) {
   const resendKey = process.env.RESEND_API_KEY || '';
   const notifyEmail = process.env.LEAD_NOTIFY_EMAIL || '';
   const hasWebhook = webhookUrl !== '';
-  const hasResend = resendKey !== '' && notifyEmail !== '';
+  const hasResend = resendKey !== '' && notifyEmail !== '' && verifiedLeadFromEmail() !== '';
   const allowLogOnly = process.env.LEAD_ALLOW_LOG_ONLY === 'true';
 
   if (hasWebhook && !(process.env.LEAD_WEBHOOK_SECRET || '') && !allowLogOnly) {
@@ -580,7 +613,7 @@ async function handler(request) {
     });
   }
 
-  const delivery = { webhook: null, email: null, participantEmail: null, brevoConfigured: Boolean(process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL), trialUrl: TRIAL_URL };
+  const delivery = { webhook: null, email: null, participantEmail: null, brevoConfigured: Boolean(process.env.BREVO_API_KEY && verifiedLeadFromEmail()), trialUrl: TRIAL_URL };
 
   if (hasWebhook) {
     let webhookValid = false;
@@ -595,11 +628,15 @@ async function handler(request) {
     const secret = process.env.LEAD_WEBHOOK_SECRET || '';
     if (!webhookValid) {
       delivery.webhook = false;
+      delivery.webhookStatus = 0;
+      logEvent('lead_webhook_invalid_url', { hash: shortHash, origem: fields.origem });
     } else {
       const claim = secret
         ? await postSigned(webhookUrl, payload, secret, { 'Idempotency-Key': idempotencyKey })
         : await postJson(webhookUrl, payload, { 'Idempotency-Key': idempotencyKey });
       const state = claim.body && claim.body.state;
+      delivery.webhookStatus = claim.status;
+      logEvent('lead_webhook_claim', { hash: shortHash, origem: fields.origem, status: claim.status, state: clean(state, 40) || 'unknown' });
       if (claim.ok && state === 'completed') {
         logEvent('lead_duplicate', { hash: shortHash, origem: fields.origem });
         // Reenvio seguro: mesmo event_id, Meta deduplica Pixel+CAPI.
@@ -664,7 +701,7 @@ async function handler(request) {
     delivery.email = await postJson(
       'https://api.resend.com/emails',
       {
-        from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>',
+        from: verifiedLeadFromEmail(),
         to: [notifyEmail],
         subject: `[Novo Lead · ${fields.origem}] ${fields.nome} (${payload.country || fields.lang.toUpperCase()})`,
         text:
@@ -679,16 +716,22 @@ async function handler(request) {
     );
   }
 
-  if (delivery.email && typeof delivery.email === 'object') delivery.email = delivery.email.ok;
+  if (delivery.email && typeof delivery.email === 'object') { delivery.emailStatus = delivery.email.status; logEvent('lead_email_channel', { hash: shortHash, channel: 'notify_email', status: delivery.email.status, ok: delivery.email.ok }); delivery.email = delivery.email.ok; }
   if (pending.has('notify_email') && delivery.email !== null) await markDelivery('notify_email', delivery.email === true);
   if (!leaseLost && pending.has('participant_email')) await heartbeatOnce();
-  const trialSubject = fields.lang === 'en' ? 'Your test workout is here' : 'Seu treino de teste chegou'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is Your test workout is here: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (!leaseLost && delivery.webhook !== false && pending.has('participant_email') && process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY, 'Idempotency-Key': `${idempotencyKey}:trial` }); } else if (!leaseLost && delivery.webhook !== false && pending.has('participant_email') && resendKey) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: process.env.LEAD_FROM_EMAIL || 'Site Ruan Kovacs <onboarding@resend.dev>', to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}`, 'Idempotency-Key': `${idempotencyKey}:trial` }); } if (delivery.email && typeof delivery.email === 'object') delivery.email = delivery.email.ok;
-  if (delivery.participantEmail && typeof delivery.participantEmail === 'object') delivery.participantEmail = delivery.participantEmail.ok;
+  const trialSubject = fields.lang === 'en' ? 'Your test workout is here' : 'Seu treino de teste chegou'; const trialText = fields.lang === 'en' ? `Hi ${fields.nome}, here is Your test workout is here: ${TRIAL_URL}` : `Ola ${fields.nome}, aqui esta seu treino de teste: ${TRIAL_URL}`; if (!leaseLost && delivery.webhook !== false && pending.has('participant_email') && process.env.BREVO_API_KEY && verifiedLeadFromEmail()) { delivery.participantEmail = await postJson('https://api.brevo.com/v3/smtp/email', { sender: { email: verifiedLeadFromEmail(), name: 'Ruan Kovacs' }, to: [{ email: fields.email, name: fields.nome }], subject: trialSubject, textContent: trialText }, { 'api-key': process.env.BREVO_API_KEY, 'Idempotency-Key': `${idempotencyKey}:trial` }); } else if (!leaseLost && delivery.webhook !== false && pending.has('participant_email') && resendKey && verifiedLeadFromEmail()) { delivery.participantEmail = await postJson('https://api.resend.com/emails', { from: verifiedLeadFromEmail(), to: [fields.email], subject: trialSubject, text: trialText }, { Authorization: `Bearer ${resendKey}`, 'Idempotency-Key': `${idempotencyKey}:trial` }); } if (delivery.email && typeof delivery.email === 'object') delivery.email = delivery.email.ok;
+  if (delivery.participantEmail && typeof delivery.participantEmail === 'object') { delivery.participantEmailStatus = delivery.participantEmail.status; logEvent('lead_email_channel', { hash: shortHash, channel: 'participant_email', status: delivery.participantEmail.status, ok: delivery.participantEmail.ok }); delivery.participantEmail = delivery.participantEmail.ok; }
   if (pending.has('participant_email') && delivery.participantEmail !== null) await markDelivery('participant_email', delivery.participantEmail === true);
   if (heartbeat) clearInterval(heartbeat);
   if (pending.has('notify_email') && delivery.email === null) delivery.email = false;
   if (pending.has('participant_email') && delivery.participantEmail === null) delivery.participantEmail = false;
-  const failed = leaseLost || delivery.webhook === false || delivery.email === false || delivery.participantEmail === false;
+  const emailFailed = delivery.email === false || delivery.participantEmail === false;
+  const leadSaved = delivery.webhook === true;
+  if (emailFailed && leadSaved && !leaseLost) {
+    delivery.emailPending = true;
+    logEvent('lead_saved_email_pending', { hash: shortHash, origem: fields.origem, email: delivery.email, participantEmail: delivery.participantEmail, emailStatus: delivery.emailStatus, participantEmailStatus: delivery.participantEmailStatus });
+  }
+  const failed = leaseLost || delivery.webhook === false || (emailFailed && !leadSaved);
   if (failed) {
     // Não marca idempotência: o cliente pode tentar de novo sem duplicar no
     // receptor que deduplica por Idempotency-Key.
@@ -763,4 +806,7 @@ module.exports = nodeHandler;
 module.exports.fetch = handler;
 module.exports.buildMetaCapiPayload = buildMetaCapiPayload;
 module.exports.metaCapiTargets = metaCapiTargets;
+module.exports.verifiedLeadFromEmail = verifiedLeadFromEmail;
+module.exports.leadDeliveryChannels = leadDeliveryChannels;
+module.exports.TRIAL_URL = TRIAL_URL;
 module.exports.default = nodeHandler;

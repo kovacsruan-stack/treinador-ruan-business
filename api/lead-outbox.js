@@ -6,9 +6,13 @@
 // or fails the submission so a later tick can retry with backoff.
 const { createHmac, randomUUID, timingSafeEqual } = require('node:crypto');
 
-const TRIAL_URL = 'https://www.mfitpersonal.com.br/157r';
+const TRIAL_URL = 'https://desafio.mfitpersonal.com.br/desafio/157r';
 const TIMEOUT_MS = 8000;
 
+function verifiedLeadFromEmail() {
+  const from = String(process.env.LEAD_FROM_EMAIL || '').trim();
+  return !from || /onboarding@resend\.dev/i.test(from) ? '' : from;
+}
 function resolveWebhookUrl(raw) {
   const value = String(raw || '').trim();
   if (!value) return '';
@@ -88,15 +92,13 @@ async function sendChannel(channel, item) {
   const p = item.payload || {};
   const key = item.client_submission_id;
   if (channel === 'notify_email') {
-    if (!process.env.RESEND_API_KEY || !process.env.LEAD_NOTIFY_EMAIL)
+    if (!process.env.RESEND_API_KEY || !process.env.LEAD_NOTIFY_EMAIL || !verifiedLeadFromEmail())
       return false;
     const q = p.questionario || {};
     const res = await postJson(
       'https://api.resend.com/emails',
       {
-        from:
-          process.env.LEAD_FROM_EMAIL ||
-          'Site Ruan Kovacs <onboarding@resend.dev>',
+        from: verifiedLeadFromEmail(),
         to: [process.env.LEAD_NOTIFY_EMAIL],
         subject: `[Novo Lead · ${p.origem || 'site'}] ${p.nome || ''}`,
         text:
@@ -122,11 +124,11 @@ async function sendChannel(channel, item) {
     const text = en
       ? `Hi ${p.nome || ''}, here is your test workout: ${TRIAL_URL}`
       : `Ola ${p.nome || ''}, aqui esta seu treino de teste: ${TRIAL_URL}`;
-    if (process.env.BREVO_API_KEY && process.env.LEAD_FROM_EMAIL) {
+    if (process.env.BREVO_API_KEY && verifiedLeadFromEmail()) {
       const res = await postJson(
         'https://api.brevo.com/v3/smtp/email',
         {
-          sender: { email: process.env.LEAD_FROM_EMAIL, name: 'Ruan Kovacs' },
+          sender: { email: verifiedLeadFromEmail(), name: 'Ruan Kovacs' },
           to: [{ email: p.email, name: p.nome }],
           subject,
           textContent: text,
@@ -138,13 +140,11 @@ async function sendChannel(channel, item) {
       );
       return res.ok;
     }
-    if (process.env.RESEND_API_KEY) {
+    if (process.env.RESEND_API_KEY && verifiedLeadFromEmail()) {
       const res = await postJson(
         'https://api.resend.com/emails',
         {
-          from:
-            process.env.LEAD_FROM_EMAIL ||
-            'Site Ruan Kovacs <onboarding@resend.dev>',
+          from: verifiedLeadFromEmail(),
           to: [p.email],
           subject,
           text,

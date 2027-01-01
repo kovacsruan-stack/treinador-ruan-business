@@ -1,7 +1,8 @@
 window.__rkSiteJs = true;
 (() => {
+  if (window.__rkTrackingLoaded) return;
   const s = document.createElement('script');
-  s.src = '/assets/tracking.js?v=6';
+  s.src = '/assets/tracking.js?v=7';
   s.defer = true;
   document.head.appendChild(s);
 })();
@@ -11,28 +12,19 @@ let metaPixelReady = false;
 const GA_MEASUREMENT_ID = 'G-F2GYK6YC5H';
 let gaReady = false;
 function initializeGa4() {
-  if (!hasMarketingConsent() || gaReady) return;
-  window.dataLayer = window.dataLayer || [];
-  window.gtag =
-    window.gtag ||
-    function () {
-      window.dataLayer.push(arguments);
-    };
-  const sc = document.createElement('script');
-  sc.async = true;
-  sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_MEASUREMENT_ID;
-  document.head.appendChild(sc);
-  window.gtag('js', new Date());
-  window.gtag('config', GA_MEASUREMENT_ID, { anonymize_ip: true });
-  gaReady = true;
+  // GA4 tem um unico dono: tracking.js.
+  if (hasMarketingConsent() && window.rkTrackingConsent)
+    window.rkTrackingConsent(true);
 }
 function trackGaEvent(name, params = {}) {
-  if (hasMarketingConsent() && gaReady && typeof window.gtag === 'function')
-    window.gtag('event', name, {
-      ...params,
-      country: document.documentElement.dataset.country || '',
-      currency: document.documentElement.dataset.currency || '',
-    });
+  if (!hasMarketingConsent()) return;
+  if (window.rkMarketingTrack) {
+    window.rkMarketingTrack(
+      '__ga_only__',
+      { ...params, ga_event_name: name },
+      { gaEvent: name, gaOnly: true },
+    );
+  }
 }
 
 function hasMarketingConsent() {
@@ -68,48 +60,12 @@ function captureMetaClickId() {
 }
 
 function trackMetaEvent(name, parameters = {}) {
-  if (
-    !hasMarketingConsent() ||
-    !metaPixelReady ||
-    typeof window.fbq !== 'function'
-  )
-    return;
-  // Fallback sem tracking.js: mantem o test_event_code da sessao de
-  // Test Events no payload (URL atual ou guardado na navegacao interna).
-  let testCode = null;
-  try {
-    const fromUrl = new URLSearchParams(window.location.search).get(
-      'test_event_code',
-    );
-    const stored = window.sessionStorage.getItem('rk-test-event-code');
-    const candidate = fromUrl || stored;
-    if (candidate && /^TEST[A-Za-z0-9_-]{1,64}$/.test(candidate))
-      testCode = candidate;
-  } catch {
-    testCode = null;
-  }
-  const fbParams = testCode
-    ? { ...parameters, test_event_code: testCode }
-    : parameters;
-  const eventId = parameters.event_id || parameters.eventID;
-  const fbOptions = {
-    ...(eventId ? { eventID: eventId } : {}),
-    ...(testCode ? { test_event_code: testCode } : {}),
-  };
-  const fbOpts = Object.keys(fbOptions).length ? fbOptions : undefined;
-  // Conversao por trackSingle em cada pixel (isola Treinador 3 do Matriz).
-  if (
-    ['CompleteRegistration', 'InitiateCheckout', 'Purchase', 'Lead'].includes(
-      name,
-    ) &&
-    metaPixelIds.length
-  ) {
-    metaPixelIds.forEach((id) => {
-      window.fbq('trackSingle', id, name, fbParams, fbOpts);
-    });
-  } else {
-    window.fbq('track', name, fbParams, fbOpts);
-  }
+  if (!hasMarketingConsent()) return false;
+  if (window.rkMarketingTrack) return window.rkMarketingTrack(name, parameters);
+  document.dispatchEvent(
+    new CustomEvent('rk:consent', { detail: { accepted: true } }),
+  );
+  return false;
 }
 
 function hideCookieConsent() {
@@ -123,62 +79,16 @@ function showCookieConsent() {
 }
 
 async function initializeMetaPixel() {
-  if (!hasMarketingConsent() || metaPixelReady) return;
-  try {
-    if (!metaPixelIds.length) {
-      const response = await fetch('/api/tracking-config', {
-        headers: { Accept: 'application/json' },
-      });
-      if (!response.ok) return;
-      const config = await response.json();
-      // Dois pixels (Matriz + Treinador 3) recebem os mesmos eventos.
-      metaPixelIds = (
-        Array.isArray(config.metaPixelIds) && config.metaPixelIds.length
-          ? config.metaPixelIds
-          : [config.metaPixelId || config.pixelId]
-      ).filter((id) => /^\d{6,30}$/.test(String(id || '')));
-    }
-    if (!metaPixelIds.length) return;
-
-    (function (f, b, e, v, n, t, s) {
-      if (f.fbq) return;
-      n = f.fbq = function () {
-        n.callMethod
-          ? n.callMethod.apply(n, arguments)
-          : n.queue.push(arguments);
-      };
-      if (!f._fbq) f._fbq = n;
-      n.push = n;
-      n.loaded = true;
-      n.version = '2.0';
-      n.queue = [];
-      t = b.createElement(e);
-      t.async = true;
-      t.src = v;
-      s = b.getElementsByTagName(e)[0];
-      s.parentNode.insertBefore(t, s);
-    })(
-      window,
-      document,
-      'script',
-      'https://connect.facebook.net/en_US/fbevents.js',
+  // Pixel tem um unico dono: tracking.js.
+  if (!hasMarketingConsent()) return;
+  if (window.rkTrackingConsent) window.rkTrackingConsent(true);
+  else {
+    window.__rkConsentPending = true;
+    document.dispatchEvent(
+      new CustomEvent('rk:consent', { detail: { accepted: true } }),
     );
-
-    // Inicializa cada pixel uma unica vez (guarda compartilhada com
-    // tracking.js) antes do PageView: um unico fbq('track', ...) com o
-    // mesmo eventID alimenta os dois, sem duplicar o evento.
-    window.__rkPixelsInit = window.__rkPixelsInit || new Set();
-    metaPixelIds.forEach((id) => {
-      if (!window.__rkPixelsInit.has(id)) {
-        window.__rkPixelsInit.add(id);
-        window.fbq('init', id);
-      }
-    });
-    metaPixelReady = true;
-    // PageView tem um unico dono: tracking.js (evita corrida/supressao).
-  } catch {
-    // Tracking must never prevent the landing page or checkout from working.
   }
+  metaPixelReady = true;
 }
 
 function saveMarketingConsent(accepted) {
@@ -201,10 +111,20 @@ function saveMarketingConsent(accepted) {
   }
   hideCookieConsent();
   if (accepted) {
-    initializeGa4();
-    void initializeMetaPixel();
+    if (window.rkTrackingConsent) window.rkTrackingConsent(true);
+    else {
+      window.__rkConsentPending = true;
+      document.dispatchEvent(
+        new CustomEvent('rk:consent', { detail: { accepted: true } }),
+      );
+    }
     return;
   }
+  if (window.rkTrackingConsent) window.rkTrackingConsent(false);
+  else
+    document.dispatchEvent(
+      new CustomEvent('rk:consent', { detail: { accepted: false } }),
+    );
   if (typeof window.fbq === 'function') window.fbq('consent', 'revoke');
   ['_fbp', '_fbc'].forEach((name) => {
     document.cookie = name + '=; Max-Age=0; path=/; SameSite=Lax; Secure';
@@ -223,89 +143,6 @@ document
   .querySelectorAll('#cookie-preferences, [data-cookie-preferences]')
   .forEach((el) => el.addEventListener('click', showCookieConsent));
 
-const leadForm = document.querySelector('#lead-form');
-const leadMessage = document.querySelector('#lead-message');
-if (leadForm && leadMessage) {
-  leadForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const submit = leadForm.querySelector('button[type="submit"]');
-    const formData = new FormData(leadForm);
-    const email = String(formData.get('email') || '').trim();
-    const phoneE164 = String(formData.get('phoneE164') || '').trim();
-    const contactChannel = String(formData.get('contactChannel') || '');
-    if (!email && !phoneE164) {
-      leadMessage.textContent =
-        'Informe e-mail ou WhatsApp para receber o contato.';
-      return;
-    }
-    if (contactChannel === 'EMAIL' && !email) {
-      leadMessage.textContent = 'Informe um e-mail para receber o retorno.';
-      return;
-    }
-    if (contactChannel === 'WHATSAPP' && !phoneE164) {
-      leadMessage.textContent = 'Informe um WhatsApp para receber o retorno.';
-      return;
-    }
-    submit.disabled = true;
-    leadMessage.textContent = 'Enviando seus dados...';
-    const params = new URLSearchParams(window.location.search);
-    const payload = {
-      submissionKey: createCheckoutRequestId(),
-      name: String(formData.get('name') || '').trim(),
-      email: email || undefined,
-      phoneE164: phoneE164 || undefined,
-      contactChannel,
-      utmSource: params.get('utm_source') || undefined,
-      campaign: params.get('utm_campaign') || undefined,
-      medium: params.get('utm_medium') || undefined,
-      content: params.get('utm_content') || undefined,
-      term: params.get('utm_term') || undefined,
-      landingPath: window.location.pathname,
-      fbclid: hasMarketingConsent()
-        ? params.get('fbclid') || undefined
-        : undefined,
-      marketingConsent: formData.get('marketingConsent') === 'on',
-    };
-    try {
-      const response = await fetch('/api/v1/leads', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok)
-        throw new Error(
-          result.message || 'N\u00e3o foi poss\u00edvel registrar seu contato.',
-        );
-      leadForm.reset();
-      try {
-        window.sessionStorage.setItem('tr_lead_id', result.id);
-      } catch {
-        /* Attribution is best-effort when storage is unavailable. */
-      }
-      leadMessage.textContent = 'Contato recebido. Obrigado!';
-      if (window.rkTrackConversion)
-        window.rkTrackConversion('lead', {
-          content_name: 'Lead capture',
-          event_id: payload.submissionKey,
-        });
-      else
-        trackMetaEvent('CompleteRegistration', {
-          content_name: 'Lead capture',
-        });
-    } catch (error) {
-      leadMessage.textContent =
-        error instanceof Error
-          ? error.message
-          : 'Erro inesperado. Tente novamente.';
-    } finally {
-      submit.disabled = false;
-    }
-  });
-}
 let savedConsent = null;
 try {
   savedConsent = window.localStorage.getItem(META_CONSENT_KEY);
@@ -681,14 +518,9 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
   const faqSection = document.querySelector('#duvidas');
 
   const trackCustomEvent = (name, parameters = {}) => {
-    if (
-      !hasMarketingConsent() ||
-      !metaPixelReady ||
-      typeof window.fbq !== 'function'
-    ) {
-      return;
-    }
-    window.fbq('trackCustom', name, parameters);
+    if (!hasMarketingConsent()) return;
+    if (window.rkMarketingTrack)
+      window.rkMarketingTrack(name, parameters, { custom: true });
   };
 
   const ctaNames = new Map([
@@ -718,6 +550,7 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
     const offerObserver = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting || offerViewed) return;
+        if (!hasMarketingConsent()) return;
         offerViewed = true;
         trackMetaEvent('ViewContent', {
           content_name: 'Protocolo Essencial',
