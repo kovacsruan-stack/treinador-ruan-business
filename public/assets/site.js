@@ -1,7 +1,7 @@
 window.__rkSiteJs = true;
 (() => {
   const s = document.createElement('script');
-  s.src = '/assets/tracking.js?v=4';
+  s.src = '/assets/tracking.js?v=5';
   s.defer = true;
   document.head.appendChild(s);
 })();

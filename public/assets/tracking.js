@@ -71,7 +71,9 @@
     }
   };
   let configPromise = null;
-  let initialized = false;
+  let initPromise = null;
+  let initDone = false;
+  const pendingTracks = [];
 
   const consentValue = () => {
     try {
@@ -131,8 +133,8 @@
       configPromise = fetch('/api/tracking-config', {
         headers: { Accept: 'application/json' },
       })
-        .then((r) => (r.ok ? r.json() : {}))
-        .catch(() => ({}));
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
     }
     return configPromise;
   };
@@ -154,10 +156,14 @@
     }
   };
 
-  async function init() {
-    if (!consentValue() || initialized) return;
-    initialized = true;
-    const config = await loadConfig();
+  function init() {
+    if (!consentValue()) return Promise.resolve(false);
+    if (!initPromise) initPromise = doInit();
+    return initPromise;
+  }
+
+  async function doInit() {
+    const config = (await loadConfig()) || {};
     window.__rkTrackingConfig = config;
     const gaId = config.gaMeasurementId || 'G-F2GYK6YC5H';
     ensureGtag(gaId);
@@ -182,7 +188,11 @@
     const pixelIds = (
       Array.isArray(config.metaPixelIds) && config.metaPixelIds.length
         ? config.metaPixelIds
-        : [config.metaPixelId]
+        : config.metaPixelId
+          ? [config.metaPixelId]
+          : // Config inacessivel nao pode matar o evento: IDs publicos
+            // padrao do servidor (Matriz + Treinador 3).
+            ['1191784586702069', '1363609741532417']
     ).filter((id) => /^\d{6,30}$/.test(String(id || '')));
     if (pixelIds.length) {
       if (typeof window.fbq !== 'function') {
@@ -210,6 +220,14 @@
         }
       });
     }
+    initDone = true;
+    while (pendingTracks.length) {
+      const queued = pendingTracks.shift();
+      track(queued.metaEvent, queued.params, {
+        ...queued.options,
+        __fromQueue: true,
+      });
+    }
     if (!window.__rkPageViewSent) {
       window.__rkPageViewSent = true;
       track('PageView', {}, { gaEvent: 'page_view' });
@@ -227,11 +245,19 @@
     if (!consentValue()) return false;
     const eventId = options.eventId || params.event_id || params.eventID;
     const dedupe = eventId ? `${metaEvent}:${eventId}` : '';
-    if (dedupe) {
+    if (dedupe && !options.__fromQueue) {
       if (seen.has(dedupe)) return false;
       try {
         if (localStorage.getItem(`rk-tracked:${dedupe}`)) return false;
       } catch (_) {}
+    }
+    if (!initDone) {
+      // Conversao nao se perde esperando config/fbq: enfileira e
+      // dispara apos init (pixel inicializado antes do track).
+      if (dedupe) seen.add(dedupe);
+      pendingTracks.push({ metaEvent, params, options });
+      void init();
+      return true;
     }
     const clean = sanitize(params);
     delete clean.eventID;

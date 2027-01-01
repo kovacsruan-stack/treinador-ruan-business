@@ -88,11 +88,11 @@ test('PageView has a single owner and cache-busted loaders', () => {
   assert.match(tracking, /__rkPageViewSent/);
   assert.doesNotMatch(tracking, /!window\.__rkSiteJs\) track\('PageView'/);
   assert.doesNotMatch(site, /trackMetaEvent\('PageView'\)/);
-  assert.match(site, /tracking\.js\?v=4/);
+  assert.match(site, /tracking\.js\?v=5/);
   for (const file of ['public/index.html', 'public/comecar/index.html']) {
     assert.match(
       fs.readFileSync(path.join(__dirname, '..', file), 'utf8'),
-      /site\.js\?v=4/,
+      /site\.js\?v=5/,
       file,
     );
   }
@@ -117,6 +117,25 @@ test('CompleteRegistration carries test_event_code from Test Events session', ()
   assert.match(unified, /concat\(\['test_event_code'\]\)/);
   // Cache: loaders novos na home e no /comecar.
   for (const file of ['public/index.html', 'public/comecar/index.html']) {
-    assert.match(read(file), /ruan-unified\.js\?v=20/, file);
+    assert.match(read(file), /ruan-unified\.js\?v=21/, file);
   }
+});
+
+test('CompleteRegistration queues until pixel init and fires for duplicate lead', () => {
+  const read = (file) =>
+    fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+  const tracking = read('public/assets/tracking.js');
+  const unified = read('public/assets/tema/ruan-unified.js');
+  assert.match(tracking, /pendingTracks/);
+  assert.match(tracking, /__fromQueue/);
+  assert.match(tracking, /1191784586702069/);
+  assert.match(tracking, /1363609741532417/);
+  // Conversao nao exige fbq pronto nem e suprimida por duplicate do servidor
+  // (dedupe continua por submissionId/event_id).
+  assert.match(unified, /enfileira ate o pixel inicializar/);
+  assert.match(
+    unified,
+    /if \(saved\) window\.rkTrack\('onboarding_lead_submit'/,
+  );
+  assert.doesNotMatch(unified, /saved && !duplicateLead/);
 });
