@@ -30,6 +30,46 @@
     'diagnosis',
   ]);
   const seen = new Set();
+  // Test Events abre o site com ?test_event_code=TEST...; o codigo precisa
+  // sobreviver a navegacao home -> /comecar e ir no payload do evento
+  // (CompleteRegistration), senao o cadastro nao aparece no painel de teste.
+  const TEST_EVENT_CODE_RE = /^TEST[A-Za-z0-9_-]{1,64}$/;
+  const testEventCode = () => {
+    try {
+      const fromUrl = new URLSearchParams(location.search).get(
+        'test_event_code',
+      );
+      if (fromUrl && TEST_EVENT_CODE_RE.test(fromUrl)) {
+        // So persiste apos consentimento, como a atribuicao UTM/fbclid.
+        if (consentValue()) {
+          try {
+            sessionStorage.setItem('rk-test-event-code', fromUrl);
+          } catch (_) {}
+        }
+        return fromUrl;
+      }
+      const stored = sessionStorage.getItem('rk-test-event-code');
+      return stored && TEST_EVENT_CODE_RE.test(stored) ? stored : null;
+    } catch (_) {
+      return null;
+    }
+  };
+  // fbevents.js le o test_event_code da URL da pagina; se a navegacao
+  // interna descartou o parametro, restaura na URL (sem recarregar).
+  const restoreTestEventCodeInUrl = () => {
+    try {
+      const code = testEventCode();
+      if (!code) return null;
+      const url = new URL(location.href);
+      if (url.searchParams.get('test_event_code') !== code) {
+        url.searchParams.set('test_event_code', code);
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+      return code;
+    } catch (_) {
+      return null;
+    }
+  };
   let configPromise = null;
   let initialized = false;
 
@@ -195,14 +235,24 @@
     }
     const clean = sanitize(params);
     delete clean.eventID;
+    delete clean.test_event_code;
     if (eventId) clean.event_id = eventId;
+    const testCode =
+      params.test_event_code &&
+      TEST_EVENT_CODE_RE.test(String(params.test_event_code))
+        ? String(params.test_event_code)
+        : restoreTestEventCodeInUrl();
     let dispatched = false;
     if (typeof window.fbq === 'function') {
+      const fbOptions = {
+        ...(eventId ? { eventID: eventId } : {}),
+        ...(testCode ? { test_event_code: testCode } : {}),
+      };
       window.fbq(
         'track',
         metaEvent,
-        clean,
-        eventId ? { eventID: eventId } : undefined,
+        testCode ? { ...clean, test_event_code: testCode } : clean,
+        Object.keys(fbOptions).length ? fbOptions : undefined,
       );
       dispatched = true;
     }
@@ -254,5 +304,6 @@
     if (event.target.closest('#cookie-accept')) syncConsent(true);
     if (event.target.closest('#cookie-reject')) syncConsent(false);
   });
+  restoreTestEventCodeInUrl();
   if (consentValue()) void init();
 })();

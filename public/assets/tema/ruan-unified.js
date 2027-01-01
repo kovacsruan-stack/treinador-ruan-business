@@ -48,7 +48,9 @@ document.addEventListener('DOMContentLoaded', function () {
 	(function rkPropagateAttribution() {
 		try {
 			const current = rkAttributionFromSearch();
-			const present = RK_ATTRIBUTION_KEYS.filter(function (k) { return current[k]; });
+			const testCode = new URLSearchParams(location.search).get('test_event_code');
+			if (testCode && /^TEST[A-Za-z0-9_-]{1,64}$/.test(testCode)) current.test_event_code = testCode;
+			const present = RK_ATTRIBUTION_KEYS.concat(['test_event_code']).filter(function (k) { return current[k]; });
 			if (!present.length) return;
 			document.querySelectorAll('a[href^="/comecar"], a[href^="/en/comecar"]').forEach(function (a) {
 				try {
@@ -59,6 +61,24 @@ document.addEventListener('DOMContentLoaded', function () {
 			});
 		} catch (_) {}
 	})();
+	// Test Events abre o site com ?test_event_code=TEST...; sem propagar para
+	// /comecar e sem ir no payload, o CompleteRegistration nao aparece no
+	// painel de teste. Nao entra no lead/CRM: so no evento Meta/dataLayer.
+	function rkTestEventCode() {
+		try {
+			const fromUrl = new URLSearchParams(location.search).get('test_event_code');
+			const stored = sessionStorage.getItem('rk-test-event-code');
+			const candidate = fromUrl || stored;
+			return candidate && /^TEST[A-Za-z0-9_-]{1,64}$/.test(candidate) ? candidate : null;
+		} catch (_) { return null; }
+	}
+	function rkFbOptions(eventId) {
+		const testCode = rkTestEventCode();
+		const options = {};
+		if (eventId) options.eventID = eventId;
+		if (testCode) options.test_event_code = testCode;
+		return Object.keys(options).length ? options : undefined;
+	}
 	rkCaptureAttribution();
 	window.rkTrack = function (eventName, params) {
 		if (!hasTrackingConsent()) return;
@@ -76,13 +96,15 @@ document.addEventListener('DOMContentLoaded', function () {
 		delete cleanParams.eventID;
 		// Never send personal data to GA4/Meta.
 		['email','phone','whatsapp','nome','name','telefone','goal','level','barrier','objetivo','nivel','barreira','questionario','questionnaire','health','saude','injury','lesao','pain','dor'].forEach(function (k) { delete cleanParams[k]; });
+		const testCode = rkTestEventCode();
+		if (testCode) cleanParams.test_event_code = testCode;
 		const payload = Object.assign({ event: eventName, page_path: location.pathname, lang: document.documentElement.lang || 'pt-BR' }, cleanParams);
 		let dispatched = false;
 		try { window.dataLayer.push(payload); } catch (_) {} // dataLayer alone is not a conversion dispatch: do not burn the dedupe key
-		try { if (!diagnosticOnly && typeof window.gtag === 'function') { window.gtag('event', eventName, cleanParams); dispatched = true; } } catch (_) {}
+		try { if (!diagnosticOnly && typeof window.gtag === 'function') { const gaParams = Object.assign({}, cleanParams); delete gaParams.test_event_code; window.gtag('event', eventName, gaParams); dispatched = true; } } catch (_) {}
 		try {
 			if (!diagnosticOnly && typeof window.fbq === 'function') {
-				const fbOptions = eventId ? { eventID: eventId } : undefined;
+				const fbOptions = rkFbOptions(eventId);
 				if (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit') { /* P0: um unico caminho dispara CompleteRegistration (tracking.js dedupe por event_id); fbq direto so se tracking.js ausente. */ if (window.rkTrackConversion) window.rkTrackConversion('lead', cleanParams); else window.fbq('track', 'CompleteRegistration', cleanParams, fbOptions); }
 				else if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', cleanParams, fbOptions);
 				else window.fbq('trackCustom', eventName, cleanParams, fbOptions);
