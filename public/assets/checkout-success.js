@@ -310,10 +310,10 @@
                 'This link has expired. Contact our support.',
               )
             : result.message ||
-              t(
-                'Não foi possível enviar suas respostas agora.',
-                'We could not send your answers right now.',
-              ),
+                t(
+                  'Não foi possível enviar suas respostas agora.',
+                  'We could not send your answers right now.',
+                ),
         );
       }
       triageResult.textContent =
