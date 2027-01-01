@@ -30,38 +30,8 @@
     }
     document.title = D[document.title] || document.title;
   }
-  var prices = {
-    BR: [
-      'R$ 47,90',
-      'R$ 197/mês',
-      'pt',
-      'Olá Ruan! Quero começar o Protocolo Essencial.',
-    ],
-    PT: [
-      '€29,90',
-      '€69/mês',
-      'pt',
-      'Olá Ruan! Quero começar o Protocolo Essencial.',
-    ],
-    DE: [
-      '€29.90',
-      '€69/month',
-      'en',
-      'Hi Ruan! I want to start the Essential Protocol.',
-    ],
-    US: [
-      'US$29.90',
-      'US$89/month',
-      'en',
-      'Hi Ruan! I want to start the Essential Protocol.',
-    ],
-    CA: [
-      'CAD 39.90',
-      'CAD 119/month',
-      'en',
-      'Hi Ruan! I want to start the Essential Protocol.',
-    ],
-  };
+  // Sem preco publico e sem WhatsApp no legado: CTA leva ao onboarding.
+  var prices = {};
   function apply(cc) {
     var p = prices[cc] || prices.US;
     document
@@ -72,11 +42,7 @@
       .forEach((e) => (e.textContent = p[1]));
     document
       .querySelectorAll('a.wa')
-      .forEach(
-        (a) =>
-          (a.href =
-            'https://wa.me/5538999682082?text=' + encodeURIComponent(p[3])),
-      );
+      .forEach((a) => (a.href = '/comecar' + encodeURIComponent(p[3])));
     applyLang(lang() || p[2]);
   }
   fetch('/api/geo')
@@ -145,7 +111,6 @@
       link_url: a.href || '',
       page_path: location.pathname,
     });
-    if (a.href && a.href.includes('wa.me')) ev('whatsapp_click');
   });
   var seen = {},
     io = new IntersectionObserver(
