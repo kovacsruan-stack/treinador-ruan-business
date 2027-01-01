@@ -71,8 +71,9 @@ test('browser inits each pixel once and tracks once per event', () => {
     assert.match(source, /config\.metaPixelIds/, file);
     assert.match(source, /__rkPixelsInit/, file);
     assert.match(source, /fbq\('init', id\)/, file);
-    // Nunca disparar o mesmo evento por pixel: um track alimenta os dois.
-    assert.doesNotMatch(source, /forEach\([^)]*fbq\('track'/, file);
+    // Conversao vai por trackSingle explicito em cada pixel (isola o
+    // Treinador 3 do Matriz); nunca um track generico para conversao.
+    assert.match(source, /trackSingle/, file);
   }
 });
 
@@ -88,11 +89,11 @@ test('PageView has a single owner and cache-busted loaders', () => {
   assert.match(tracking, /__rkPageViewSent/);
   assert.doesNotMatch(tracking, /!window\.__rkSiteJs\) track\('PageView'/);
   assert.doesNotMatch(site, /trackMetaEvent\('PageView'\)/);
-  assert.match(site, /tracking\.js\?v=5/);
+  assert.match(site, /tracking\.js\?v=6/);
   for (const file of ['public/index.html', 'public/comecar/index.html']) {
     assert.match(
       fs.readFileSync(path.join(__dirname, '..', file), 'utf8'),
-      /site\.js\?v=5/,
+      /site\.js\?v=6/,
       file,
     );
   }
@@ -117,7 +118,7 @@ test('CompleteRegistration carries test_event_code from Test Events session', ()
   assert.match(unified, /concat\(\['test_event_code'\]\)/);
   // Cache: loaders novos na home e no /comecar.
   for (const file of ['public/index.html', 'public/comecar/index.html']) {
-    assert.match(read(file), /ruan-unified\.js\?v=21/, file);
+    assert.match(read(file), /ruan-unified\.js\?v=22/, file);
   }
 });
 
@@ -138,4 +139,54 @@ test('CompleteRegistration queues until pixel init and fires for duplicate lead'
     /if \(saved\) window\.rkTrack\('onboarding_lead_submit'/,
   );
   assert.doesNotMatch(unified, /saved && !duplicateLead/);
+});
+
+test('CompleteRegistration uses trackSingle per pixel and CAPI mirrors it', () => {
+  const read = (file) =>
+    fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+  const tracking = read('public/assets/tracking.js');
+  const site = read('public/assets/site.js');
+  const unified = read('public/assets/tema/ruan-unified.js');
+  const lead = read('api/lead.js');
+  assert.match(tracking, /TRACK_SINGLE_EVENTS/);
+  assert.match(tracking, /fbq\('trackSingle', id, metaEvent/);
+  assert.match(site, /fbq\('trackSingle', id, name/);
+  assert.match(unified, /fbq\('trackSingle', id, 'CompleteRegistration'/);
+  // Cliente manda consentimento/test code/cookies so com consentimento.
+  assert.match(unified, /marketing_tracking_consent = true/);
+  assert.match(unified, /meta_test_event_code = rkTestEventCode\(\)/);
+  // Servidor: CAPI com mesmo event_id, test_event_code no topo (fora de
+  // data), e-mail/telefone hasheados, token por pixel via env.
+  const { buildMetaCapiPayload, metaCapiTargets } = require('../api/lead');
+  const payload = buildMetaCapiPayload({
+    eventId: '11111111-1111-4111-8111-111111111111',
+    eventTime: 1767225600,
+    email: 'Teste@Example.com',
+    whatsapp: '+5511900000000',
+    clientIp: '203.0.113.10',
+    userAgent: 'test-agent',
+    fbp: 'fb.1.1767225600000.123456789',
+    fbc: 'fb.1.1767225600000.AbC_123-xyz',
+    eventSourceUrl: 'https://treinador-ruan-business.vercel.app/comecar/',
+    testEventCode: 'TEST76894',
+    origem: 'comecar-onboarding',
+  });
+  assert.equal(payload.test_event_code, 'TEST76894');
+  assert.equal(payload.data[0].event_name, 'CompleteRegistration');
+  assert.equal(payload.data[0].event_id, '11111111-1111-4111-8111-111111111111');
+  assert.equal(payload.data[0].action_source, 'website');
+  assert.match(payload.data[0].user_data.em[0], /^[0-9a-f]{64}$/);
+  assert.match(payload.data[0].user_data.ph[0], /^[0-9a-f]{64}$/);
+  assert.equal(JSON.stringify(payload).includes('Teste@Example.com'), false);
+  assert.equal('test_event_code' in payload.data[0], false);
+  const targets = metaCapiTargets({
+    META_CAPI_ACCESS_TOKEN_SECONDARY: 'secondary-token',
+  });
+  assert.deepEqual(
+    targets.map((t) => t.pixelId),
+    [MATRIZ, TREINADOR3],
+  );
+  assert.equal(targets[0].accessToken, '');
+  assert.equal(targets[1].accessToken, 'secondary-token');
+  assert.match(lead, /graph\.facebook\.com/);
 });

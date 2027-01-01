@@ -236,6 +236,35 @@ function validate(data) {
       lang: /^[a-z]{2}(-[a-z]{2})?$/.test(lang) ? lang : 'pt',
       country: /^[A-Z]{2}$/.test(countryRaw) ? countryRaw : '',
       attribution: sanitizeAttribution(data),
+      // CAPI CompleteRegistration: so com consentimento de marketing do
+      // navegador (cookie aceito). test_event_code/fbp/fbc validados;
+      // sem consentimento o servidor nao envia evento nenhum.
+      meta: {
+        marketing_tracking_consent: isTruthy(data.marketing_tracking_consent),
+        test_event_code: /^TEST[A-Za-z0-9_-]{1,64}$/.test(
+          clean(data.meta_test_event_code, 80),
+        )
+          ? clean(data.meta_test_event_code, 80)
+          : '',
+        fbp: /^fb\.\d+\.\d+\.\d+$/.test(clean(data.fbp, 120))
+          ? clean(data.fbp, 120)
+          : '',
+        fbc: /^fb\.\d+\.\d+\.[A-Za-z0-9._-]+$/.test(clean(data.fbc, 512))
+          ? clean(data.fbc, 512)
+          : '',
+        event_source_url: (() => {
+          try {
+            const u = new URL(clean(data.event_source_url, 500));
+            return u.protocol === 'https:' &&
+              (DEFAULT_ALLOWED_ORIGINS.has(u.origin) ||
+                envOrigins().includes(u.origin))
+              ? u.origin + u.pathname
+              : '';
+          } catch {
+            return '';
+          }
+        })(),
+      },
       consent: {
         granted: consentGranted,
         text_version: clean(data.consent_text_version, 60) || CONSENT_TEXT_VERSION_DEFAULT,
@@ -295,6 +324,117 @@ async function postSigned(url, payload, secret, extraHeaders = {}) {
 function logEvent(event, detail) {
   // Nunca logar nome/e-mail/WhatsApp completos — só hash curto e metadados.
   console.info(JSON.stringify({ event, ...detail }));
+}
+
+// --- Meta Conversions API: CompleteRegistration server-side -------------
+// Espelho do evento do navegador com o MESMO event_id
+// (= client_submission_id): a Meta deduplica Pixel+CAPI por
+// event_name+event_id. test_event_code vai no TOPO do payload (fora de
+// data), como a Meta exige para aparecer no Test Events. Token por
+// pixel via env; sem token daquele pixel, aquele alvo e pulado (nunca
+// inventar token, nunca falhar o lead por causa da CAPI).
+const META_CAPI_TIMEOUT_MS = 5000;
+function metaCapiTargets(env = process.env) {
+  const cleanId = (v, fallback) =>
+    /^\d{6,30}$/.test(String(v || '').trim()) ? String(v).trim() : fallback;
+  return [
+    {
+      pixelId: cleanId(env.META_PIXEL_ID, '1191784586702069'),
+      accessToken:
+        env.META_CONVERSIONS_API_ACCESS_TOKEN || env.META_CAPI_ACCESS_TOKEN || '',
+    },
+    {
+      pixelId: cleanId(env.META_PIXEL_ID_SECONDARY, '1363609741532417'),
+      accessToken:
+        env.META_CAPI_ACCESS_TOKEN_SECONDARY ||
+        env.META_CONVERSIONS_API_ACCESS_TOKEN_SECONDARY ||
+        '',
+    },
+  ].filter(
+    (t, i, all) => all.findIndex((x) => x.pixelId === t.pixelId) === i,
+  );
+}
+function sha256Hex(value) {
+  return createHash('sha256').update(String(value)).digest('hex');
+}
+function buildMetaCapiPayload(input) {
+  const userData = {};
+  if (input.email) userData.em = [sha256Hex(input.email.trim().toLowerCase())];
+  const phoneDigits = String(input.whatsapp || '').replace(/\D/g, '');
+  if (phoneDigits) userData.ph = [sha256Hex(phoneDigits)];
+  if (input.clientIp && input.clientIp !== 'unknown')
+    userData.client_ip_address = input.clientIp;
+  if (input.userAgent) userData.client_user_agent = input.userAgent;
+  if (input.fbp) userData.fbp = input.fbp;
+  if (input.fbc) userData.fbc = input.fbc;
+  const event = {
+    event_name: 'CompleteRegistration',
+    event_time: input.eventTime,
+    event_id: input.eventId,
+    action_source: 'website',
+    user_data: userData,
+    custom_data: {
+      content_name: 'Protocolo Essencial',
+      origem: input.origem || 'site',
+    },
+  };
+  if (input.eventSourceUrl) event.event_source_url = input.eventSourceUrl;
+  const payload = { data: [event] };
+  if (input.testEventCode) payload.test_event_code = input.testEventCode;
+  return payload;
+}
+async function sendMetaCompleteRegistration({ fields, request, eventId, shortHash }) {
+  if (!fields.meta || !fields.meta.marketing_tracking_consent) return;
+  const targets = metaCapiTargets().filter((t) => t.accessToken);
+  if (!targets.length) {
+    logEvent('meta_capi_skipped_no_token', { hash: shortHash });
+    return;
+  }
+  const version =
+    String(process.env.META_CONVERSIONS_API_VERSION || '').trim() || 'v27.0';
+  const fbc =
+    fields.meta.fbc ||
+    (fields.attribution.fbclid
+      ? `fb.1.${Date.now()}.${fields.attribution.fbclid}`
+      : '');
+  const payload = buildMetaCapiPayload({
+    eventId,
+    eventTime: Math.floor(Date.now() / 1000),
+    email: fields.email,
+    whatsapp: fields.whatsapp,
+    clientIp: clientIp(request),
+    userAgent: clean(request.headers.get('user-agent'), 300),
+    fbp: fields.meta.fbp,
+    fbc,
+    eventSourceUrl:
+      fields.meta.event_source_url ||
+      `https://treinador-ruan-business.vercel.app${fields.pagina}`,
+    testEventCode: fields.meta.test_event_code,
+    origem: fields.origem,
+  });
+  const results = await Promise.all(
+    targets.map(async (target) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), META_CAPI_TIMEOUT_MS);
+      try {
+        const res = await fetch(
+          `https://graph.facebook.com/${version}/${encodeURIComponent(target.pixelId)}/events`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...payload, access_token: target.accessToken }),
+            signal: controller.signal,
+          },
+        );
+        return { pixel: target.pixelId, ok: res.ok, status: res.status };
+      } catch {
+        return { pixel: target.pixelId, ok: false, status: 0 };
+      } finally {
+        clearTimeout(timer);
+      }
+    }),
+  );
+  logEvent('meta_capi_complete_registration', { hash: shortHash, results });
 }
 
 async function handler(request) {
@@ -462,6 +602,13 @@ async function handler(request) {
       const state = claim.body && claim.body.state;
       if (claim.ok && state === 'completed') {
         logEvent('lead_duplicate', { hash: shortHash, origem: fields.origem });
+        // Reenvio seguro: mesmo event_id, Meta deduplica Pixel+CAPI.
+        await sendMetaCompleteRegistration({
+          fields,
+          request,
+          eventId: idempotencyKey,
+          shortHash,
+        }).catch(() => {});
         return json(request, 200, { ok: true, duplicate: true, delivery: { trialUrl: TRIAL_URL }, idempotency_key: idempotencyKey });
       }
       if (claim.ok && state === 'identity_conflict') {
@@ -572,6 +719,14 @@ async function handler(request) {
     log_only: !hasWebhook && !hasResend,
   });
 
+  // CAPI depois do lead salvo; falha da Meta nunca derruba o cadastro.
+  await sendMetaCompleteRegistration({
+    fields,
+    request,
+    eventId: idempotencyKey,
+    shortHash,
+  }).catch(() => {});
+
   const { leaseToken, fencingToken, pendingChannels, ...publicDelivery } = delivery;
   return json(request, 200, { ok: true, duplicate: Boolean(delivery.duplicate), delivery: publicDelivery, idempotency_key: idempotencyKey });
 }
@@ -606,4 +761,6 @@ async function nodeHandler(req, res) {
 
 module.exports = nodeHandler;
 module.exports.fetch = handler;
+module.exports.buildMetaCapiPayload = buildMetaCapiPayload;
+module.exports.metaCapiTargets = metaCapiTargets;
 module.exports.default = nodeHandler;
