@@ -1083,7 +1083,7 @@ img,video{max-width:100%}
 .rk-capture-form input::placeholder{color:rgba(255,255,255,.55)}
 .rk-hero-micro{color:#fff!important;text-shadow:0 1px 8px rgba(0,0,0,.7)}
 
-.rk-phone-row{display:flex;gap:.6rem}.rk-phone-row select{flex:0 0 118px;padding:.95rem .7rem;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--rk-surface);color:var(--rk-white);font-size:1rem}.rk-phone-row input{flex:1;min-width:0}
+.rk-phone-row{display:flex;gap:.6rem}.rk-phone-row input{flex:1 1 auto;min-width:0}.rk-phone-row select{flex:0 0 86px;padding:.95rem 1.35rem .95rem .55rem;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:var(--rk-surface);color:var(--rk-white);font-size:1rem}.rk-phone-row input{flex:1;min-width:0}
 
 /* P1 2026-12-25: legendas MFIT + busca/filtro blog */
 .rk-journey-figure{margin:0;text-align:center}
