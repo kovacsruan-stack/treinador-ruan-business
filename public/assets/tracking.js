@@ -1,4 +1,6 @@
 (() => {
+  if (window.__rkTrackingLoaded) return;
+  window.__rkTrackingLoaded = true;
   const CONSENT_KEYS = [
     'tr_marketing_consent',
     'rk_cookie_consent',
@@ -30,6 +32,11 @@
     'diagnosis',
   ]);
   const seen = new Set();
+  window.__rkPageEventId =
+    window.__rkPageEventId ||
+    (window.crypto && crypto.randomUUID
+      ? crypto.randomUUID()
+      : String(Date.now()) + '-' + Math.random().toString(16).slice(2));
   // Test Events abre o site com ?test_event_code=TEST...; o codigo precisa
   // sobreviver a navegacao home -> /comecar e ir no payload do evento
   // (CompleteRegistration), senao o cadastro nao aparece no painel de teste.
@@ -88,14 +95,20 @@
 
   const consentValue = () => {
     try {
-      for (const key of CONSENT_KEYS) {
+      const primary = localStorage.getItem('tr_marketing_consent');
+      if (primary === 'accepted') return true;
+      if (primary === 'rejected') return false;
+      let accepted = false;
+      for (const key of CONSENT_KEYS.slice(1)) {
         const value = localStorage.getItem(key);
-        if (value === 'accepted' || value === 'yes') return true;
         if (value === 'rejected' || value === 'no') return false;
+        if (value === 'accepted' || value === 'yes') accepted = true;
       }
+      return accepted;
     } catch (_) {}
     return false;
   };
+  window.rkHasMarketingConsent = consentValue;
 
   const syncConsent = (accepted) => {
     try {
@@ -113,8 +126,11 @@
       );
       localStorage.setItem('ga-consent', accepted ? 'yes' : 'no');
     } catch (_) {}
-    if (accepted) void init();
-    else {
+    if (accepted) {
+      testEventCode();
+      if (typeof window.fbq === 'function') window.fbq('consent', 'grant');
+      void init();
+    } else {
       if (typeof window.fbq === 'function') window.fbq('consent', 'revoke');
       if (typeof window.gtag === 'function') {
         window.gtag('consent', 'update', {
@@ -124,6 +140,7 @@
           ad_personalization: 'denied',
         });
       }
+      pendingTracks.length = 0;
       ['_fbp', '_fbc', '_ga', '_gid'].forEach((name) => {
         document.cookie = `${name}=; Max-Age=0; path=/; SameSite=Lax; Secure`;
       });
@@ -141,11 +158,20 @@
 
   const loadConfig = () => {
     if (!configPromise) {
+      const controller =
+        typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = controller
+        ? setTimeout(() => controller.abort(), 3000)
+        : null;
       configPromise = fetch('/api/tracking-config', {
         headers: { Accept: 'application/json' },
+        ...(controller ? { signal: controller.signal } : {}),
       })
         .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null);
+        .catch(() => null)
+        .finally(() => {
+          if (timer) clearTimeout(timer);
+        });
     }
     return configPromise;
   };
@@ -169,7 +195,13 @@
 
   function init() {
     if (!consentValue()) return Promise.resolve(false);
-    if (!initPromise) initPromise = doInit();
+    if (!initPromise) {
+      initPromise = doInit().catch(() => {
+        initPromise = null;
+        initDone = false;
+        return false;
+      });
+    }
     return initPromise;
   }
 
@@ -186,7 +218,10 @@
     });
     if (!window.__rkGaConfigured) {
       window.__rkGaConfigured = true;
-      window.gtag('config', gaId, { anonymize_ip: true });
+      window.gtag('config', gaId, {
+        anonymize_ip: true,
+        send_page_view: false,
+      });
     }
     if (config.googleAdsId && !window.__rkAdsConfigured) {
       window.__rkAdsConfigured = true;
@@ -232,23 +267,39 @@
       });
     }
     initDone = true;
+    if (typeof window.fbq === 'function') window.fbq('consent', 'grant');
+    if (!window.__rkPageViewSent) {
+      window.__rkPageViewSent = true;
+      track(
+        'PageView',
+        { event_id: window.__rkPageEventId },
+        { gaEvent: 'page_view' },
+      );
+    }
+    if (
+      !window.__rkViewContentSent &&
+      (location.pathname === '/' ||
+        location.pathname.includes('essencial') ||
+        location.pathname.includes('/comecar'))
+    ) {
+      window.__rkViewContentSent = true;
+      track(
+        'ViewContent',
+        {
+          content_name: 'Protocolo Essencial',
+          content_type: 'product',
+          event_id: window.__rkPageEventId + ':view',
+        },
+        { gaEvent: 'view_item' },
+      );
+    }
     while (pendingTracks.length) {
       const queued = pendingTracks.shift();
+      if (Date.now() - (queued.queuedAt || 0) > 30 * 60 * 1000) continue;
       track(queued.metaEvent, queued.params, {
         ...queued.options,
         __fromQueue: true,
       });
-    }
-    if (!window.__rkPageViewSent) {
-      window.__rkPageViewSent = true;
-      track('PageView', {}, { gaEvent: 'page_view' });
-    }
-    if (location.pathname === '/' || location.pathname.includes('essencial')) {
-      track(
-        'ViewContent',
-        { content_name: 'Protocolo Essencial', content_type: 'product' },
-        { gaEvent: 'view_item' },
-      );
     }
   }
 
@@ -259,14 +310,29 @@
     if (dedupe && !options.__fromQueue) {
       if (seen.has(dedupe)) return false;
       try {
-        if (localStorage.getItem(`rk-tracked:${dedupe}`)) return false;
+        const raw = localStorage.getItem(`rk-tracked:${dedupe}`);
+        if (raw) {
+          let ts = 0;
+          try {
+            ts = JSON.parse(raw).ts || 0;
+          } catch (_) {
+            ts = 0;
+          }
+          if (ts && Date.now() - ts < 7 * 24 * 3600 * 1000) return false;
+          localStorage.removeItem(`rk-tracked:${dedupe}`);
+        }
       } catch (_) {}
     }
     if (!initDone) {
       // Conversao nao se perde esperando config/fbq: enfileira e
       // dispara apos init (pixel inicializado antes do track).
-      if (dedupe) seen.add(dedupe);
-      pendingTracks.push({ metaEvent, params, options });
+      if (pendingTracks.length < 20)
+        pendingTracks.push({
+          metaEvent,
+          params,
+          options,
+          queuedAt: Date.now(),
+        });
       void init();
       return true;
     }
@@ -289,7 +355,12 @@
         ? { ...clean, test_event_code: testCode }
         : clean;
       const fbOpts = Object.keys(fbOptions).length ? fbOptions : undefined;
-      if (TRACK_SINGLE_EVENTS.has(metaEvent) && activePixelIds.length) {
+      if (options.gaOnly) {
+        dispatched = false;
+      } else if (options.custom) {
+        window.fbq('trackCustom', metaEvent, fbParams, fbOpts);
+        dispatched = true;
+      } else if (TRACK_SINGLE_EVENTS.has(metaEvent) && activePixelIds.length) {
         activePixelIds.forEach((id) => {
           window.fbq('trackSingle', id, metaEvent, fbParams, fbOpts);
         });
@@ -318,7 +389,10 @@
     if (dedupe && dispatched) {
       seen.add(dedupe);
       try {
-        localStorage.setItem(`rk-tracked:${dedupe}`, '1');
+        localStorage.setItem(
+          `rk-tracked:${dedupe}`,
+          JSON.stringify({ ts: Date.now(), state: 'dispatched' }),
+        );
       } catch (_) {}
     }
     return dispatched;
@@ -346,6 +420,14 @@
     if (event.target.closest('#cookie-accept')) syncConsent(true);
     if (event.target.closest('#cookie-reject')) syncConsent(false);
   });
+  document.addEventListener('rk:consent', (event) => {
+    syncConsent(Boolean(event.detail && event.detail.accepted));
+  });
+  if (window.__rkConsentPending) {
+    const pendingConsent = window.__rkConsentPending;
+    window.__rkConsentPending = null;
+    syncConsent(pendingConsent === true);
+  }
   restoreTestEventCodeInUrl();
   if (consentValue()) void init();
 })();

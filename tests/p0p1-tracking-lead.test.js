@@ -12,35 +12,29 @@ const vercel = JSON.parse(
 );
 
 test('P0: CompleteRegistration has a single dispatch path', () => {
-  const leadBranch = unified.match(
-    /onboarding_lead_submit' \|\| eventName === 'resource_lead_submit'\) \{[^}]+\}/,
-  )[0];
-  assert.match(leadBranch, /if \(window\.rkTrackConversion\)/);
-  assert.match(leadBranch, /else window\.fbq\('track', 'CompleteRegistration'/);
-  assert.equal(
-    (leadBranch.match(/fbq\('track', 'CompleteRegistration'/g) || []).length,
-    1,
-    'fbq direct is only the fallback when tracking.js is absent',
-  );
+  assert.match(unified, /window\.rkTrackConversion && window\.rkTrackConversion\('lead', cleanParams\)/);
+  assert.doesNotMatch(unified, /fbq\('track', 'CompleteRegistration'/);
+  assert.doesNotMatch(unified, /fbq\('trackSingle', id, 'CompleteRegistration'/);
 });
 
 test('P0: attribution requires marketing consent', () => {
-  assert.match(
-    unified,
-    /function rkAttribution\(\) \{\s*\/\/ P0:[^\n]*\n\s*if \(!hasTrackingConsent\(\)\) return \{\};/,
-  );
+  assert.match(unified, /function rkAttribution\(\) \{[^}]*if \(!hasTrackingConsent\(\)\) return \{\};/s);
 });
 
-test('P1: duplicate lead does not fire conversion', () => {
-  assert.match(unified, /if \(saved && !duplicateLead\) window\.rkTrack\('onboarding_lead_submit'/);
-  assert.match(unified, /if \(!_r\.duplicate\) window\.rkTrack\('resource_lead_submit'/);
+test('P1: success only after saved lead, invalid contact is shown', () => {
+  assert.match(unified, /leadResult && leadResult\.saved/);
+  assert.match(unified, /Contato inválido: confira o WhatsApp com DDD\./);
+  assert.match(unified, /rkShowLeadError\(leadForm, errEl, leadResult/);
+  assert.doesNotMatch(unified, /API do lead nao e barreira/);
 });
 
-test('P1: failed lead is queued locally and flushed with same submission id', () => {
+test('P1: failed transient lead is queued minimized for 24h', () => {
   assert.match(unified, /rk-pending-leads/);
   assert.match(unified, /rkFlushPendingLeads\(\);/);
   assert.match(unified, /noQueue: true/);
-  assert.match(unified, /7 \* 24 \* 3600 \* 1000/);
+  assert.match(unified, /24 \* 3600 \* 1000/);
+  assert.match(unified, /rkMinimizedLeadPayload/);
+  assert.match(unified, /RK_PERMANENT_CODES/);
 });
 
 test('P1: EN route rewrites to lang=en and JS honours it', () => {
