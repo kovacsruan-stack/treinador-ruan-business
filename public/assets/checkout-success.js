@@ -1,4 +1,6 @@
 (() => {
+  const rkLang = (() => { try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'pt') return q; const v = localStorage.getItem('rk_lang_override'); if (v === 'en' || v === 'pt') return v; const m = document.cookie.match(/(?:^|; )rk_lang=(pt|en)(?:;|$)/); if (m) return m[1]; } catch {} return document.documentElement.lang === 'en' ? 'en' : 'pt'; })();
+  const t = (pt, en) => (rkLang === 'en' ? en : pt);
   const title = document.getElementById('title');
   const message = document.getElementById('message');
   const status = document.getElementById('status');
@@ -17,10 +19,10 @@
     'session_id',
   );
   if (!sessionId || !/^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId)) {
-    title.textContent = 'Não foi possível localizar sua compra';
+    title.textContent = t('Não foi possível localizar sua compra', 'We could not find your purchase');
     message.textContent =
-      'Volte à página de compra ou entre em contato com nosso suporte.';
-    status.textContent = 'Referência de pagamento inválida.';
+      t('Volte à página de compra ou entre em contato com nosso suporte.', 'Return to the purchase page or contact our support.');
+    status.textContent = t('Referência de pagamento inválida.', 'Invalid payment reference.');
     return;
   }
   let attempts = 0;
@@ -53,16 +55,16 @@
     if (attempts < maxAttempts) {
       const delayMs = Math.min(2000 * 2 ** (attempts - 1), 10000);
       status.textContent =
-        'Estamos aguardando a confirmação do pagamento. Nova tentativa em instantes…';
+        t('Estamos aguardando a confirmação do pagamento. Nova tentativa em instantes…', 'We are waiting for payment confirmation. Retrying shortly…');
       window.setTimeout(confirmPurchase, delayMs);
       return;
     }
 
-    title.textContent = 'Pagamento em processamento';
+    title.textContent = t('Pagamento em processamento', 'Payment processing');
     message.textContent =
-      'Não foi possível confirmar automaticamente neste momento. Sua compra não foi cancelada. Não faça uma nova compra; atualize esta página em alguns instantes ou fale com nosso suporte.';
+      t('Não foi possível confirmar automaticamente neste momento. Sua compra não foi cancelada. Não faça uma nova compra; atualize esta página em alguns instantes ou fale com nosso suporte.', 'We could not confirm automatically right now. Your purchase was not cancelled. Do not buy again; refresh this page shortly or contact our support.');
     status.textContent =
-      error instanceof Error ? error.message : 'Confirmação ainda pendente.';
+      error instanceof Error ? error.message : t('Confirmação ainda pendente.', 'Confirmation still pending.');
   }
 
   async function confirmPurchase() {
@@ -77,7 +79,7 @@
         },
       );
     } catch {
-      retryOrFinish(new Error('Falha temporária de conexão.'));
+      retryOrFinish(new Error(t('Falha temporária de conexão.', 'Temporary connection failure.')));
       return;
     }
 
@@ -89,26 +91,26 @@
       }
     } catch {
       if (response.ok || retryableStatus(response.status)) {
-        retryOrFinish(new Error('Resposta temporariamente inválida.'));
+        retryOrFinish(new Error(t('Resposta temporariamente inválida.', 'Temporarily invalid response.')));
       } else {
-        title.textContent = 'Não foi possível confirmar sua compra';
+        title.textContent = t('Não foi possível confirmar sua compra', 'We could not confirm your purchase');
         message.textContent =
-          'Entre em contato com nosso suporte para verificar o pagamento.';
-        status.textContent = 'Resposta inválida do serviço de confirmação.';
+          t('Entre em contato com nosso suporte para verificar o pagamento.', 'Contact our support to check the payment.');
+        status.textContent = t('Resposta inválida do serviço de confirmação.', 'Invalid response from the confirmation service.');
       }
       return;
     }
 
     if (!response.ok) {
       if (retryableStatus(response.status)) {
-        retryOrFinish(new Error('Serviço temporariamente indisponível.'));
+        retryOrFinish(new Error(t('Serviço temporariamente indisponível.', 'Service temporarily unavailable.')));
         return;
       }
-      title.textContent = 'Não foi possível confirmar sua compra';
+      title.textContent = t('Não foi possível confirmar sua compra', 'We could not confirm your purchase');
       message.textContent =
         result.message ||
-        'Entre em contato com nosso suporte para verificar o pagamento.';
-      status.textContent = 'Não foi possível validar esta referência.';
+        t('Entre em contato com nosso suporte para verificar o pagamento.', 'Contact our support to check the payment.');
+      status.textContent = t('Não foi possível validar esta referência.', 'We could not validate this reference.');
       return;
     }
 
@@ -128,7 +130,7 @@
           currency: result.currency,
           value: result.value,
         });
-      title.textContent = 'Sua compra foi confirmada!';
+      title.textContent = t('Sua compra foi confirmada!', 'Your purchase is confirmed!');
       const hasTriageToken =
         typeof result.triageToken === 'string' &&
         result.triageToken.length >= 40;
@@ -139,31 +141,31 @@
       const whatsappUrl = getSafeWhatsAppUrl(result.whatsappUrl);
       if (whatsappUrl && result.channelStatus === 'AVAILABLE') {
         link.href = whatsappUrl;
-        link.textContent = 'Continuar pelo WhatsApp';
+        link.textContent = t('Continuar pelo WhatsApp', 'Continue on WhatsApp');
         link.hidden = false;
         message.textContent = hasTriageToken
-          ? 'Pagamento confirmado! Responda ao questionário inicial abaixo e, se desejar, continue seu atendimento pelo WhatsApp.'
-          : 'Pagamento confirmado! Você já pode continuar seu atendimento pelo WhatsApp.';
-        status.textContent = 'Pagamento confirmado. Atendimento disponível.';
+          ? t('Pagamento confirmado! Responda ao questionário inicial abaixo e, se desejar, continue seu atendimento pelo WhatsApp.', 'Payment confirmed! Answer the initial questionnaire below and, if you wish, continue your support on WhatsApp.')
+          : t('Pagamento confirmado! Você já pode continuar seu atendimento pelo WhatsApp.', 'Payment confirmed! You can now continue your support on WhatsApp.');
+        status.textContent = t('Pagamento confirmado. Atendimento disponível.', 'Payment confirmed. Support available.');
       } else {
         message.textContent = hasTriageToken
-          ? 'Seu pagamento foi confirmado. Preencha o questionário inicial abaixo. O canal de WhatsApp está temporariamente indisponível.'
-          : 'Seu pagamento foi confirmado, mas nosso canal de atendimento está temporariamente indisponível. Não faça uma nova compra.';
+          ? t('Seu pagamento foi confirmado. Preencha o questionário inicial abaixo. O canal de WhatsApp está temporariamente indisponível.', 'Your payment is confirmed. Fill in the initial questionnaire below. The WhatsApp channel is temporarily unavailable.')
+          : t('Seu pagamento foi confirmado, mas nosso canal de atendimento está temporariamente indisponível. Não faça uma nova compra.', 'Your payment is confirmed, but our support channel is temporarily unavailable. Do not buy again.');
         status.textContent =
-          'Pagamento confirmado. Atendimento temporariamente indisponível.';
+          t('Pagamento confirmado. Atendimento temporariamente indisponível.', 'Payment confirmed. Support temporarily unavailable.');
       }
       return;
     }
 
     if (result.status === 'PROCESSING' || result.status === 'PENDING') {
-      retryOrFinish(new Error('A confirmação final ainda está pendente.'));
+      retryOrFinish(new Error(t('A confirmação final ainda está pendente.', 'Final confirmation is still pending.')));
       return;
     }
 
-    title.textContent = 'Não foi possível confirmar sua compra';
+    title.textContent = t('Não foi possível confirmar sua compra', 'We could not confirm your purchase');
     message.textContent =
-      'O status do pagamento não pôde ser reconhecido. Entre em contato com nosso suporte antes de tentar uma nova compra.';
-    status.textContent = 'Status de pagamento inesperado.';
+      t('O status do pagamento não pôde ser reconhecido. Entre em contato com nosso suporte antes de tentar uma nova compra.', 'The payment status could not be recognised. Contact our support before trying to buy again.');
+    status.textContent = t('Status de pagamento inesperado.', 'Unexpected payment status.');
   }
 
   triageForm.addEventListener('submit', async (event) => {
@@ -182,7 +184,7 @@
     };
 
     submitButton.disabled = true;
-    triageResult.textContent = 'Enviando suas respostas com segurança…';
+    triageResult.textContent = t('Enviando suas respostas com segurança…', 'Sending your answers securely…');
     try {
       const response = await fetch('/api/v1/triage/essential/public', {
         method: 'POST',
@@ -196,19 +198,19 @@
       });
       const result = await response.json().catch(() => null);
       if (!result || typeof result !== 'object' || Array.isArray(result)) {
-        throw new Error('Resposta inválida do serviço de avaliação.');
+        throw new Error(t('Resposta inválida do serviço de avaliação.', 'Invalid response from the assessment service.'));
       }
       if (!response.ok) {
         throw new Error(
           response.status === 401
-            ? 'Este link expirou. Entre em contato com nosso suporte.'
-            : result.message || 'Não foi possível enviar suas respostas agora.',
+            ? t('Este link expirou. Entre em contato com nosso suporte.', 'This link has expired. Contact our support.')
+            : result.message || t('Não foi possível enviar suas respostas agora.', 'We could not send your answers right now.'),
         );
       }
       triageResult.textContent =
         result.status === 'MATCHED'
-          ? 'Respostas recebidas e protocolo selecionado. Você receberá as orientações de acesso ao seu treino por aqui e pelo WhatsApp assim que o cadastro for confirmado.'
-          : 'Respostas recebidas. Nossa equipe fará a revisão antes de liberar seu protocolo.';
+          ? t('Respostas recebidas e protocolo selecionado. Você receberá as orientações de acesso ao seu treino por aqui e pelo WhatsApp assim que o cadastro for confirmado.', 'Answers received and protocol selected. You will receive access instructions for your training here and on WhatsApp as soon as your registration is confirmed.')
+          : t('Respostas recebidas. Nossa equipe fará a revisão antes de liberar seu protocolo.', 'Answers received. Our team will review before releasing your protocol.');
       triageForm.querySelectorAll('select, button').forEach((field) => {
         field.disabled = true;
       });
@@ -216,7 +218,7 @@
       triageResult.textContent =
         error instanceof Error
           ? error.message
-          : 'Falha ao enviar as respostas.';
+          : t('Falha ao enviar as respostas.', 'Failed to send your answers.');
       submitButton.disabled = false;
     }
   });
