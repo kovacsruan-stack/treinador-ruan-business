@@ -81,19 +81,29 @@ export function priceForCountry(
       ? 'STRIPE_PRICE_TREINO_ESSENCIAL_USD'
       : 'STRIPE_PRICE_CONSULTORIA_ACOMPANHADA_USD';
   const override = process.env[envKey]?.trim();
-  const appEnv = (process.env.APP_ENV ?? '').trim().toLowerCase();
-  const stripeMode = (process.env.STRIPE_MODE ?? '').trim().toLowerCase();
-  const isHomologation = ['homologation', 'staging', 'test'].includes(appEnv);
-  if (
-    isHomologation &&
-    (stripeMode !== 'test' || !override?.startsWith('price_'))
-  ) {
-    throw new Error(
-      'Homologação exige STRIPE_MODE=test e price ID USD de teste explícito.',
-    );
+  // Fonte única: APP_ENVIRONMENT (legado APP_ENV/STRIPE_MODE só se concordar).
+  const appEnvironment = (process.env.APP_ENVIRONMENT ?? '')
+    .trim()
+    .toLowerCase();
+  const legacyAppEnv = (process.env.APP_ENV ?? '').trim().toLowerCase();
+  if (legacyAppEnv) {
+    const mapped = legacyAppEnv === 'staging' ? 'homologation' : legacyAppEnv;
+    if (mapped !== appEnvironment) {
+      throw new Error('APP_ENV diverge de APP_ENVIRONMENT.');
+    }
   }
-  if (appEnv === 'production' && stripeMode && stripeMode !== 'live') {
-    throw new Error('Produção exige STRIPE_MODE=live.');
+  const legacyStripeMode = (process.env.STRIPE_MODE ?? '').trim().toLowerCase();
+  if (legacyStripeMode) {
+    const expectedMode = appEnvironment === 'production' ? 'live' : 'test';
+    if (legacyStripeMode !== expectedMode) {
+      throw new Error('STRIPE_MODE diverge de APP_ENVIRONMENT.');
+    }
+  }
+  const isHomologation = ['homologation', 'test'].includes(appEnvironment);
+  if (isHomologation && !override?.startsWith('price_')) {
+    throw new Error(
+      'Homologação exige APP_ENVIRONMENT=homologation e price ID USD de teste explícito.',
+    );
   }
   if (override && !override.startsWith('price_')) {
     throw new Error(`${envKey} inválido.`);

@@ -69,6 +69,30 @@ describe('stripe-environment (homologação x produção)', () => {
     expect(stripeEventMatchesEnvironment(false, homolog)).toBe(true);
   });
 
+  it('APP_ENVIRONMENT é obrigatória com NODE_ENV=production (homologação no Render)', () => {
+    expect(() =>
+      resolveStripeEnvironment(from({ NODE_ENV: 'production' })),
+    ).toThrow(/APP_ENVIRONMENT é obrigatória/);
+    expect(
+      resolveStripeEnvironment(
+        from({ NODE_ENV: 'production', APP_ENVIRONMENT: 'homologation' }),
+      ).expectedLivemode,
+    ).toBe(false);
+  });
+
+  it('legado APP_ENV/STRIPE_MODE divergente é recusado', () => {
+    expect(() =>
+      resolveStripeEnvironment(
+        from({ APP_ENVIRONMENT: 'homologation', APP_ENV: 'production' }),
+      ),
+    ).toThrow(/APP_ENV diverge/);
+    expect(() =>
+      resolveStripeEnvironment(
+        from({ APP_ENVIRONMENT: 'homologation', STRIPE_MODE: 'live' }),
+      ),
+    ).toThrow(/STRIPE_MODE diverge/);
+  });
+
   it("só 'paid' é pago; 'no_payment_required' nunca concede acesso", () => {
     expect(isStripeSessionPaid('paid')).toBe(true);
     expect(isStripeSessionPaid('no_payment_required')).toBe(false);
