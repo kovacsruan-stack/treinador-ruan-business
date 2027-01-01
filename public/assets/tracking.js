@@ -63,11 +63,7 @@
       const url = new URL(location.href);
       if (url.searchParams.get('test_event_code') !== code) {
         url.searchParams.set('test_event_code', code);
-        history.replaceState(
-          null,
-          '',
-          url.pathname + url.search + url.hash,
-        );
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
       }
       return code;
     } catch (_) {
