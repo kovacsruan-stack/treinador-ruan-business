@@ -10,9 +10,8 @@ document.addEventListener('DOMContentLoaded', function () {
 		} catch (_) { return false; }
 	}
 	const rkTracked = new Set();
-	function rkAttribution() {
-		// P0: UTM/fbclid sao dados de marketing; sem consentimento nao vao no lead.
-		if (!hasTrackingConsent()) return {};
+	const RK_ATTRIBUTION_KEYS = ['utm_source', 'utm_campaign', 'utm_medium', 'utm_content', 'utm_term', 'fbclid'];
+	function rkAttributionFromSearch() {
 		try {
 			const p = new URLSearchParams(location.search);
 			const cleanUtm = function (v) { const t = String(v || '').trim().toLowerCase().slice(0, 255); return /^[a-z0-9][a-z0-9._-]*$/.test(t) ? t : undefined; };
@@ -20,6 +19,47 @@ document.addEventListener('DOMContentLoaded', function () {
 			return { utm_source: cleanUtm(p.get('utm_source')), utm_campaign: cleanUtm(p.get('utm_campaign')), utm_medium: cleanUtm(p.get('utm_medium')), utm_content: cleanUtm(p.get('utm_content')), utm_term: cleanUtm(p.get('utm_term')), fbclid: /^[A-Za-z0-9._-]+$/.test(fb) ? fb : undefined };
 		} catch (_) { return {}; }
 	}
+	function rkCaptureAttribution() {
+		// So persiste apos consentimento de marketing; URL atual vence a guardada.
+		if (!hasTrackingConsent()) return;
+		try {
+			const current = rkAttributionFromSearch();
+			if (!RK_ATTRIBUTION_KEYS.some(function (k) { return current[k]; })) return;
+			let stored = {};
+			try { stored = JSON.parse(sessionStorage.getItem('rk-attribution') || '{}') || {}; } catch (_) {}
+			const merged = {};
+			RK_ATTRIBUTION_KEYS.forEach(function (k) { const v = current[k] || stored[k]; if (v) merged[k] = v; });
+			sessionStorage.setItem('rk-attribution', JSON.stringify(merged));
+		} catch (_) {}
+	}
+	function rkAttribution() {
+		// P0: UTM/fbclid sao dados de marketing; sem consentimento nao vao no lead.
+		if (!hasTrackingConsent()) return {};
+		rkCaptureAttribution();
+		const current = rkAttributionFromSearch();
+		let stored = {};
+		try { stored = JSON.parse(sessionStorage.getItem('rk-attribution') || '{}') || {}; } catch (_) {}
+		const out = {};
+		RK_ATTRIBUTION_KEYS.forEach(function (k) { out[k] = current[k] || stored[k] || undefined; });
+		return out;
+	}
+	// Anuncio cai na home com ?utm_*; CTA /comecar/ descartava a query e o lead
+	// perdia a atribuicao. Propaga nos links internos sem guardar nada.
+	(function rkPropagateAttribution() {
+		try {
+			const current = rkAttributionFromSearch();
+			const present = RK_ATTRIBUTION_KEYS.filter(function (k) { return current[k]; });
+			if (!present.length) return;
+			document.querySelectorAll('a[href^="/comecar"], a[href^="/en/comecar"]').forEach(function (a) {
+				try {
+					const url = new URL(a.getAttribute('href'), location.origin);
+					present.forEach(function (k) { if (!url.searchParams.has(k)) url.searchParams.set(k, current[k]); });
+					a.setAttribute('href', url.pathname + url.search + url.hash);
+				} catch (_) {}
+			});
+		} catch (_) {}
+	})();
+	rkCaptureAttribution();
 	window.rkTrack = function (eventName, params) {
 		if (!hasTrackingConsent()) return;
 		const eventId = params && (params.event_id || params.eventID);
