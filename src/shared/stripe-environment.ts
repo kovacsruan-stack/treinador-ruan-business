@@ -14,10 +14,7 @@
  *   acesso, NÃO marca PAID e NÃO dispara Purchase.
  */
 export type AppEnvironment =
-  | 'production'
-  | 'homologation'
-  | 'development'
-  | 'test';
+  'production' | 'homologation' | 'development' | 'test';
 
 export interface StripeEnvironmentConfig {
   appEnvironment: AppEnvironment;
