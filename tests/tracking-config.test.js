@@ -88,12 +88,35 @@ test('PageView has a single owner and cache-busted loaders', () => {
   assert.match(tracking, /__rkPageViewSent/);
   assert.doesNotMatch(tracking, /!window\.__rkSiteJs\) track\('PageView'/);
   assert.doesNotMatch(site, /trackMetaEvent\('PageView'\)/);
-  assert.match(site, /tracking\.js\?v=3/);
+  assert.match(site, /tracking\.js\?v=4/);
   for (const file of ['public/index.html', 'public/comecar/index.html']) {
     assert.match(
       fs.readFileSync(path.join(__dirname, '..', file), 'utf8'),
-      /site\.js\?v=3/,
+      /site\.js\?v=4/,
       file,
     );
+  }
+});
+
+test('CompleteRegistration carries test_event_code from Test Events session', () => {
+  const read = (file) =>
+    fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+  const tracking = read('public/assets/tracking.js');
+  const site = read('public/assets/site.js');
+  const unified = read('public/assets/tema/ruan-unified.js');
+  // Codigo validado, guardado na sessao apos consentimento e restaurado
+  // na URL apos navegacao interna home -> /comecar.
+  assert.match(tracking, /TEST\[A-Za-z0-9_-\]\{1,64\}/);
+  assert.match(tracking, /rk-test-event-code/);
+  assert.match(tracking, /restoreTestEventCodeInUrl/);
+  assert.match(tracking, /test_event_code: testCode/);
+  // Fallback sem tracking.js e caminho do onboarding tambem levam o codigo.
+  assert.match(site, /test_event_code: testCode/);
+  assert.match(unified, /cleanParams\.test_event_code = testCode/);
+  assert.match(unified, /options\.test_event_code = testCode/);
+  assert.match(unified, /concat\(\['test_event_code'\]\)/);
+  // Cache: loaders novos na home e no /comecar.
+  for (const file of ['public/index.html', 'public/comecar/index.html']) {
+    assert.match(read(file), /ruan-unified\.js\?v=20/, file);
   }
 });

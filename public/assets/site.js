@@ -1,7 +1,7 @@
 window.__rkSiteJs = true;
 (() => {
   const s = document.createElement('script');
-  s.src = '/assets/tracking.js?v=3';
+  s.src = '/assets/tracking.js?v=4';
   s.defer = true;
   document.head.appendChild(s);
 })();
@@ -74,7 +74,26 @@ function trackMetaEvent(name, parameters = {}) {
     typeof window.fbq !== 'function'
   )
     return;
-  window.fbq('track', name, parameters);
+  // Fallback sem tracking.js: mantem o test_event_code da sessao de
+  // Test Events no payload (URL atual ou guardado na navegacao interna).
+  let testCode = null;
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get(
+      'test_event_code',
+    );
+    const stored = window.sessionStorage.getItem('rk-test-event-code');
+    const candidate = fromUrl || stored;
+    if (candidate && /^TEST[A-Za-z0-9_-]{1,64}$/.test(candidate))
+      testCode = candidate;
+  } catch {
+    testCode = null;
+  }
+  window.fbq(
+    'track',
+    name,
+    testCode ? { ...parameters, test_event_code: testCode } : parameters,
+    testCode ? { test_event_code: testCode } : undefined,
+  );
 }
 
 function hideCookieConsent() {
