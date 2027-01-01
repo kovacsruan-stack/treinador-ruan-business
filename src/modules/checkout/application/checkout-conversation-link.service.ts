@@ -37,6 +37,10 @@ export interface CheckoutConfirmationResult {
   whatsappUrl?: string;
   expiresAt?: string;
   triageToken?: string;
+  /** Mesmo event_id do Purchase CAPI (dedupe browser x servidor). */
+  purchaseEventId?: string;
+  value?: number;
+  currency?: string;
 }
 
 @Injectable()
@@ -117,6 +121,10 @@ export class CheckoutConversationLinkService {
         provider: true,
         providerOrderId: true,
         status: true,
+        total: true,
+        currency: true,
+        metaMarketingConsent: true,
+        metaPurchaseEventId: true,
         customer: { select: { phoneE164: true } },
         items: { select: { productCodeSnapshot: true } },
       },
@@ -143,6 +151,19 @@ export class CheckoutConversationLinkService {
       ?.replace(/\D/g, '');
     const tokenSecret = this.config.get<string>('CHECKOUT_ACCESS_TOKEN_SECRET');
     const expiresAt = Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS;
+    const purchaseValue = Number(order.total);
+    const purchaseTracking =
+      order.metaMarketingConsent &&
+      order.metaPurchaseEventId &&
+      order.currency &&
+      Number.isFinite(purchaseValue) &&
+      purchaseValue > 0
+        ? {
+            purchaseEventId: order.metaPurchaseEventId,
+            value: purchaseValue,
+            currency: order.currency,
+          }
+        : {};
     const hasEssentialProduct = order.items.some(
       (item) => item.productCodeSnapshot === 'TREINO-ESSENCIAL',
     );
@@ -166,6 +187,7 @@ export class CheckoutConversationLinkService {
       return {
         status: 'PAID',
         channelStatus: 'NOT_CONFIGURED',
+        ...purchaseTracking,
         ...(triageToken ? { triageToken } : {}),
       };
     }
@@ -174,6 +196,7 @@ export class CheckoutConversationLinkService {
       return {
         status: 'PAID',
         channelStatus: 'CONSENT_REQUIRED',
+        ...purchaseTracking,
         ...(triageToken ? { triageToken } : {}),
       };
     }
@@ -186,6 +209,7 @@ export class CheckoutConversationLinkService {
       channelStatus: 'AVAILABLE',
       whatsappUrl: `https://wa.me/${businessPhone}?text=${encodeURIComponent(message)}`,
       expiresAt: new Date(expiresAt * 1000).toISOString(),
+      ...purchaseTracking,
       ...(triageToken ? { triageToken } : {}),
     };
   }

@@ -113,12 +113,20 @@
     }
 
     if (result.status === 'PAID') {
-      if (window.rkTrackConversion)
+      if (
+        window.rkTrackConversion &&
+        typeof result.purchaseEventId === 'string' &&
+        result.purchaseEventId &&
+        typeof result.value === 'number' &&
+        result.value > 0 &&
+        typeof result.currency === 'string' &&
+        result.currency
+      )
         window.rkTrackConversion('purchase', {
           transaction_id: sessionId,
-          event_id: sessionId,
-          currency: result.currency || undefined,
-          value: typeof result.value === 'number' ? result.value : undefined,
+          event_id: result.purchaseEventId,
+          currency: result.currency,
+          value: result.value,
         });
       title.textContent = 'Sua compra foi confirmada!';
       const hasTriageToken =
@@ -134,12 +142,12 @@
         link.textContent = 'Continuar pelo WhatsApp';
         link.hidden = false;
         message.textContent = hasTriageToken
-          ? 'Pagamento confirmado! Responda à triagem abaixo e, se desejar, continue seu atendimento pelo WhatsApp.'
+          ? 'Pagamento confirmado! Responda ao questionário inicial abaixo e, se desejar, continue seu atendimento pelo WhatsApp.'
           : 'Pagamento confirmado! Você já pode continuar seu atendimento pelo WhatsApp.';
         status.textContent = 'Pagamento confirmado. Atendimento disponível.';
       } else {
         message.textContent = hasTriageToken
-          ? 'Seu pagamento foi confirmado. Preencha a triagem abaixo. O canal de WhatsApp está temporariamente indisponível.'
+          ? 'Seu pagamento foi confirmado. Preencha o questionário inicial abaixo. O canal de WhatsApp está temporariamente indisponível.'
           : 'Seu pagamento foi confirmado, mas nosso canal de atendimento está temporariamente indisponível. Não faça uma nova compra.';
         status.textContent =
           'Pagamento confirmado. Atendimento temporariamente indisponível.';
@@ -188,7 +196,7 @@
       });
       const result = await response.json().catch(() => null);
       if (!result || typeof result !== 'object' || Array.isArray(result)) {
-        throw new Error('Resposta inválida do serviço de triagem.');
+        throw new Error('Resposta inválida do serviço de avaliação.');
       }
       if (!response.ok) {
         throw new Error(
@@ -199,7 +207,7 @@
       }
       triageResult.textContent =
         result.status === 'MATCHED'
-          ? 'Respostas recebidas e protocolo selecionado. Aguarde as orientações de acesso.'
+          ? 'Respostas recebidas e protocolo selecionado. Você receberá as orientações de acesso ao seu treino por aqui e pelo WhatsApp assim que o cadastro for confirmado.'
           : 'Respostas recebidas. Nossa equipe fará a revisão antes de liberar seu protocolo.';
       triageForm.querySelectorAll('select, button').forEach((field) => {
         field.disabled = true;
