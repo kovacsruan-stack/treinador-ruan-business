@@ -170,10 +170,11 @@
         }
       });
     }
-    if (!window.__rkPageViewSent) { window.__rkPageViewSent = true; track('PageView', {}, { gaEvent: 'page_view' }); }
-    if (
-      (location.pathname === '/' || location.pathname.includes('essencial'))
-    ) {
+    if (!window.__rkPageViewSent) {
+      window.__rkPageViewSent = true;
+      track('PageView', {}, { gaEvent: 'page_view' });
+    }
+    if (location.pathname === '/' || location.pathname.includes('essencial')) {
       track(
         'ViewContent',
         { content_name: 'Protocolo Essencial', content_type: 'product' },

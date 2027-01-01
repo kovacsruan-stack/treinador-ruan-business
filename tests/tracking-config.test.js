@@ -77,13 +77,23 @@ test('browser inits each pixel once and tracks once per event', () => {
 });
 
 test('PageView has a single owner and cache-busted loaders', () => {
-  const tracking = fs.readFileSync(path.join(__dirname, '..', 'public/assets/tracking.js'), 'utf8');
-  const site = fs.readFileSync(path.join(__dirname, '..', 'public/assets/site.js'), 'utf8');
+  const tracking = fs.readFileSync(
+    path.join(__dirname, '..', 'public/assets/tracking.js'),
+    'utf8',
+  );
+  const site = fs.readFileSync(
+    path.join(__dirname, '..', 'public/assets/site.js'),
+    'utf8',
+  );
   assert.match(tracking, /__rkPageViewSent/);
   assert.doesNotMatch(tracking, /!window\.__rkSiteJs\) track\('PageView'/);
   assert.doesNotMatch(site, /trackMetaEvent\('PageView'\)/);
   assert.match(site, /tracking\.js\?v=3/);
   for (const file of ['public/index.html', 'public/comecar/index.html']) {
-    assert.match(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), /site\.js\?v=3/, file);
+    assert.match(
+      fs.readFileSync(path.join(__dirname, '..', file), 'utf8'),
+      /site\.js\?v=3/,
+      file,
+    );
   }
 });
