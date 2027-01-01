@@ -36,6 +36,7 @@ describe('MetaConversionsService', () => {
       META_CONVERSIONS_API_ACCESS_TOKEN: 'test-token',
       META_CONVERSIONS_API_VERSION: 'v27.0',
       PUBLIC_SITE_URL: 'https://treinadorruan.com.br',
+      APP_ENVIRONMENT: 'production',
       ...overrides,
     };
     const config = { get: (key: string) => values[key] } as ConfigService;
@@ -55,6 +56,16 @@ describe('MetaConversionsService', () => {
 
   it('does not call Meta when conversion credentials are absent', async () => {
     const { service, prisma } = createService({ META_PIXEL_ID: undefined });
+    const fetchSpy = jest.spyOn(global, 'fetch');
+    await service.sendPurchase('order-1');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(prisma.order.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('does not send Purchase outside production without test_event_code', async () => {
+    const { service, prisma } = createService({
+      APP_ENVIRONMENT: 'homologation',
+    });
     const fetchSpy = jest.spyOn(global, 'fetch');
     await service.sendPurchase('order-1');
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -237,6 +248,7 @@ describe('MetaConversionsService', () => {
       META_CONVERSIONS_API_ACCESS_TOKEN: 'test-token',
       META_CONVERSIONS_API_VERSION: 'v27.0',
       PUBLIC_SITE_URL: 'https://treinadorruan.com.br',
+      APP_ENVIRONMENT: 'production',
     };
     const config = { get: (key: string) => values[key] } as ConfigService;
     const sharedPrisma = {

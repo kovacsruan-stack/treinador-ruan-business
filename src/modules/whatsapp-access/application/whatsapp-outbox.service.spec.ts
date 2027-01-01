@@ -237,6 +237,7 @@ describe('WhatsAppOutboxService', () => {
       get: jest.fn((key: string) => {
         const values: Record<string, string> = {
           META_WHATSAPP_ACCESS_TOKEN: 'test-token',
+          APP_ENVIRONMENT: 'production',
           META_WHATSAPP_PHONE_NUMBER_ID: '12345678901',
           META_GRAPH_API_VERSION: 'v23.0',
         };

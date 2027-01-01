@@ -46,6 +46,21 @@ export class MetaConversionsService {
   ) {}
 
   async sendPurchase(orderId: string): Promise<void> {
+    // Gate de ambiente: fora de produção, Purchase só sai como evento de
+    // teste (META_TEST_EVENT_CODE). Compra de homologação nunca vira
+    // Purchase real no pixel da campanha.
+    const appEnvironment = (this.config.get<string>('APP_ENVIRONMENT') ?? '')
+      .trim()
+      .toLowerCase();
+    const testEventCodeEarly = this.config
+      .get<string>('META_TEST_EVENT_CODE')
+      ?.trim();
+    if (appEnvironment !== 'production' && !testEventCodeEarly) {
+      this.logger.warn(
+        'Meta Purchase skipped: environment_not_production_without_test_event_code',
+      );
+      return;
+    }
     const pixelId = this.config.get<string>('META_PIXEL_ID')?.trim();
     const accessToken = this.config
       .get<string>('META_CONVERSIONS_API_ACCESS_TOKEN')
@@ -77,6 +92,20 @@ export class MetaConversionsService {
     }
 
     if (!order.metaMarketingConsent) return;
+
+    const purchaseValue = Number(order.total);
+    if (
+      !order.currency ||
+      !/^[A-Z]{3}$/.test(order.currency) ||
+      !Number.isFinite(purchaseValue) ||
+      purchaseValue <= 0
+    ) {
+      this.logger.warn(
+        'Meta Purchase skipped: missing_value_or_currency for order ' +
+          order.id,
+      );
+      return;
+    }
 
     if (!order.metaPurchaseEventId || !order.metaClientUserAgent) {
       this.logger.warn(

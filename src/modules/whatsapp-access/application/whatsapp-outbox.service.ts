@@ -843,6 +843,26 @@ export class WhatsAppOutboxService {
   private async sendThroughConfiguredProvider(
     message: ClaimedOutboxMessage,
   ): Promise<string> {
+    // Trava de ambiente: fora de produção, WhatsApp só sai para números da
+    // allowlist de teste (WHATSAPP_TEST_ALLOWLIST). Homologação com worker
+    // ligado nunca manda mensagem real para cliente.
+    const appEnvironment = (this.config.get<string>('APP_ENVIRONMENT') ?? '')
+      .trim()
+      .toLowerCase();
+    if (appEnvironment !== 'production') {
+      const allowlist = (
+        this.config.get<string>('WHATSAPP_TEST_ALLOWLIST') ?? ''
+      )
+        .split(',')
+        .map((entry) => entry.replace(/\D/g, ''))
+        .filter(Boolean);
+      const recipient = message.recipientE164.replace(/\D/g, '');
+      if (!allowlist.includes(recipient)) {
+        throw new PermanentDeliveryError(
+          'WhatsApp bloqueado fora de produção: destinatário fora da WHATSAPP_TEST_ALLOWLIST.',
+        );
+      }
+    }
     const provider = (
       this.config.get<string>('WHATSAPP_PROVIDER') ?? 'meta'
     ).toLowerCase();
