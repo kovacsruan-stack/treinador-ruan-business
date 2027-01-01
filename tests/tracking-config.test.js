@@ -128,7 +128,8 @@ test("CompleteRegistration queues until pixel init and fires for duplicate lead"
   const unified = read("public/assets/tema/ruan-unified.js");
   assert.match(tracking, /pendingTracks/);
   assert.match(tracking, /__fromQueue/);
-  assert.match(tracking, /1191784586702069', '1363609741532417'/);
+  assert.match(tracking, /'1191784586702069'/);
+  assert.match(tracking, /'1363609741532417'/);
   // Conversao nao exige fbq pronto nem e suprimida por duplicate do servidor
   // (dedupe continua por submissionId/event_id).
   assert.match(unified, /enfileira ate o pixel inicializar/);
