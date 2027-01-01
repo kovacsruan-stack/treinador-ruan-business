@@ -170,9 +170,8 @@
         }
       });
     }
-    if (!window.__rkSiteJs) track('PageView', {}, { gaEvent: 'page_view' });
+    if (!window.__rkPageViewSent) { window.__rkPageViewSent = true; track('PageView', {}, { gaEvent: 'page_view' }); }
     if (
-      !window.__rkSiteJs &&
       (location.pathname === '/' || location.pathname.includes('essencial'))
     ) {
       track(

@@ -1,7 +1,7 @@
 window.__rkSiteJs = true;
 (() => {
   const s = document.createElement('script');
-  s.src = '/assets/tracking.js?v=2';
+  s.src = '/assets/tracking.js?v=3';
   s.defer = true;
   document.head.appendChild(s);
 })();
@@ -140,7 +140,7 @@ async function initializeMetaPixel() {
       }
     });
     metaPixelReady = true;
-    trackMetaEvent('PageView');
+    // PageView tem um unico dono: tracking.js (evita corrida/supressao).
   } catch {
     // Tracking must never prevent the landing page or checkout from working.
   }
