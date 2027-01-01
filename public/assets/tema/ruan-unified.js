@@ -103,10 +103,10 @@ document.addEventListener('DOMContentLoaded', function () {
 		try { window.dataLayer.push(payload); } catch (_) {} // dataLayer alone is not a conversion dispatch: do not burn the dedupe key
 		try { if (!diagnosticOnly && typeof window.gtag === 'function') { const gaParams = Object.assign({}, cleanParams); delete gaParams.test_event_code; window.gtag('event', eventName, gaParams); dispatched = true; } } catch (_) {}
 		try {
-			if (!diagnosticOnly && typeof window.fbq === 'function') {
+			if (!diagnosticOnly && (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit')) { /* P0: um unico caminho dispara CompleteRegistration (tracking.js dedupe por event_id e enfileira ate o pixel inicializar); fbq direto so se tracking.js ausente. Nao exigir fbq pronto: era assim que a conversao se perdia. */ if (window.rkTrackConversion) { window.rkTrackConversion('lead', cleanParams); dispatched = true; } else if (typeof window.fbq === 'function') { window.fbq('track', 'CompleteRegistration', cleanParams, rkFbOptions(eventId)); dispatched = true; } }
+			else if (!diagnosticOnly && typeof window.fbq === 'function') {
 				const fbOptions = rkFbOptions(eventId);
-				if (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit') { /* P0: um unico caminho dispara CompleteRegistration (tracking.js dedupe por event_id); fbq direto so se tracking.js ausente. */ if (window.rkTrackConversion) window.rkTrackConversion('lead', cleanParams); else window.fbq('track', 'CompleteRegistration', cleanParams, fbOptions); }
-				else if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', cleanParams, fbOptions);
+				if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', cleanParams, fbOptions);
 				else window.fbq('trackCustom', eventName, cleanParams, fbOptions);
 				dispatched = true;
 			}
@@ -839,7 +839,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		for (const item of list) {
 			if (!item || Date.now() - (item.queuedAt || 0) > 7 * 24 * 3600 * 1000) continue;
 			const r = await rkPostLeadWithRetry(item.payload, item.submissionId, null, { noQueue: true });
-			if (r && r.saved) { if (!r.duplicate && item.event) window.rkTrack(item.event, { lead_saved: true, event_id: item.submissionId }); }
+			if (r && r.saved) { if (item.event) window.rkTrack(item.event, { lead_saved: true, event_id: item.submissionId }); }
 			else keep.push(item);
 		}
 		try { if (keep.length) localStorage.setItem('rk-pending-leads', JSON.stringify(keep)); else localStorage.removeItem('rk-pending-leads'); } catch (_) {}
@@ -985,7 +985,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				if (nameEl) nameEl.textContent = firstName;
 				leadForm.style.display = 'none';
 				if (doneBox) doneBox.style.display = 'block';
-				if (saved && !duplicateLead) window.rkTrack('onboarding_lead_submit', { lead_saved: true, event_id: submissionId });
+				if (saved) window.rkTrack('onboarding_lead_submit', { lead_saved: true, event_id: submissionId });
 				}
 			});
 		}
