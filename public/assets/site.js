@@ -13,12 +13,17 @@ const GA_MEASUREMENT_ID = 'G-F2GYK6YC5H';
 let gaReady = false;
 function initializeGa4() {
   // GA4 tem um unico dono: tracking.js.
-  if (hasMarketingConsent() && window.rkTrackingConsent) window.rkTrackingConsent(true);
+  if (hasMarketingConsent() && window.rkTrackingConsent)
+    window.rkTrackingConsent(true);
 }
 function trackGaEvent(name, params = {}) {
   if (!hasMarketingConsent()) return;
   if (window.rkMarketingTrack) {
-    window.rkMarketingTrack('__ga_only__', { ...params, ga_event_name: name }, { gaEvent: name, gaOnly: true });
+    window.rkMarketingTrack(
+      '__ga_only__',
+      { ...params, ga_event_name: name },
+      { gaEvent: name, gaOnly: true },
+    );
   }
 }
 
@@ -57,7 +62,9 @@ function captureMetaClickId() {
 function trackMetaEvent(name, parameters = {}) {
   if (!hasMarketingConsent()) return false;
   if (window.rkMarketingTrack) return window.rkMarketingTrack(name, parameters);
-  document.dispatchEvent(new CustomEvent('rk:consent', { detail: { accepted: true } }));
+  document.dispatchEvent(
+    new CustomEvent('rk:consent', { detail: { accepted: true } }),
+  );
   return false;
 }
 
@@ -77,7 +84,9 @@ async function initializeMetaPixel() {
   if (window.rkTrackingConsent) window.rkTrackingConsent(true);
   else {
     window.__rkConsentPending = true;
-    document.dispatchEvent(new CustomEvent('rk:consent', { detail: { accepted: true } }));
+    document.dispatchEvent(
+      new CustomEvent('rk:consent', { detail: { accepted: true } }),
+    );
   }
   metaPixelReady = true;
 }
@@ -105,12 +114,17 @@ function saveMarketingConsent(accepted) {
     if (window.rkTrackingConsent) window.rkTrackingConsent(true);
     else {
       window.__rkConsentPending = true;
-      document.dispatchEvent(new CustomEvent('rk:consent', { detail: { accepted: true } }));
+      document.dispatchEvent(
+        new CustomEvent('rk:consent', { detail: { accepted: true } }),
+      );
     }
     return;
   }
   if (window.rkTrackingConsent) window.rkTrackingConsent(false);
-  else document.dispatchEvent(new CustomEvent('rk:consent', { detail: { accepted: false } }));
+  else
+    document.dispatchEvent(
+      new CustomEvent('rk:consent', { detail: { accepted: false } }),
+    );
   if (typeof window.fbq === 'function') window.fbq('consent', 'revoke');
   ['_fbp', '_fbc'].forEach((name) => {
     document.cookie = name + '=; Max-Age=0; path=/; SameSite=Lax; Secure';
@@ -505,7 +519,8 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
 
   const trackCustomEvent = (name, parameters = {}) => {
     if (!hasMarketingConsent()) return;
-    if (window.rkMarketingTrack) window.rkMarketingTrack(name, parameters, { custom: true });
+    if (window.rkMarketingTrack)
+      window.rkMarketingTrack(name, parameters, { custom: true });
   };
 
   const ctaNames = new Map([

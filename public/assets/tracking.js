@@ -32,7 +32,11 @@
     'diagnosis',
   ]);
   const seen = new Set();
-  window.__rkPageEventId = window.__rkPageEventId || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2));
+  window.__rkPageEventId =
+    window.__rkPageEventId ||
+    (window.crypto && crypto.randomUUID
+      ? crypto.randomUUID()
+      : String(Date.now()) + '-' + Math.random().toString(16).slice(2));
   // Test Events abre o site com ?test_event_code=TEST...; o codigo precisa
   // sobreviver a navegacao home -> /comecar e ir no payload do evento
   // (CompleteRegistration), senao o cadastro nao aparece no painel de teste.
@@ -126,8 +130,7 @@
       testEventCode();
       if (typeof window.fbq === 'function') window.fbq('consent', 'grant');
       void init();
-    }
-    else {
+    } else {
       if (typeof window.fbq === 'function') window.fbq('consent', 'revoke');
       if (typeof window.gtag === 'function') {
         window.gtag('consent', 'update', {
@@ -155,15 +158,20 @@
 
   const loadConfig = () => {
     if (!configPromise) {
-      const controller = typeof AbortController === 'function' ? new AbortController() : null;
-      const timer = controller ? setTimeout(() => controller.abort(), 3000) : null;
+      const controller =
+        typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = controller
+        ? setTimeout(() => controller.abort(), 3000)
+        : null;
       configPromise = fetch('/api/tracking-config', {
         headers: { Accept: 'application/json' },
         ...(controller ? { signal: controller.signal } : {}),
       })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null)
-        .finally(() => { if (timer) clearTimeout(timer); });
+        .finally(() => {
+          if (timer) clearTimeout(timer);
+        });
     }
     return configPromise;
   };
@@ -210,7 +218,10 @@
     });
     if (!window.__rkGaConfigured) {
       window.__rkGaConfigured = true;
-      window.gtag('config', gaId, { anonymize_ip: true, send_page_view: false });
+      window.gtag('config', gaId, {
+        anonymize_ip: true,
+        send_page_view: false,
+      });
     }
     if (config.googleAdsId && !window.__rkAdsConfigured) {
       window.__rkAdsConfigured = true;
@@ -259,13 +270,26 @@
     if (typeof window.fbq === 'function') window.fbq('consent', 'grant');
     if (!window.__rkPageViewSent) {
       window.__rkPageViewSent = true;
-      track('PageView', { event_id: window.__rkPageEventId }, { gaEvent: 'page_view' });
+      track(
+        'PageView',
+        { event_id: window.__rkPageEventId },
+        { gaEvent: 'page_view' },
+      );
     }
-    if (!window.__rkViewContentSent && (location.pathname === '/' || location.pathname.includes('essencial') || location.pathname.includes('/comecar'))) {
+    if (
+      !window.__rkViewContentSent &&
+      (location.pathname === '/' ||
+        location.pathname.includes('essencial') ||
+        location.pathname.includes('/comecar'))
+    ) {
       window.__rkViewContentSent = true;
       track(
         'ViewContent',
-        { content_name: 'Protocolo Essencial', content_type: 'product', event_id: window.__rkPageEventId + ':view' },
+        {
+          content_name: 'Protocolo Essencial',
+          content_type: 'product',
+          event_id: window.__rkPageEventId + ':view',
+        },
         { gaEvent: 'view_item' },
       );
     }
@@ -289,7 +313,11 @@
         const raw = localStorage.getItem(`rk-tracked:${dedupe}`);
         if (raw) {
           let ts = 0;
-          try { ts = JSON.parse(raw).ts || 0; } catch (_) { ts = 0; }
+          try {
+            ts = JSON.parse(raw).ts || 0;
+          } catch (_) {
+            ts = 0;
+          }
           if (ts && Date.now() - ts < 7 * 24 * 3600 * 1000) return false;
           localStorage.removeItem(`rk-tracked:${dedupe}`);
         }
@@ -298,7 +326,13 @@
     if (!initDone) {
       // Conversao nao se perde esperando config/fbq: enfileira e
       // dispara apos init (pixel inicializado antes do track).
-      if (pendingTracks.length < 20) pendingTracks.push({ metaEvent, params, options, queuedAt: Date.now() });
+      if (pendingTracks.length < 20)
+        pendingTracks.push({
+          metaEvent,
+          params,
+          options,
+          queuedAt: Date.now(),
+        });
       void init();
       return true;
     }
@@ -355,7 +389,10 @@
     if (dedupe && dispatched) {
       seen.add(dedupe);
       try {
-        localStorage.setItem(`rk-tracked:${dedupe}`, JSON.stringify({ ts: Date.now(), state: 'dispatched' }));
+        localStorage.setItem(
+          `rk-tracked:${dedupe}`,
+          JSON.stringify({ ts: Date.now(), state: 'dispatched' }),
+        );
       } catch (_) {}
     }
     return dispatched;
