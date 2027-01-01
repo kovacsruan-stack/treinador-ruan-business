@@ -27,7 +27,7 @@
     "prisma:seed": "prisma db seed",
     "validate": "npm run format:check && npm run lint && npm test -- --runInBand && npm run test:e2e -- --runInBand && npm run test:api-mocks && npm run build && npx prisma validate",
     "catalog:essential:preflight": "ts-node scripts/audit-essential-catalog.ts",
-    "test:api-mocks": "node --check api/lead.js && node --check api/lead-outbox.js && node tests/lead.mock.test.mjs && node tests/lead-outbox.mock.test.mjs"
+    "test:api-mocks": "node --check api/lead.js && node --check api/lead-outbox.js && node --check public/api/lead.js && node --check public/api/lead-outbox.js && node --check public/api/tracking-config.js && node tests/api-public-sync.test.mjs && node tests/lead.mock.test.mjs && node tests/lead-outbox.mock.test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
