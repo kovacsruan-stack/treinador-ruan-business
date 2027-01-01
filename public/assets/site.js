@@ -1,7 +1,7 @@
 window.__rkSiteJs = true;
 (() => {
   const s = document.createElement('script');
-  s.src = '/assets/tracking.js?v=5';
+  s.src = '/assets/tracking.js?v=6';
   s.defer = true;
   document.head.appendChild(s);
 })();
@@ -88,12 +88,28 @@ function trackMetaEvent(name, parameters = {}) {
   } catch {
     testCode = null;
   }
-  window.fbq(
-    'track',
-    name,
-    testCode ? { ...parameters, test_event_code: testCode } : parameters,
-    testCode ? { test_event_code: testCode } : undefined,
-  );
+  const fbParams = testCode
+    ? { ...parameters, test_event_code: testCode }
+    : parameters;
+  const eventId = parameters.event_id || parameters.eventID;
+  const fbOptions = {
+    ...(eventId ? { eventID: eventId } : {}),
+    ...(testCode ? { test_event_code: testCode } : {}),
+  };
+  const fbOpts = Object.keys(fbOptions).length ? fbOptions : undefined;
+  // Conversao por trackSingle em cada pixel (isola Treinador 3 do Matriz).
+  if (
+    ['CompleteRegistration', 'InitiateCheckout', 'Purchase', 'Lead'].includes(
+      name,
+    ) &&
+    metaPixelIds.length
+  ) {
+    metaPixelIds.forEach((id) => {
+      window.fbq('trackSingle', id, name, fbParams, fbOpts);
+    });
+  } else {
+    window.fbq('track', name, fbParams, fbOpts);
+  }
 }
 
 function hideCookieConsent() {

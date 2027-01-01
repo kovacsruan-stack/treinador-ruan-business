@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		try { window.dataLayer.push(payload); } catch (_) {} // dataLayer alone is not a conversion dispatch: do not burn the dedupe key
 		try { if (!diagnosticOnly && typeof window.gtag === 'function') { const gaParams = Object.assign({}, cleanParams); delete gaParams.test_event_code; window.gtag('event', eventName, gaParams); dispatched = true; } } catch (_) {}
 		try {
-			if (!diagnosticOnly && (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit')) { /* P0: um unico caminho dispara CompleteRegistration (tracking.js dedupe por event_id e enfileira ate o pixel inicializar); fbq direto so se tracking.js ausente. Nao exigir fbq pronto: era assim que a conversao se perdia. */ if (window.rkTrackConversion) { window.rkTrackConversion('lead', cleanParams); dispatched = true; } else if (typeof window.fbq === 'function') { window.fbq('track', 'CompleteRegistration', cleanParams, rkFbOptions(eventId)); dispatched = true; } }
+			if (!diagnosticOnly && (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit')) { /* P0: um unico caminho dispara CompleteRegistration (tracking.js dedupe por event_id e enfileira ate o pixel inicializar); fbq direto so se tracking.js ausente. Nao exigir fbq pronto: era assim que a conversao se perdia. */ if (window.rkTrackConversion) { window.rkTrackConversion('lead', cleanParams); dispatched = true; } else if (typeof window.fbq === 'function') { /* trackSingle por pixel: isola Treinador 3 (campanha) do Matriz. */ var rkIds = (window.__rkTrackingConfig && window.__rkTrackingConfig.metaPixelIds) || ['1191784586702069', '1363609741532417']; rkIds.forEach(function (id) { window.fbq('trackSingle', id, 'CompleteRegistration', cleanParams, rkFbOptions(eventId)); }); dispatched = true; } }
 			else if (!diagnosticOnly && typeof window.fbq === 'function') {
 				const fbOptions = rkFbOptions(eventId);
 				if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', cleanParams, fbOptions);
@@ -845,6 +845,20 @@ document.addEventListener('DOMContentLoaded', function () {
 		try { if (keep.length) localStorage.setItem('rk-pending-leads', JSON.stringify(keep)); else localStorage.removeItem('rk-pending-leads'); } catch (_) {}
 	}
 	async function rkPostLeadWithRetry(payload, submissionId, onRetry, meta) {
+		// CAPI server-side: com consentimento de marketing, o lead leva o
+		// necessario para o servidor enviar o mesmo CompleteRegistration
+		// (event_id = submissionId, dedupe Pixel+CAPI) com test_event_code
+		// no topo do payload CAPI. Sem consentimento, nada disso vai.
+		if (hasTrackingConsent() && payload && typeof payload === 'object') {
+			try {
+				const rkCookie = function (n) { const m = document.cookie.split('; ').find(function (c) { return c.startsWith(n + '='); }); return m ? decodeURIComponent(m.slice(n.length + 1)) : undefined; };
+				payload.marketing_tracking_consent = true;
+				payload.meta_test_event_code = rkTestEventCode() || undefined;
+				payload.fbp = rkCookie('_fbp');
+				payload.fbc = rkCookie('_fbc');
+				payload.event_source_url = location.href;
+			} catch (_) {}
+		}
 		const delays = [0, 2000, 5000];
 		let lastStatus = 0;
 		for (let attempt = 0; attempt < delays.length; attempt += 1) {

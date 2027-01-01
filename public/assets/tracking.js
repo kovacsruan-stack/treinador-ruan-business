@@ -73,7 +73,18 @@
   let configPromise = null;
   let initPromise = null;
   let initDone = false;
+  let activePixelIds = [];
   const pendingTracks = [];
+  // Conversoes vao por trackSingle, um disparo explicito por pixel:
+  // isola o pixel antigo Treinador 3 (campanha) do Matriz e prova no
+  // Network/Test Events qual ID recebeu. PageView/ViewContent seguem
+  // no track unico ja provado.
+  const TRACK_SINGLE_EVENTS = new Set([
+    'CompleteRegistration',
+    'InitiateCheckout',
+    'Purchase',
+    'Lead',
+  ]);
 
   const consentValue = () => {
     try {
@@ -182,9 +193,8 @@
       window.gtag('config', config.googleAdsId);
     }
     // Dois pixels (Matriz + Treinador 3): inicializa cada ID uma unica vez
-    // (guarda compartilhada com site.js). Um unico fbq('track', ...) com o
-    // mesmo eventID alimenta os dois; cada pixel deduplica contra a sua
-    // CAPI, entao nao disparar o evento duas vezes.
+    // (guarda compartilhada com site.js). Conversoes usam trackSingle por
+    // ID com o mesmo eventID; cada pixel deduplica contra a sua CAPI.
     const pixelIds = (
       Array.isArray(config.metaPixelIds) && config.metaPixelIds.length
         ? config.metaPixelIds
@@ -194,6 +204,7 @@
             // padrao do servidor (Matriz + Treinador 3).
             ['1191784586702069', '1363609741532417']
     ).filter((id) => /^\d{6,30}$/.test(String(id || '')));
+    activePixelIds = pixelIds;
     if (pixelIds.length) {
       if (typeof window.fbq !== 'function') {
         const fbq = function () {
@@ -274,12 +285,17 @@
         ...(eventId ? { eventID: eventId } : {}),
         ...(testCode ? { test_event_code: testCode } : {}),
       };
-      window.fbq(
-        'track',
-        metaEvent,
-        testCode ? { ...clean, test_event_code: testCode } : clean,
-        Object.keys(fbOptions).length ? fbOptions : undefined,
-      );
+      const fbParams = testCode
+        ? { ...clean, test_event_code: testCode }
+        : clean;
+      const fbOpts = Object.keys(fbOptions).length ? fbOptions : undefined;
+      if (TRACK_SINGLE_EVENTS.has(metaEvent) && activePixelIds.length) {
+        activePixelIds.forEach((id) => {
+          window.fbq('trackSingle', id, metaEvent, fbParams, fbOpts);
+        });
+      } else {
+        window.fbq('track', metaEvent, fbParams, fbOpts);
+      }
       dispatched = true;
     }
     if (typeof window.gtag === 'function' && options.gaEvent) {
