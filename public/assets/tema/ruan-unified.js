@@ -593,7 +593,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		});
 	});
 
-	// Detect country by IP (/api/geo on Vercel Edge -> fallback ipapi.co -> navigator.language)
+	// Detect country by IP (/api/geo proprio -> navigator.language; sem terceiro pre-consentimento)
 	(async function detectLangByIP() {
 		const saved = savedLang();
 		if (saved) {
@@ -608,15 +608,6 @@ document.addEventListener('DOMContentLoaded', function () {
 				if (d && d.country) country = String(d.country).toUpperCase();
 			}
 		} catch (_) {}
-		if (!country) {
-			try {
-				const r2 = await fetch('https://ipapi.co/country/', { cache: 'no-store' });
-				if (r2.ok) {
-					const c2 = (await r2.text()).trim().toUpperCase();
-					if (/^[A-Z]{2}$/.test(c2)) country = c2;
-				}
-			} catch (_) {}
-		}
 		// Never let slow geo detection override a choice made while it loaded,
 		// nor a preference saved in another tab meanwhile.
 		if (langChosenByUser || savedLang()) return;
