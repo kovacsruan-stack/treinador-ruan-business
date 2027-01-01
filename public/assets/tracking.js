@@ -135,23 +135,40 @@
       window.__rkAdsConfigured = true;
       window.gtag('config', config.googleAdsId);
     }
-    if (config.metaPixelId && typeof window.fbq !== 'function') {
-      const fbq = function () {
-        fbq.callMethod
-          ? fbq.callMethod.apply(fbq, arguments)
-          : fbq.queue.push(arguments);
-      };
-      fbq.push = fbq;
-      fbq.loaded = true;
-      fbq.version = '2.0';
-      fbq.queue = [];
-      window.fbq = fbq;
-      window._fbq = fbq;
-      const script = document.createElement('script');
-      script.async = true;
-      script.src = 'https://connect.facebook.net/en_US/fbevents.js';
-      document.head.appendChild(script);
-      window.fbq('init', config.metaPixelId);
+    // Dois pixels (Matriz + Treinador 3): inicializa cada ID uma unica vez
+    // (guarda compartilhada com site.js). Um unico fbq('track', ...) com o
+    // mesmo eventID alimenta os dois; cada pixel deduplica contra a sua
+    // CAPI, entao nao disparar o evento duas vezes.
+    const pixelIds = (
+      Array.isArray(config.metaPixelIds) && config.metaPixelIds.length
+        ? config.metaPixelIds
+        : [config.metaPixelId]
+    ).filter((id) => /^\d{6,30}$/.test(String(id || '')));
+    if (pixelIds.length) {
+      if (typeof window.fbq !== 'function') {
+        const fbq = function () {
+          fbq.callMethod
+            ? fbq.callMethod.apply(fbq, arguments)
+            : fbq.queue.push(arguments);
+        };
+        fbq.push = fbq;
+        fbq.loaded = true;
+        fbq.version = '2.0';
+        fbq.queue = [];
+        window.fbq = fbq;
+        window._fbq = fbq;
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+        document.head.appendChild(script);
+      }
+      window.__rkPixelsInit = window.__rkPixelsInit || new Set();
+      pixelIds.forEach((id) => {
+        if (!window.__rkPixelsInit.has(id)) {
+          window.__rkPixelsInit.add(id);
+          window.fbq('init', id);
+        }
+      });
     }
     if (!window.__rkSiteJs) track('PageView', {}, { gaEvent: 'page_view' });
     if (

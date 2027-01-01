@@ -4,11 +4,38 @@ const clean = (value, pattern) => {
   return pattern.test(text) ? text : null;
 };
 
+// Dois pixels Meta disparam os mesmos eventos (contingencia entre contas):
+// - primario: Matriz Pixel (conta Matriz), tambem usado pela CAPI no backend.
+// - secundario: pixel antigo da conta Treinador 3, para a campanha dessa
+//   conta otimizar por CompleteRegistration sem compartilhar dataset.
+// IDs de pixel sao publicos (aparecem no navegador); env sobrescreve.
+// META_PIXEL_ID_SECONDARY=none desliga o secundario.
+const DEFAULT_META_PIXEL_ID = '1191784586702069';
+const DEFAULT_META_PIXEL_ID_SECONDARY = '1363609741532417';
+
+function metaPixelIds(env) {
+  const primary =
+    clean(env.META_PIXEL_ID, /^\d{6,30}$/) || DEFAULT_META_PIXEL_ID;
+  const secondaryRaw = String(env.META_PIXEL_ID_SECONDARY || '')
+    .trim()
+    .toLowerCase();
+  const secondary =
+    secondaryRaw === 'none' || secondaryRaw === 'off'
+      ? null
+      : clean(env.META_PIXEL_ID_SECONDARY, /^\d{6,30}$/) ||
+        (secondaryRaw ? null : DEFAULT_META_PIXEL_ID_SECONDARY);
+  // Dedupe: mesmo ID duas vezes inicializaria o mesmo pixel em dobro.
+  return [...new Set([primary, secondary].filter(Boolean))];
+}
+
 function trackingConfig(env = process.env) {
+  const pixelIds = metaPixelIds(env);
   return {
     gaMeasurementId:
       clean(env.GA_MEASUREMENT_ID, /^G-[A-Z0-9]{6,20}$/) || 'G-F2GYK6YC5H',
-    metaPixelId: clean(env.META_PIXEL_ID, /^\d{6,30}$/),
+    // Compatibilidade: metaPixelId continua sendo o primario.
+    metaPixelId: pixelIds[0] || null,
+    metaPixelIds: pixelIds,
     googleAdsId: clean(env.GOOGLE_ADS_ID, /^AW-\d{6,20}$/),
     googleAdsConversions: {
       lead: clean(env.GOOGLE_ADS_LEAD_LABEL, /^[A-Za-z0-9_-]{6,80}$/),

@@ -1,12 +1,12 @@
 window.__rkSiteJs = true;
 (() => {
   const s = document.createElement('script');
-  s.src = '/assets/tracking.js?v=1';
+  s.src = '/assets/tracking.js?v=2';
   s.defer = true;
   document.head.appendChild(s);
 })();
 const META_CONSENT_KEY = 'tr_marketing_consent';
-let metaPixelId = null;
+let metaPixelIds = [];
 let metaPixelReady = false;
 const GA_MEASUREMENT_ID = 'G-F2GYK6YC5H';
 let gaReady = false;
@@ -90,15 +90,20 @@ function showCookieConsent() {
 async function initializeMetaPixel() {
   if (!hasMarketingConsent() || metaPixelReady) return;
   try {
-    if (!metaPixelId) {
+    if (!metaPixelIds.length) {
       const response = await fetch('/api/tracking-config', {
         headers: { Accept: 'application/json' },
       });
       if (!response.ok) return;
       const config = await response.json();
-      metaPixelId = config.metaPixelId || config.pixelId;
+      // Dois pixels (Matriz + Treinador 3) recebem os mesmos eventos.
+      metaPixelIds = (
+        Array.isArray(config.metaPixelIds) && config.metaPixelIds.length
+          ? config.metaPixelIds
+          : [config.metaPixelId || config.pixelId]
+      ).filter((id) => /^\d{6,30}$/.test(String(id || '')));
     }
-    if (!metaPixelId || !/^\d{6,30}$/.test(metaPixelId)) return;
+    if (!metaPixelIds.length) return;
 
     (function (f, b, e, v, n, t, s) {
       if (f.fbq) return;
@@ -124,7 +129,16 @@ async function initializeMetaPixel() {
       'https://connect.facebook.net/en_US/fbevents.js',
     );
 
-    window.fbq('init', metaPixelId);
+    // Inicializa cada pixel uma unica vez (guarda compartilhada com
+    // tracking.js) antes do PageView: um unico fbq('track', ...) com o
+    // mesmo eventID alimenta os dois, sem duplicar o evento.
+    window.__rkPixelsInit = window.__rkPixelsInit || new Set();
+    metaPixelIds.forEach((id) => {
+      if (!window.__rkPixelsInit.has(id)) {
+        window.__rkPixelsInit.add(id);
+        window.fbq('init', id);
+      }
+    });
     metaPixelReady = true;
     trackMetaEvent('PageView');
   } catch {

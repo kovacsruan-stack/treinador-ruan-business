@@ -1,28 +1,77 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { trackingConfig } = require('../api/tracking-config');
+
+const MATRIZ = '1191784586702069';
+const TREINADOR3 = '1363609741532417';
 
 test('returns existing GA4 and only valid public IDs', () => {
   const config = trackingConfig({
-    META_PIXEL_ID: '1191784586702069',
+    META_PIXEL_ID: MATRIZ,
     GOOGLE_ADS_ID: 'AW-123456789',
     GOOGLE_ADS_LEAD_LABEL: 'lead_label-1',
     META_CONVERSIONS_API_ACCESS_TOKEN: 'must-not-leak',
   });
   assert.equal(config.gaMeasurementId, 'G-F2GYK6YC5H');
-  assert.equal(config.metaPixelId, '1191784586702069');
+  assert.equal(config.metaPixelId, MATRIZ);
   assert.equal(config.googleAdsId, 'AW-123456789');
   assert.equal(config.googleAdsConversions.lead, 'lead_label-1');
   assert.equal(JSON.stringify(config).includes('must-not-leak'), false);
 });
 
+test('defaults to both pixels: Matriz primary, Treinador 3 secondary', () => {
+  const config = trackingConfig({});
+  assert.deepEqual(config.metaPixelIds, [MATRIZ, TREINADOR3]);
+  assert.equal(config.metaPixelId, MATRIZ);
+});
+
+test('env overrides each pixel and can disable the secondary', () => {
+  assert.deepEqual(
+    trackingConfig({
+      META_PIXEL_ID: '111111111111111',
+      META_PIXEL_ID_SECONDARY: '222222222222222',
+    }).metaPixelIds,
+    ['111111111111111', '222222222222222'],
+  );
+  assert.deepEqual(
+    trackingConfig({ META_PIXEL_ID_SECONDARY: 'none' }).metaPixelIds,
+    [MATRIZ],
+  );
+});
+
+test('dedupes when both env vars point to the same pixel', () => {
+  assert.deepEqual(
+    trackingConfig({
+      META_PIXEL_ID: MATRIZ,
+      META_PIXEL_ID_SECONDARY: MATRIZ,
+    }).metaPixelIds,
+    [MATRIZ],
+  );
+});
+
 test('rejects invented or malformed identifiers', () => {
   const config = trackingConfig({
     META_PIXEL_ID: 'pixel',
+    META_PIXEL_ID_SECONDARY: 'also-not-a-pixel',
     GOOGLE_ADS_ID: '123',
     GOOGLE_ADS_PURCHASE_LABEL: 'bad label!',
   });
-  assert.equal(config.metaPixelId, null);
+  // Primario malformado cai no padrao Matriz; secundario malformado e
+  // descartado (nao vira o padrao nem um ID inventado).
+  assert.deepEqual(config.metaPixelIds, [MATRIZ]);
   assert.equal(config.googleAdsId, null);
   assert.equal(config.googleAdsConversions.purchase, null);
+});
+
+test('browser inits each pixel once and tracks once per event', () => {
+  for (const file of ['public/assets/tracking.js', 'public/assets/site.js']) {
+    const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    assert.match(source, /config\.metaPixelIds/, file);
+    assert.match(source, /__rkPixelsInit/, file);
+    assert.match(source, /fbq\('init', id\)/, file);
+    // Nunca disparar o mesmo evento por pixel: um track alimenta os dois.
+    assert.doesNotMatch(source, /forEach\([^)]*fbq\('track'/, file);
+  }
 });
