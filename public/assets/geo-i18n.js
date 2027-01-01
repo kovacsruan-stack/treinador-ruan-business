@@ -92,7 +92,7 @@
     'Um ponto de partida com exercícios organizados de acordo com o protocolo elegível.':
       'A starting point with exercises organized according to the eligible protocol.',
     'Acesso simples': 'Simple access',
-    'Conheça a proposta, faça a questionário inicial e siga as orientações de entrega previstas.':
+    'Conheça a proposta, responda ao questionário inicial e siga as orientações de entrega previstas.':
       'Review the offer, complete initial questionnaire and follow the delivery instructions.',
     'COMO FUNCIONA': 'HOW IT WORKS',
     'Três passos para começar.': 'Three steps to get started.',
@@ -109,7 +109,7 @@
       'After payment is confirmed, delivery and access instructions are sent by WhatsApp.',
     PROTOCOLO: 'ESSENTIAL ',
     ESSENCIAL: 'PROTOCOL',
-    'Um protocolo estruturado, selecionado pela sua questionário inicial e entregue no aplicativo MFIT.':
+    'Um protocolo estruturado, selecionado pelo seu questionário inicial e entregue no aplicativo MFIT.':
       'A structured protocol selected through initial questionnaire and delivered in the MFIT app.',
     'Seleção por objetivo, nível, local e frequência':
       'Selected by goal, level, location and frequency',
@@ -168,7 +168,7 @@
     'Pagamento único': 'One-time payment',
     'Consultoria Acompanhada': 'Guided Coaching',
     'Revisão e ajustes contínuos': 'Ongoing reviews and adjustments',
-    'Não há link público de pagamento. Se você for elegível, o checkout individual será enviado após a questionário inicial.':
+    'Não há link público de pagamento. Se você for elegível, o checkout individual será enviado após o questionário inicial.':
       'There is no public payment link. If you are eligible, your individual checkout will be sent after initial questionnaire.',
     CONHEÇA: 'DISCOVER',
     MINHA: 'JOURNEY',
@@ -220,7 +220,7 @@
     'No Protocolo Essencial, o treino é selecionado por questionário inicial entre protocolos estruturados; ele não é prescrito do zero para cada pessoa. Ajustes individuais e revisão semanal fazem parte da Consultoria Acompanhada.':
       'In the Essential Protocol, your workout is selected through initial questionnaire from structured protocols; it is not prescribed from scratch for each person. Individual adjustments and weekly reviews are part of Guided Coaching.',
     'Como recebo meus treinos?': 'How do I receive my workouts?',
-    'Depois da questionário inicial, você recebe um checkout individual da Stripe. Com o pagamento confirmado pelo sistema, a entrega segue pelo WhatsApp com o link do MFIT e as instruções de acesso. Não é necessário enviar comprovante.':
+    'Depois do questionário inicial, você recebe um checkout individual da Stripe. Com o pagamento confirmado pelo sistema, a entrega segue pelo WhatsApp com o link do MFIT e as instruções de acesso. Não é necessário enviar comprovante.':
       'After initial questionnaire, you receive an individual Stripe checkout. Once the system confirms payment, delivery is sent by WhatsApp with the MFIT link and access instructions. You do not need to send a receipt.',
     'Posso treinar mesmo sendo iniciante?': 'Can I join as a beginner?',
     'Pode, se a avaliação indicar um protocolo compatível com seu objetivo e rotina.':
