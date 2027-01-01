@@ -150,12 +150,13 @@ describe('validateEnvironment', () => {
     expect(() =>
       validateEnvironment({
         NODE_ENV: 'production',
+        APP_ENVIRONMENT: 'production',
         DATABASE_URL: 'postgresql://app:secret@db:5432/app',
         INTERNAL_API_KEY: 'i'.repeat(48),
         STRIPE_SECRET_KEY: 'sk_test_123456',
         STRIPE_WEBHOOK_SECRET: 'whsec_123456',
       }),
-    ).toThrow(/production must use a live-mode Stripe secret key/);
+    ).toThrow(/live-mode Stripe secret key/);
   });
 
   it('rejects live-mode Stripe credentials outside production', () => {
@@ -165,14 +166,13 @@ describe('validateEnvironment', () => {
         STRIPE_SECRET_KEY: 'sk_live_123456',
         STRIPE_WEBHOOK_SECRET: 'whsec_123456',
       }),
-    ).toThrow(
-      /non-production environments must use a test-mode Stripe secret key/,
-    );
+    ).toThrow(/test-mode Stripe secret key/);
   });
 
   it('accepts live-mode Stripe credentials in production', () => {
     const config = {
       NODE_ENV: 'production',
+      APP_ENVIRONMENT: 'production',
       DATABASE_URL: 'postgresql://app:secret@db:5432/app',
       INTERNAL_API_KEY: 'i'.repeat(48),
       STRIPE_SECRET_KEY: 'rk_live_123456',
@@ -244,6 +244,7 @@ describe('production environment requirements', () => {
     expect(() =>
       validateEnvironment({
         NODE_ENV: 'production',
+        APP_ENVIRONMENT: 'production',
         DATABASE_URL: 'postgresql://user:password@db:5432/app',
       }),
     ).toThrow(/INTERNAL_API_KEY/);
@@ -276,6 +277,7 @@ describe('Meta Graph API configuration', () => {
 it('accepts a minimally complete production configuration', () => {
   const config = {
     NODE_ENV: 'production',
+    APP_ENVIRONMENT: 'production',
     DATABASE_URL: 'postgresql://app:secret@db.internal:5432/treinador_ruan',
     INTERNAL_API_KEY: 'i'.repeat(48),
     CHECKOUT_ENABLED: 'false',
@@ -414,6 +416,7 @@ describe('Evolution API configuration', () => {
       validateEnvironment({
         ...validEvolutionConfig,
         NODE_ENV: 'production',
+        APP_ENVIRONMENT: 'production',
         DATABASE_URL: 'postgresql://app:secret@db.internal:5432/treinador_ruan',
         INTERNAL_API_KEY: 'i'.repeat(48),
         EVOLUTION_API_URL: 'http://127.0.0.1:8080',
@@ -434,5 +437,33 @@ describe('Evolution API configuration', () => {
     expect(() => validateEnvironment({ WHATSAPP_PROVIDER: 'unknown' })).toThrow(
       /WHATSAPP_PROVIDER/,
     );
+  });
+  it('homologação com NODE_ENV=production aceita chave test e recusa live', () => {
+    const base = {
+      NODE_ENV: 'production',
+      APP_ENVIRONMENT: 'homologation',
+      DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+      INTERNAL_API_KEY: 'x'.repeat(40),
+      STRIPE_WEBHOOK_SECRET: 'whsec_1234567890123456',
+    };
+    expect(() =>
+      validateEnvironment({
+        ...base,
+        STRIPE_SECRET_KEY: 'sk_test_1234567890123456',
+      }),
+    ).not.toThrow();
+    expect(() =>
+      validateEnvironment({
+        ...base,
+        STRIPE_SECRET_KEY: 'sk_live_1234567890123456',
+      }),
+    ).toThrow(/test-mode/);
+    expect(() =>
+      validateEnvironment({
+        ...base,
+        APP_ENVIRONMENT: undefined,
+        STRIPE_SECRET_KEY: 'sk_test_1234567890123456',
+      }),
+    ).toThrow(/APP_ENVIRONMENT is required/);
   });
 });

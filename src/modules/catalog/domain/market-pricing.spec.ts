@@ -7,6 +7,7 @@ import {
 describe('world pricing', () => {
   const keys = [
     'APP_ENV',
+    'APP_ENVIRONMENT',
     'STRIPE_MODE',
     'STRIPE_PRICE_TREINO_ESSENCIAL_USD',
     'STRIPE_PRICE_CONSULTORIA_ACOMPANHADA_USD',
@@ -42,11 +43,10 @@ describe('world pricing', () => {
     expect(marketLanguage('DE')).toBe('en');
   });
   it('homologation fails closed without explicit test price', () => {
-    process.env.APP_ENV = 'homologation';
+    process.env.APP_ENVIRONMENT = 'homologation';
     expect(() => priceForCountry('TREINO-ESSENCIAL', 'BR')).toThrow(
       'Homologação exige',
     );
-    process.env.STRIPE_MODE = 'test';
     process.env.STRIPE_PRICE_TREINO_ESSENCIAL_USD = 'price_test_essencial';
     expect(priceForCountry('TREINO-ESSENCIAL', 'BR').stripePriceId).toBe(
       'price_test_essencial',

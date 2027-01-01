@@ -14,7 +14,10 @@
  *   acesso, NÃO marca PAID e NÃO dispara Purchase.
  */
 export type AppEnvironment =
-  'production' | 'homologation' | 'development' | 'test';
+  | 'production'
+  | 'homologation'
+  | 'development'
+  | 'test';
 
 export interface StripeEnvironmentConfig {
   appEnvironment: AppEnvironment;
@@ -28,7 +31,14 @@ type ConfigGetter = (key: string) => string | undefined;
 export function resolveStripeEnvironment(
   get: ConfigGetter,
 ): StripeEnvironmentConfig {
-  const raw = (get('APP_ENVIRONMENT') ?? 'development').trim().toLowerCase();
+  const configured = get('APP_ENVIRONMENT')?.trim().toLowerCase();
+  if (!configured && get('NODE_ENV')?.trim().toLowerCase() === 'production') {
+    throw new Error(
+      'APP_ENVIRONMENT é obrigatória quando NODE_ENV=production ' +
+        '(production ou homologation); sem ela o Stripe fica bloqueado.',
+    );
+  }
+  const raw = configured || 'development';
   if (
     raw !== 'production' &&
     raw !== 'homologation' &&
@@ -40,6 +50,26 @@ export function resolveStripeEnvironment(
     );
   }
   const appEnvironment: AppEnvironment = raw;
+  // Vocabulários legados só são aceitos se concordarem com a fonte única.
+  const legacyAppEnv = get('APP_ENV')?.trim().toLowerCase();
+  if (legacyAppEnv) {
+    const legacyMapped =
+      legacyAppEnv === 'staging' ? 'homologation' : legacyAppEnv;
+    if (legacyMapped !== appEnvironment) {
+      throw new Error(
+        'APP_ENV diverge de APP_ENVIRONMENT; use só APP_ENVIRONMENT.',
+      );
+    }
+  }
+  const legacyStripeMode = get('STRIPE_MODE')?.trim().toLowerCase();
+  if (legacyStripeMode) {
+    const expectedMode = appEnvironment === 'production' ? 'live' : 'test';
+    if (legacyStripeMode !== expectedMode) {
+      throw new Error(
+        'STRIPE_MODE diverge de APP_ENVIRONMENT; use só APP_ENVIRONMENT.',
+      );
+    }
+  }
   const derived = appEnvironment === 'production';
   const explicit = get('STRIPE_EXPECTED_LIVEMODE')?.trim().toLowerCase();
   if (explicit !== undefined && explicit !== '') {
