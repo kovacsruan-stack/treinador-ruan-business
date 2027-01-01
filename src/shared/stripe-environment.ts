@@ -32,10 +32,7 @@ export function resolveStripeEnvironment(
   get: ConfigGetter,
 ): StripeEnvironmentConfig {
   const configured = get('APP_ENVIRONMENT')?.trim().toLowerCase();
-  if (
-    !configured &&
-    get('NODE_ENV')?.trim().toLowerCase() === 'production'
-  ) {
+  if (!configured && get('NODE_ENV')?.trim().toLowerCase() === 'production') {
     throw new Error(
       'APP_ENVIRONMENT é obrigatória quando NODE_ENV=production ' +
         '(production ou homologation); sem ela o Stripe fica bloqueado.',
