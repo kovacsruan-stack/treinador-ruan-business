@@ -1,14 +1,14 @@
 window.__rkSiteJs = true;
 (() => {
-  const s = document.createElement("script");
-  s.src = "/assets/tracking.js?v=5";
+  const s = document.createElement('script');
+  s.src = '/assets/tracking.js?v=5';
   s.defer = true;
   document.head.appendChild(s);
 })();
-const META_CONSENT_KEY = "tr_marketing_consent";
+const META_CONSENT_KEY = 'tr_marketing_consent';
 let metaPixelIds = [];
 let metaPixelReady = false;
-const GA_MEASUREMENT_ID = "G-F2GYK6YC5H";
+const GA_MEASUREMENT_ID = 'G-F2GYK6YC5H';
 let gaReady = false;
 function initializeGa4() {
   if (!hasMarketingConsent() || gaReady) return;
@@ -18,51 +18,51 @@ function initializeGa4() {
     function () {
       window.dataLayer.push(arguments);
     };
-  const sc = document.createElement("script");
+  const sc = document.createElement('script');
   sc.async = true;
-  sc.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_MEASUREMENT_ID;
+  sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_MEASUREMENT_ID;
   document.head.appendChild(sc);
-  window.gtag("js", new Date());
-  window.gtag("config", GA_MEASUREMENT_ID, { anonymize_ip: true });
+  window.gtag('js', new Date());
+  window.gtag('config', GA_MEASUREMENT_ID, { anonymize_ip: true });
   gaReady = true;
 }
 function trackGaEvent(name, params = {}) {
-  if (hasMarketingConsent() && gaReady && typeof window.gtag === "function")
-    window.gtag("event", name, {
+  if (hasMarketingConsent() && gaReady && typeof window.gtag === 'function')
+    window.gtag('event', name, {
       ...params,
-      country: document.documentElement.dataset.country || "",
-      currency: document.documentElement.dataset.currency || "",
+      country: document.documentElement.dataset.country || '',
+      currency: document.documentElement.dataset.currency || '',
     });
 }
 
 function hasMarketingConsent() {
   try {
-    return window.localStorage.getItem(META_CONSENT_KEY) === "accepted";
+    return window.localStorage.getItem(META_CONSENT_KEY) === 'accepted';
   } catch {
     return false;
   }
 }
 
 function readCookie(name) {
-  const prefix = name + "=";
+  const prefix = name + '=';
   const entry = document.cookie
-    .split("; ")
+    .split('; ')
     .find((cookie) => cookie.startsWith(prefix));
   return entry ? decodeURIComponent(entry.slice(prefix.length)) : null;
 }
 
 function captureMetaClickId() {
   if (!hasMarketingConsent()) return null;
-  const existing = readCookie("_fbc");
+  const existing = readCookie('_fbc');
   if (existing) return existing;
-  const clickId = new URLSearchParams(window.location.search).get("fbclid");
+  const clickId = new URLSearchParams(window.location.search).get('fbclid');
   if (!clickId || !/^[A-Za-z0-9_-]{10,200}$/.test(clickId)) return null;
-  const value = "fb.1." + Date.now() + "." + clickId;
-  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  const value = 'fb.1.' + Date.now() + '.' + clickId;
+  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
   document.cookie =
-    "_fbc=" +
+    '_fbc=' +
     encodeURIComponent(value) +
-    "; Max-Age=7776000; path=/; SameSite=Lax" +
+    '; Max-Age=7776000; path=/; SameSite=Lax' +
     secure;
   return value;
 }
@@ -71,7 +71,7 @@ function trackMetaEvent(name, parameters = {}) {
   if (
     !hasMarketingConsent() ||
     !metaPixelReady ||
-    typeof window.fbq !== "function"
+    typeof window.fbq !== 'function'
   )
     return;
   // Fallback sem tracking.js: mantem o test_event_code da sessao de
@@ -79,9 +79,9 @@ function trackMetaEvent(name, parameters = {}) {
   let testCode = null;
   try {
     const fromUrl = new URLSearchParams(window.location.search).get(
-      "test_event_code",
+      'test_event_code',
     );
-    const stored = window.sessionStorage.getItem("rk-test-event-code");
+    const stored = window.sessionStorage.getItem('rk-test-event-code');
     const candidate = fromUrl || stored;
     if (candidate && /^TEST[A-Za-z0-9_-]{1,64}$/.test(candidate))
       testCode = candidate;
@@ -89,7 +89,7 @@ function trackMetaEvent(name, parameters = {}) {
     testCode = null;
   }
   window.fbq(
-    "track",
+    'track',
     name,
     testCode ? { ...parameters, test_event_code: testCode } : parameters,
     testCode ? { test_event_code: testCode } : undefined,
@@ -97,12 +97,12 @@ function trackMetaEvent(name, parameters = {}) {
 }
 
 function hideCookieConsent() {
-  const el = document.querySelector("#cookie-consent");
+  const el = document.querySelector('#cookie-consent');
   if (el) el.hidden = true;
 }
 
 function showCookieConsent() {
-  const el = document.querySelector("#cookie-consent");
+  const el = document.querySelector('#cookie-consent');
   if (el) el.hidden = false;
 }
 
@@ -110,8 +110,8 @@ async function initializeMetaPixel() {
   if (!hasMarketingConsent() || metaPixelReady) return;
   try {
     if (!metaPixelIds.length) {
-      const response = await fetch("/api/tracking-config", {
-        headers: { Accept: "application/json" },
+      const response = await fetch('/api/tracking-config', {
+        headers: { Accept: 'application/json' },
       });
       if (!response.ok) return;
       const config = await response.json();
@@ -120,7 +120,7 @@ async function initializeMetaPixel() {
         Array.isArray(config.metaPixelIds) && config.metaPixelIds.length
           ? config.metaPixelIds
           : [config.metaPixelId || config.pixelId]
-      ).filter((id) => /^\d{6,30}$/.test(String(id || "")));
+      ).filter((id) => /^\d{6,30}$/.test(String(id || '')));
     }
     if (!metaPixelIds.length) return;
 
@@ -134,7 +134,7 @@ async function initializeMetaPixel() {
       if (!f._fbq) f._fbq = n;
       n.push = n;
       n.loaded = true;
-      n.version = "2.0";
+      n.version = '2.0';
       n.queue = [];
       t = b.createElement(e);
       t.async = true;
@@ -144,8 +144,8 @@ async function initializeMetaPixel() {
     })(
       window,
       document,
-      "script",
-      "https://connect.facebook.net/en_US/fbevents.js",
+      'script',
+      'https://connect.facebook.net/en_US/fbevents.js',
     );
 
     // Inicializa cada pixel uma unica vez (guarda compartilhada com
@@ -155,7 +155,7 @@ async function initializeMetaPixel() {
     metaPixelIds.forEach((id) => {
       if (!window.__rkPixelsInit.has(id)) {
         window.__rkPixelsInit.add(id);
-        window.fbq("init", id);
+        window.fbq('init', id);
       }
     });
     metaPixelReady = true;
@@ -169,17 +169,17 @@ function saveMarketingConsent(accepted) {
   try {
     window.localStorage.setItem(
       META_CONSENT_KEY,
-      accepted ? "accepted" : "rejected",
+      accepted ? 'accepted' : 'rejected',
     );
     window.localStorage.setItem(
-      "rk_cookie_consent",
-      accepted ? "accepted" : "rejected",
+      'rk_cookie_consent',
+      accepted ? 'accepted' : 'rejected',
     );
     window.localStorage.setItem(
-      "cookie_consent",
-      accepted ? "accepted" : "rejected",
+      'cookie_consent',
+      accepted ? 'accepted' : 'rejected',
     );
-    window.localStorage.setItem("ga-consent", accepted ? "yes" : "no");
+    window.localStorage.setItem('ga-consent', accepted ? 'yes' : 'no');
   } catch {
     accepted = false;
   }
@@ -189,102 +189,102 @@ function saveMarketingConsent(accepted) {
     void initializeMetaPixel();
     return;
   }
-  if (typeof window.fbq === "function") window.fbq("consent", "revoke");
-  ["_fbp", "_fbc"].forEach((name) => {
-    document.cookie = name + "=; Max-Age=0; path=/; SameSite=Lax; Secure";
+  if (typeof window.fbq === 'function') window.fbq('consent', 'revoke');
+  ['_fbp', '_fbc'].forEach((name) => {
+    document.cookie = name + '=; Max-Age=0; path=/; SameSite=Lax; Secure';
   });
 }
 
 // Null-safe: pages without the banner (or with the preferences button as
 // [data-cookie-preferences]) must not abort the rest of this script.
 document
-  .querySelector("#cookie-accept")
-  ?.addEventListener("click", () => saveMarketingConsent(true));
+  .querySelector('#cookie-accept')
+  ?.addEventListener('click', () => saveMarketingConsent(true));
 document
-  .querySelector("#cookie-reject")
-  ?.addEventListener("click", () => saveMarketingConsent(false));
+  .querySelector('#cookie-reject')
+  ?.addEventListener('click', () => saveMarketingConsent(false));
 document
-  .querySelectorAll("#cookie-preferences, [data-cookie-preferences]")
-  .forEach((el) => el.addEventListener("click", showCookieConsent));
+  .querySelectorAll('#cookie-preferences, [data-cookie-preferences]')
+  .forEach((el) => el.addEventListener('click', showCookieConsent));
 
-const leadForm = document.querySelector("#lead-form");
-const leadMessage = document.querySelector("#lead-message");
+const leadForm = document.querySelector('#lead-form');
+const leadMessage = document.querySelector('#lead-message');
 if (leadForm && leadMessage) {
-  leadForm.addEventListener("submit", async (event) => {
+  leadForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const submit = leadForm.querySelector('button[type="submit"]');
     const formData = new FormData(leadForm);
-    const email = String(formData.get("email") || "").trim();
-    const phoneE164 = String(formData.get("phoneE164") || "").trim();
-    const contactChannel = String(formData.get("contactChannel") || "");
+    const email = String(formData.get('email') || '').trim();
+    const phoneE164 = String(formData.get('phoneE164') || '').trim();
+    const contactChannel = String(formData.get('contactChannel') || '');
     if (!email && !phoneE164) {
       leadMessage.textContent =
-        "Informe e-mail ou WhatsApp para receber o contato.";
+        'Informe e-mail ou WhatsApp para receber o contato.';
       return;
     }
-    if (contactChannel === "EMAIL" && !email) {
-      leadMessage.textContent = "Informe um e-mail para receber o retorno.";
+    if (contactChannel === 'EMAIL' && !email) {
+      leadMessage.textContent = 'Informe um e-mail para receber o retorno.';
       return;
     }
-    if (contactChannel === "WHATSAPP" && !phoneE164) {
-      leadMessage.textContent = "Informe um WhatsApp para receber o retorno.";
+    if (contactChannel === 'WHATSAPP' && !phoneE164) {
+      leadMessage.textContent = 'Informe um WhatsApp para receber o retorno.';
       return;
     }
     submit.disabled = true;
-    leadMessage.textContent = "Enviando seus dados...";
+    leadMessage.textContent = 'Enviando seus dados...';
     const params = new URLSearchParams(window.location.search);
     const payload = {
       submissionKey: createCheckoutRequestId(),
-      name: String(formData.get("name") || "").trim(),
+      name: String(formData.get('name') || '').trim(),
       email: email || undefined,
       phoneE164: phoneE164 || undefined,
       contactChannel,
-      utmSource: params.get("utm_source") || undefined,
-      campaign: params.get("utm_campaign") || undefined,
-      medium: params.get("utm_medium") || undefined,
-      content: params.get("utm_content") || undefined,
-      term: params.get("utm_term") || undefined,
+      utmSource: params.get('utm_source') || undefined,
+      campaign: params.get('utm_campaign') || undefined,
+      medium: params.get('utm_medium') || undefined,
+      content: params.get('utm_content') || undefined,
+      term: params.get('utm_term') || undefined,
       landingPath: window.location.pathname,
       fbclid: hasMarketingConsent()
-        ? params.get("fbclid") || undefined
+        ? params.get('fbclid') || undefined
         : undefined,
-      marketingConsent: formData.get("marketingConsent") === "on",
+      marketingConsent: formData.get('marketingConsent') === 'on',
     };
     try {
-      const response = await fetch("/api/v1/leads", {
-        method: "POST",
+      const response = await fetch('/api/v1/leads', {
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
         body: JSON.stringify(payload),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok)
         throw new Error(
-          result.message || "N\u00e3o foi poss\u00edvel registrar seu contato.",
+          result.message || 'N\u00e3o foi poss\u00edvel registrar seu contato.',
         );
       leadForm.reset();
       try {
-        window.sessionStorage.setItem("tr_lead_id", result.id);
+        window.sessionStorage.setItem('tr_lead_id', result.id);
       } catch {
         /* Attribution is best-effort when storage is unavailable. */
       }
-      leadMessage.textContent = "Contato recebido. Obrigado!";
+      leadMessage.textContent = 'Contato recebido. Obrigado!';
       if (window.rkTrackConversion)
-        window.rkTrackConversion("lead", {
-          content_name: "Lead capture",
+        window.rkTrackConversion('lead', {
+          content_name: 'Lead capture',
           event_id: payload.submissionKey,
         });
       else
-        trackMetaEvent("CompleteRegistration", {
-          content_name: "Lead capture",
+        trackMetaEvent('CompleteRegistration', {
+          content_name: 'Lead capture',
         });
     } catch (error) {
       leadMessage.textContent =
         error instanceof Error
           ? error.message
-          : "Erro inesperado. Tente novamente.";
+          : 'Erro inesperado. Tente novamente.';
     } finally {
       submit.disabled = false;
     }
@@ -296,47 +296,47 @@ try {
 } catch {
   savedConsent = null;
 }
-if (!savedConsent && !window.location.search.includes("hide_cookies"))
+if (!savedConsent && !window.location.search.includes('hide_cookies'))
   showCookieConsent();
 if (hasMarketingConsent()) void initializeMetaPixel();
 
 // Accessible mobile navigation for the compact landing-page layout.
-const mobileMenuToggle = document.querySelector(".mobile-menu-toggle");
-const primaryNavigation = document.querySelector("#primary-navigation");
+const mobileMenuToggle = document.querySelector('.mobile-menu-toggle');
+const primaryNavigation = document.querySelector('#primary-navigation');
 
 if (mobileMenuToggle && primaryNavigation) {
   let isMenuOpen = false;
 
   const openMobileMenu = () => {
     isMenuOpen = true;
-    primaryNavigation.classList.add("is-open");
-    mobileMenuToggle.classList.add("is-open");
-    mobileMenuToggle.setAttribute("aria-expanded", "true");
+    primaryNavigation.classList.add('is-open');
+    mobileMenuToggle.classList.add('is-open');
+    mobileMenuToggle.setAttribute('aria-expanded', 'true');
     mobileMenuToggle.setAttribute(
-      "aria-label",
-      document.documentElement.lang.startsWith("en")
-        ? "Close menu"
-        : "Fechar menu",
+      'aria-label',
+      document.documentElement.lang.startsWith('en')
+        ? 'Close menu'
+        : 'Fechar menu',
     );
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = 'hidden';
   };
 
   const closeMobileMenu = () => {
     if (!isMenuOpen) return;
     isMenuOpen = false;
-    primaryNavigation.classList.remove("is-open");
-    mobileMenuToggle.classList.remove("is-open");
-    mobileMenuToggle.setAttribute("aria-expanded", "false");
+    primaryNavigation.classList.remove('is-open');
+    mobileMenuToggle.classList.remove('is-open');
+    mobileMenuToggle.setAttribute('aria-expanded', 'false');
     mobileMenuToggle.setAttribute(
-      "aria-label",
-      document.documentElement.lang.startsWith("en")
-        ? "Open menu"
-        : "Abrir menu",
+      'aria-label',
+      document.documentElement.lang.startsWith('en')
+        ? 'Open menu'
+        : 'Abrir menu',
     );
-    document.body.style.overflow = "";
+    document.body.style.overflow = '';
   };
 
-  mobileMenuToggle.addEventListener("click", (event) => {
+  mobileMenuToggle.addEventListener('click', (event) => {
     event.stopPropagation();
     if (isMenuOpen) {
       closeMobileMenu();
@@ -346,12 +346,12 @@ if (mobileMenuToggle && primaryNavigation) {
   });
 
   primaryNavigation.querySelectorAll('a[href^="#"]').forEach((link) => {
-    link.addEventListener("click", () => {
+    link.addEventListener('click', () => {
       closeMobileMenu();
     });
   });
 
-  document.addEventListener("click", (event) => {
+  document.addEventListener('click', (event) => {
     if (
       isMenuOpen &&
       !primaryNavigation.contains(event.target) &&
@@ -361,15 +361,15 @@ if (mobileMenuToggle && primaryNavigation) {
     }
   });
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && isMenuOpen) {
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isMenuOpen) {
       closeMobileMenu();
       mobileMenuToggle.focus();
     }
   });
 
   window.addEventListener(
-    "resize",
+    'resize',
     () => {
       if (window.innerWidth > 680 && isMenuOpen) {
         closeMobileMenu();
@@ -384,33 +384,33 @@ if (mobileMenuToggle && primaryNavigation) {
 // ==========================================================================
 
 // 1.1 Carrossel unificado de depoimentos do WhatsApp
-const waViewport = document.querySelector("#wa-carousel-viewport");
-const waTrack = document.querySelector("#wa-feedbacks-track");
-const waPagination = document.querySelector("#wa-carousel-pagination");
-const waPrev = document.querySelector(".wa-carousel-prev");
-const waNext = document.querySelector(".wa-carousel-next");
+const waViewport = document.querySelector('#wa-carousel-viewport');
+const waTrack = document.querySelector('#wa-feedbacks-track');
+const waPagination = document.querySelector('#wa-carousel-pagination');
+const waPrev = document.querySelector('.wa-carousel-prev');
+const waNext = document.querySelector('.wa-carousel-next');
 
 if (waViewport && waTrack && waPagination && waPrev && waNext) {
-  const waCards = Array.from(waTrack.querySelectorAll(".wa-feedback-card"));
+  const waCards = Array.from(waTrack.querySelectorAll('.wa-feedback-card'));
   let activeIndex = 0;
   let scrollFrame = 0;
 
   const layoutCards = () => {
     const cardWidth = waViewport.clientWidth;
-    waTrack.style.width = "max-content";
-    waTrack.style.minWidth = "0";
-    waTrack.style.display = "flex";
-    waTrack.style.flexDirection = "row";
-    waTrack.style.flexWrap = "nowrap";
-    waTrack.style.transform = "none";
-    waTrack.style.transition = "none";
+    waTrack.style.width = 'max-content';
+    waTrack.style.minWidth = '0';
+    waTrack.style.display = 'flex';
+    waTrack.style.flexDirection = 'row';
+    waTrack.style.flexWrap = 'nowrap';
+    waTrack.style.transform = 'none';
+    waTrack.style.transition = 'none';
 
     waCards.forEach((card) => {
-      card.style.boxSizing = "border-box";
+      card.style.boxSizing = 'border-box';
       card.style.flex = `0 0 ${cardWidth}px`;
       card.style.width = `${cardWidth}px`;
       card.style.maxWidth = `${cardWidth}px`;
-      card.style.scrollSnapAlign = "start";
+      card.style.scrollSnapAlign = 'start';
     });
   };
 
@@ -439,15 +439,15 @@ if (waViewport && waTrack && waPagination && waPrev && waNext) {
   };
 
   const updateControls = () => {
-    waPagination.querySelectorAll(".wa-carousel-dot").forEach((dot, index) => {
+    waPagination.querySelectorAll('.wa-carousel-dot').forEach((dot, index) => {
       const active = index === activeIndex;
-      dot.classList.toggle("is-active", active);
-      dot.setAttribute("aria-current", active ? "true" : "false");
+      dot.classList.toggle('is-active', active);
+      dot.setAttribute('aria-current', active ? 'true' : 'false');
     });
     waCards.forEach((card, index) => {
       card.setAttribute(
-        "aria-hidden",
-        index === activeIndex ? "false" : "true",
+        'aria-hidden',
+        index === activeIndex ? 'false' : 'true',
       );
     });
     waPrev.disabled = activeIndex === 0;
@@ -474,13 +474,13 @@ if (waViewport && waTrack && waPagination && waPrev && waNext) {
     updateControls();
 
     const reduceMotion = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
+      '(prefers-reduced-motion: reduce)',
     ).matches;
     try {
       waViewport.scrollTo({
         left: target,
         top: 0,
-        behavior: reduceMotion ? "auto" : "smooth",
+        behavior: reduceMotion ? 'auto' : 'smooth',
       });
     } catch {
       waViewport.scrollLeft = target;
@@ -489,36 +489,36 @@ if (waViewport && waTrack && waPagination && waPrev && waNext) {
 
   waPagination.replaceChildren();
   waCards.forEach((_, index) => {
-    const dot = document.createElement("button");
-    dot.type = "button";
-    dot.className = "wa-carousel-dot";
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'wa-carousel-dot';
     dot.setAttribute(
-      "aria-label",
-      document.documentElement.lang.startsWith("en")
+      'aria-label',
+      document.documentElement.lang.startsWith('en')
         ? `Go to testimonial ${index + 1} of ${waCards.length}`
         : `Ir para depoimento ${index + 1} de ${waCards.length}`,
     );
-    dot.addEventListener("click", (event) => {
+    dot.addEventListener('click', (event) => {
       event.preventDefault();
       goToCard(index);
     });
     waPagination.append(dot);
   });
 
-  waPrev.addEventListener("click", (event) => {
+  waPrev.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
     goToCard(getCurrentIndex() - 1);
   });
 
-  waNext.addEventListener("click", (event) => {
+  waNext.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
     goToCard(getCurrentIndex() + 1);
   });
 
   waViewport.addEventListener(
-    "scroll",
+    'scroll',
     () => {
       if (scrollFrame) return;
       scrollFrame = window.requestAnimationFrame(syncActiveCard);
@@ -526,11 +526,11 @@ if (waViewport && waTrack && waPagination && waPrev && waNext) {
     { passive: true },
   );
 
-  waViewport.addEventListener("keydown", (event) => {
-    if (event.key === "ArrowLeft") {
+  waViewport.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') {
       event.preventDefault();
       goToCard(getCurrentIndex() - 1);
-    } else if (event.key === "ArrowRight") {
+    } else if (event.key === 'ArrowRight') {
       event.preventDefault();
       goToCard(getCurrentIndex() + 1);
     }
@@ -538,7 +538,7 @@ if (waViewport && waTrack && waPagination && waPrev && waNext) {
 
   layoutCards();
   window.addEventListener(
-    "resize",
+    'resize',
     () => {
       const current = getCurrentIndex();
       layoutCards();
@@ -552,11 +552,11 @@ if (waViewport && waTrack && waPagination && waPrev && waNext) {
 }
 
 // 2. Accordion Exclusivo de Perguntas Frequentes
-const faqDetails = document.querySelectorAll("#faq-accordion details");
-const faqSummaries = document.querySelectorAll("#faq-accordion summary");
+const faqDetails = document.querySelectorAll('#faq-accordion details');
+const faqSummaries = document.querySelectorAll('#faq-accordion summary');
 
 faqSummaries.forEach((summary) => {
-  summary.addEventListener("click", () => {
+  summary.addEventListener('click', () => {
     const parent = summary.parentElement;
     if (!parent) return;
     const isOpening = !parent.open;
@@ -569,7 +569,7 @@ faqSummaries.forEach((summary) => {
 });
 
 faqDetails.forEach((item) => {
-  item.addEventListener("toggle", () => {
+  item.addEventListener('toggle', () => {
     if (item.open) {
       faqDetails.forEach((other) => {
         if (other !== item) other.open = false;
@@ -579,22 +579,22 @@ faqDetails.forEach((item) => {
 });
 
 // 4. Modal de Zoom para Feedbacks do WhatsApp
-const imageLightbox = document.querySelector("#image-lightbox");
-const enlargedImg = document.querySelector("#lightbox-enlarged-img");
-const closeImageLightbox = document.querySelector("#close-image-lightbox");
+const imageLightbox = document.querySelector('#image-lightbox');
+const enlargedImg = document.querySelector('#lightbox-enlarged-img');
+const closeImageLightbox = document.querySelector('#close-image-lightbox');
 
 if (imageLightbox && enlargedImg && closeImageLightbox) {
-  let prevImgBodyOverflow = "";
+  let prevImgBodyOverflow = '';
 
   const openLightbox = (src, alt) => {
     enlargedImg.src = src;
     enlargedImg.alt =
       alt ||
-      (document.documentElement.lang.startsWith("en")
-        ? "Enlarged feedback"
-        : "Feedback ampliado");
+      (document.documentElement.lang.startsWith('en')
+        ? 'Enlarged feedback'
+        : 'Feedback ampliado');
     prevImgBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = 'hidden';
     imageLightbox.showModal();
     closeImageLightbox.focus();
   };
@@ -603,47 +603,47 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
     if (imageLightbox.open) {
       imageLightbox.close();
     }
-    enlargedImg.src = "";
+    enlargedImg.src = '';
     document.body.style.overflow = prevImgBodyOverflow;
   };
 
   document
-    .querySelectorAll(".wa-feedback-card[data-img-src]")
+    .querySelectorAll('.wa-feedback-card[data-img-src]')
     .forEach((card) => {
-      card.addEventListener("click", () => {
+      card.addEventListener('click', () => {
         const src = card.dataset.imgSrc;
-        const alt = card.querySelector("img")?.alt || "";
+        const alt = card.querySelector('img')?.alt || '';
         if (src) openLightbox(src, alt);
       });
-      card.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
+      card.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           const src = card.dataset.imgSrc;
-          const alt = card.querySelector("img")?.alt || "";
+          const alt = card.querySelector('img')?.alt || '';
           if (src) openLightbox(src, alt);
         }
       });
     });
 
-  closeImageLightbox.addEventListener("click", closeLightbox);
-  imageLightbox.addEventListener("click", (event) => {
+  closeImageLightbox.addEventListener('click', closeLightbox);
+  imageLightbox.addEventListener('click', (event) => {
     if (event.target === imageLightbox) closeLightbox();
   });
-  imageLightbox.addEventListener("close", () => {
-    enlargedImg.src = "";
+  imageLightbox.addEventListener('close', () => {
+    enlargedImg.src = '';
     document.body.style.overflow = prevImgBodyOverflow;
   });
 }
 
 // CTA flutuante: mantém acesso rápido sem competir com o botão da oferta.
 (() => {
-  const stickyCta = document.querySelector(".mobile-sticky-cta");
+  const stickyCta = document.querySelector('.mobile-sticky-cta');
   const hiddenSections = document.querySelectorAll(
-    "#inicio, #oferta, .final-cta-section, .site-footer",
+    '#inicio, #oferta, .final-cta-section, .site-footer',
   );
   if (!stickyCta || !hiddenSections.length) return;
-  stickyCta.classList.remove("is-visible");
-  if (!("IntersectionObserver" in window)) return;
+  stickyCta.classList.remove('is-visible');
+  if (!('IntersectionObserver' in window)) return;
   const visible = new Set();
   const observer = new IntersectionObserver(
     (entries) => {
@@ -651,9 +651,9 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
         if (entry.isIntersecting) visible.add(entry.target);
         else visible.delete(entry.target);
       });
-      stickyCta.classList.toggle("is-visible", visible.size === 0);
+      stickyCta.classList.toggle('is-visible', visible.size === 0);
     },
-    { threshold: 0.08, rootMargin: "-8% 0px -18% 0px" },
+    { threshold: 0.08, rootMargin: '-8% 0px -18% 0px' },
   );
   hiddenSections.forEach((section) => observer.observe(section));
 })();
@@ -661,27 +661,27 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
 // Mensuração do funil da landing page. Todos os eventos Meta respeitam
 // o consentimento de marketing armazenado pelo banner de privacidade.
 (() => {
-  const offerSection = document.querySelector("#oferta");
-  const faqSection = document.querySelector("#duvidas");
+  const offerSection = document.querySelector('#oferta');
+  const faqSection = document.querySelector('#duvidas');
 
   const trackCustomEvent = (name, parameters = {}) => {
     if (
       !hasMarketingConsent() ||
       !metaPixelReady ||
-      typeof window.fbq !== "function"
+      typeof window.fbq !== 'function'
     ) {
       return;
     }
-    window.fbq("trackCustom", name, parameters);
+    window.fbq('trackCustom', name, parameters);
   };
 
   const ctaNames = new Map([
-    [".hero-actions .button-primary", "hero_offer"],
-    [".mobile-sticky-cta-action", "mobile_sticky_offer"],
-    [".essential-buy-cta", "essential_saiba_mais"],
+    ['.hero-actions .button-primary', 'hero_offer'],
+    ['.mobile-sticky-cta-action', 'mobile_sticky_offer'],
+    ['.essential-buy-cta', 'essential_saiba_mais'],
   ]);
 
-  document.addEventListener("click", (event) => {
+  document.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
 
@@ -689,28 +689,28 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
       const control = target.closest(selector);
       if (!control) continue;
 
-      trackCustomEvent("CTAClick", {
+      trackCustomEvent('CTAClick', {
         cta_name: placement,
-        destination: control.getAttribute("href") || "checkout",
+        destination: control.getAttribute('href') || 'checkout',
       });
       break;
     }
   });
 
-  if (offerSection && "IntersectionObserver" in window) {
+  if (offerSection && 'IntersectionObserver' in window) {
     let offerViewed = false;
     const offerObserver = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting || offerViewed) return;
         offerViewed = true;
-        trackMetaEvent("ViewContent", {
-          content_name: "Protocolo Essencial",
-          content_type: "product",
+        trackMetaEvent('ViewContent', {
+          content_name: 'Protocolo Essencial',
+          content_type: 'product',
           content_ids: [
-            "PROTOCOLO-ESSENCIAL-" +
-              (document.documentElement.dataset.country || "INTL"),
+            'PROTOCOLO-ESSENCIAL-' +
+              (document.documentElement.dataset.country || 'INTL'),
           ],
-          currency: document.documentElement.dataset.currency || "USD",
+          currency: document.documentElement.dataset.currency || 'USD',
         });
         offerObserver.disconnect();
       },
@@ -721,16 +721,16 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
 
   if (faqSection) {
     faqSection.addEventListener(
-      "toggle",
+      'toggle',
       (event) => {
         const details = event.target;
         if (!(details instanceof HTMLDetailsElement) || !details.open) return;
-        trackCustomEvent("FAQInteraction", {
+        trackCustomEvent('FAQInteraction', {
           question:
             details
-              .querySelector("summary")
+              .querySelector('summary')
               ?.textContent?.trim()
-              .slice(0, 120) || "FAQ",
+              .slice(0, 120) || 'FAQ',
         });
       },
       true,
@@ -740,14 +740,14 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
 
 // Premium reveal: subtle, respects reduced motion.
 (() => {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const items = document.querySelectorAll("main section");
-  items.forEach((el) => el.classList.add("reveal"));
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const items = document.querySelectorAll('main section');
+  items.forEach((el) => el.classList.add('reveal'));
   const io = new IntersectionObserver(
     (entries) =>
       entries.forEach((e) => {
         if (e.isIntersecting) {
-          e.target.classList.add("is-revealed");
+          e.target.classList.add('is-revealed');
           io.unobserve(e.target);
         }
       }),
@@ -757,8 +757,8 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
 })();
 
 // Vídeos: toque abre em tela cheia e reproduz.
-document.querySelectorAll(".site-video").forEach((video) => {
-  video.addEventListener("click", async () => {
+document.querySelectorAll('.site-video').forEach((video) => {
+  video.addEventListener('click', async () => {
     try {
       if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
       else if (video.requestFullscreen && !document.fullscreenElement)
@@ -769,34 +769,34 @@ document.querySelectorAll(".site-video").forEach((video) => {
 });
 
 if (hasMarketingConsent()) initializeGa4();
-document.addEventListener("click", (event) => {
-  const a = event.target.closest("a");
+document.addEventListener('click', (event) => {
+  const a = event.target.closest('a');
   if (!a) return;
-  if (a.classList.contains("essential-buy-cta"))
-    trackGaEvent("saiba_mais_click", { placement: "offer" });
-  else if (a.href.includes("instagram.com/ruan.kovacs"))
-    trackGaEvent("direct_click", { placement: a.className || "instagram" });
-  else if (a.hash === "#oferta")
-    trackGaEvent("offer_click", { placement: a.className || "anchor" });
+  if (a.classList.contains('essential-buy-cta'))
+    trackGaEvent('saiba_mais_click', { placement: 'offer' });
+  else if (a.href.includes('instagram.com/ruan.kovacs'))
+    trackGaEvent('direct_click', { placement: a.className || 'instagram' });
+  else if (a.hash === '#oferta')
+    trackGaEvent('offer_click', { placement: a.className || 'anchor' });
 });
-document.querySelectorAll(".site-video").forEach((v) =>
+document.querySelectorAll('.site-video').forEach((v) =>
   v.addEventListener(
-    "play",
+    'play',
     () =>
-      trackGaEvent("video_play", {
-        video_title: v.getAttribute("aria-label") || "",
+      trackGaEvent('video_play', {
+        video_title: v.getAttribute('aria-label') || '',
       }),
     { once: true },
   ),
 );
-const offerEl = document.querySelector("#oferta");
-if (offerEl && "IntersectionObserver" in window) {
+const offerEl = document.querySelector('#oferta');
+if (offerEl && 'IntersectionObserver' in window) {
   let seen = false;
   const io = new IntersectionObserver(
     ([e]) => {
       if (e.isIntersecting && !seen) {
         seen = true;
-        trackGaEvent("offer_view");
+        trackGaEvent('offer_view');
         io.disconnect();
       }
     },
