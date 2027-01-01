@@ -20,6 +20,7 @@ describe('WhatsAppOutboxService delivery lifecycle', () => {
 
   const configValues: Record<string, string | undefined> = {
     META_WHATSAPP_ACCESS_TOKEN: 'test-access-token',
+    APP_ENVIRONMENT: 'production',
     META_WHATSAPP_PHONE_NUMBER_ID: '12345678901',
     META_GRAPH_API_VERSION: 'v23.0',
   };
