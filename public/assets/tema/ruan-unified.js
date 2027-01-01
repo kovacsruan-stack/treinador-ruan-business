@@ -4,9 +4,17 @@ document.addEventListener('DOMContentLoaded', function () {
 	// =========================================================
 	window.dataLayer = window.dataLayer || [];
 	function hasTrackingConsent() {
+		if (typeof window.rkHasMarketingConsent === 'function') return window.rkHasMarketingConsent();
 		try {
-			const c = localStorage.getItem('tr_marketing_consent') || localStorage.getItem('rk_cookie_consent') || localStorage.getItem('cookie_consent') || localStorage.getItem('ga-consent');
-			return c === 'accepted' || c === 'yes';
+			const primary = localStorage.getItem('tr_marketing_consent');
+			if (primary === 'accepted') return true;
+			if (primary === 'rejected') return false;
+			let accepted = false;
+			['rk_cookie_consent','cookie_consent','ga-consent'].forEach(function (key) {
+				const value = localStorage.getItem(key);
+				if (value === 'accepted' || value === 'yes') accepted = true;
+			});
+			return accepted;
 		} catch (_) { return false; }
 	}
 	const rkTracked = new Set();
@@ -87,7 +95,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		if (eventId) {
 			dedupeKey = eventName + ':' + eventId;
 			if (rkTracked.has(dedupeKey)) return;
-			try { if (localStorage.getItem('rk-tracked:' + dedupeKey)) return; } catch (_) {}
+			try { const raw = localStorage.getItem('rk-tracked:' + dedupeKey); if (raw) { let ts = 0; try { ts = JSON.parse(raw).ts || 0; } catch (_) {} if (ts && Date.now() - ts < 7 * 24 * 3600 * 1000) return; localStorage.removeItem('rk-tracked:' + dedupeKey); } } catch (_) {}
 		}
 		// Failure diagnostics stay in dataLayer only: never a GA4/Meta conversion.
 		const diagnosticOnly = /_failed$/.test(eventName);
@@ -100,18 +108,16 @@ document.addEventListener('DOMContentLoaded', function () {
 		if (testCode) cleanParams.test_event_code = testCode;
 		const payload = Object.assign({ event: eventName, page_path: location.pathname, lang: document.documentElement.lang || 'pt-BR' }, cleanParams);
 		let dispatched = false;
-		try { window.dataLayer.push(payload); } catch (_) {} // dataLayer alone is not a conversion dispatch: do not burn the dedupe key
-		try { if (!diagnosticOnly && typeof window.gtag === 'function') { const gaParams = Object.assign({}, cleanParams); delete gaParams.test_event_code; window.gtag('event', eventName, gaParams); dispatched = true; } } catch (_) {}
+		try { window.dataLayer.push(payload); } catch (_) {}
 		try {
-			if (!diagnosticOnly && (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit')) { /* P0: um unico caminho dispara CompleteRegistration (tracking.js dedupe por event_id e enfileira ate o pixel inicializar); fbq direto so se tracking.js ausente. Nao exigir fbq pronto: era assim que a conversao se perdia. */ if (window.rkTrackConversion) { window.rkTrackConversion('lead', cleanParams); dispatched = true; } else if (typeof window.fbq === 'function') { /* trackSingle por pixel: isola Treinador 3 (campanha) do Matriz. */ var rkIds = (window.__rkTrackingConfig && window.__rkTrackingConfig.metaPixelIds) || ['1191784586702069', '1363609741532417']; rkIds.forEach(function (id) { window.fbq('trackSingle', id, 'CompleteRegistration', cleanParams, rkFbOptions(eventId)); }); dispatched = true; } }
-			else if (!diagnosticOnly && typeof window.fbq === 'function') {
-				const fbOptions = rkFbOptions(eventId);
-				if (eventName === 'mfit_trial_click') window.fbq('track', 'StartTrial', cleanParams, fbOptions);
-				else window.fbq('trackCustom', eventName, cleanParams, fbOptions);
-				dispatched = true;
+			if (!diagnosticOnly && (eventName === 'onboarding_lead_submit' || eventName === 'resource_lead_submit')) {
+				dispatched = !!(window.rkTrackConversion && window.rkTrackConversion('lead', cleanParams));
+			} else if (!diagnosticOnly && window.rkMarketingTrack) {
+				if (eventName === 'mfit_trial_click') dispatched = !!window.rkMarketingTrack('StartTrial', cleanParams, { eventId: eventId });
+				else dispatched = !!window.rkMarketingTrack(eventName, cleanParams, { custom: true, gaEvent: eventName, eventId: eventId });
 			}
 		} catch (_) {}
-		if (dedupeKey && dispatched) { rkTracked.add(dedupeKey); try { localStorage.setItem('rk-tracked:' + dedupeKey, '1'); } catch (_) {} }
+		if (dedupeKey && dispatched) { rkTracked.add(dedupeKey); try { localStorage.setItem('rk-tracked:' + dedupeKey, JSON.stringify({ ts: Date.now(), state: 'dispatched' })); } catch (_) {} }
 	};
 	// Track Try Free CTA & MFIT final link clicks automatically
 	document.querySelectorAll('a[href="/comecar/"]').forEach(function (a) {
@@ -817,18 +823,31 @@ document.addEventListener('DOMContentLoaded', function () {
 		renderRecipes();
 	}
 
-	// Retry somente após resposta HTTP explícita e transitória. Timeout,
-	// abort ou falha de rede são ambíguos: o servidor pode ter gravado o lead,
-	// então não reenviar automaticamente. Nos retries permitidos, payload e
-	// Idempotency-Key/client_submission_id permanecem idênticos.
-	// P1: lead que falhou nao se perde; fila local (mesmo submissionId/idempotencia)
-	// reenviada na proxima visita, expira em 7 dias, conversao so se nao duplicado.
-	function rkQueuePendingLead(payload, submissionId, meta) {
+	// Retry somente em erro transitório/ambíguo, sempre com o mesmo
+	// submissionId e payload. Erro permanente nunca entra na fila local.
+	// A fila guarda só o necessário para salvar o lead, por no máximo 24h,
+	// e o consentimento de marketing é rechecado a cada tentativa/flush.
+	const RK_PERMANENT_CODES = new Set(['validation_error','consent_required','invalid_json','invalid_submission_id','origin_not_allowed','method_not_allowed','payload_too_large','unsupported_media_type','identity_conflict','submission_conflict']);
+	function rkIsTransientLeadResult(result) {
+		if (!result) return true;
+		if (result.code && RK_PERMANENT_CODES.has(result.code)) return false;
+		return result.ambiguous || [408,409,425,429,500,502,503,504].includes(result.status);
+	}
+	function rkMinimizedLeadPayload(payload) {
+		const copy = Object.assign({}, payload || {});
+		['fbp','fbc','meta_test_event_code','event_source_url','utm_source','utm_campaign','utm_medium','utm_content','utm_term','fbclid'].forEach(function (k) { delete copy[k]; });
+		return copy;
+	}
+	function rkQueuePendingLead(payload, submissionId, meta, result) {
+		if (!rkIsTransientLeadResult(result)) return;
 		try {
 			const key = 'rk-pending-leads';
-			const list = JSON.parse(localStorage.getItem(key) || '[]').filter(function (x) { return x && x.submissionId !== submissionId; });
-			list.push({ payload: payload, submissionId: submissionId, event: (meta && meta.event) || '', queuedAt: Date.now() });
-			localStorage.setItem(key, JSON.stringify(list.slice(-5)));
+			const now = Date.now();
+			const list = JSON.parse(localStorage.getItem(key) || '[]').filter(function (x) { return x && x.v === 2 && x.submissionId !== submissionId && now - (x.queuedAt || 0) < 24 * 3600 * 1000; });
+			const attempts = Math.min(6, ((meta && meta.queueAttempts) || 0) + 1);
+			const backoff = [60000, 300000, 1800000, 7200000][Math.min(attempts - 1, 3)];
+			list.push({ v: 2, payload: rkMinimizedLeadPayload(payload), submissionId: submissionId, event: (meta && meta.event) || '', queuedAt: now, attempts: attempts, nextAttemptAt: now + Math.max(backoff, (result && result.retryAfterMs) || 0) });
+			localStorage.setItem(key, JSON.stringify(list.slice(-3)));
 		} catch (_) {}
 	}
 	async function rkFlushPendingLeads() {
@@ -837,38 +856,54 @@ document.addEventListener('DOMContentLoaded', function () {
 		if (!Array.isArray(list) || !list.length) return;
 		const keep = [];
 		for (const item of list) {
-			if (!item || Date.now() - (item.queuedAt || 0) > 7 * 24 * 3600 * 1000) continue;
-			const r = await rkPostLeadWithRetry(item.payload, item.submissionId, null, { noQueue: true });
+			if (!item || item.v !== 2 || Date.now() - (item.queuedAt || 0) > 24 * 3600 * 1000) continue;
+			if (item.nextAttemptAt && item.nextAttemptAt > Date.now()) { keep.push(item); continue; }
+			const r = await rkPostLeadWithRetry(item.payload, item.submissionId, null, { noQueue: true, event: item.event, queueAttempts: item.attempts || 0 });
 			if (r && r.saved) { if (item.event) window.rkTrack(item.event, { lead_saved: true, event_id: item.submissionId }); }
-			else keep.push(item);
+			else if (rkIsTransientLeadResult(r)) {
+				const attempts = Math.min(6, (item.attempts || 0) + 1);
+				const backoff = [60000, 300000, 1800000, 7200000][Math.min(attempts - 1, 3)];
+				keep.push(Object.assign({}, item, { attempts: attempts, nextAttemptAt: Date.now() + Math.max(backoff, r.retryAfterMs || 0) }));
+			}
 		}
-		try { if (keep.length) localStorage.setItem('rk-pending-leads', JSON.stringify(keep)); else localStorage.removeItem('rk-pending-leads'); } catch (_) {}
+		try { if (keep.length) localStorage.setItem('rk-pending-leads', JSON.stringify(keep.slice(-3))); else localStorage.removeItem('rk-pending-leads'); } catch (_) {}
+	}
+	function rkRetryAfterMs(res) {
+		try {
+			const raw = res.headers.get('Retry-After');
+			if (!raw) return 0;
+			const seconds = Number(raw);
+			if (Number.isFinite(seconds)) return Math.max(0, Math.min(3600000, seconds * 1000));
+			const when = Date.parse(raw);
+			return Number.isFinite(when) ? Math.max(0, Math.min(3600000, when - Date.now())) : 0;
+		} catch (_) { return 0; }
 	}
 	async function rkPostLeadWithRetry(payload, submissionId, onRetry, meta) {
-		// CAPI server-side: com consentimento de marketing, o lead leva o
-		// necessario para o servidor enviar o mesmo CompleteRegistration
-		// (event_id = submissionId, dedupe Pixel+CAPI) com test_event_code
-		// no topo do payload CAPI. Sem consentimento, nada disso vai.
-		if (hasTrackingConsent() && payload && typeof payload === 'object') {
-			try {
-				const rkCookie = function (n) { const m = document.cookie.split('; ').find(function (c) { return c.startsWith(n + '='); }); return m ? decodeURIComponent(m.slice(n.length + 1)) : undefined; };
-				payload.marketing_tracking_consent = true;
-				payload.meta_test_event_code = rkTestEventCode() || undefined;
-				payload.fbp = rkCookie('_fbp');
-				payload.fbc = rkCookie('_fbc');
-				payload.event_source_url = location.href;
-			} catch (_) {}
-		}
-		const delays = [0, 2000, 5000];
-		let lastStatus = 0;
-		for (let attempt = 0; attempt < delays.length; attempt += 1) {
-			if (delays[attempt] > 0) {
-				if (onRetry) onRetry(attempt);
-				await new Promise(function (resolve) { setTimeout(resolve, delays[attempt]); });
+		let last = { saved: false, status: 0, attempts: 0, ambiguous: true, reason: 'timeout_or_network' };
+		for (let attempt = 0; attempt < 3; attempt += 1) {
+			if (attempt > 0) {
+				const wait = Math.min(30000, Math.max(last.retryAfterMs || 0, attempt === 1 ? 2000 : 5000));
+				if (onRetry) onRetry(attempt, wait);
+				await new Promise(function (resolve) { setTimeout(resolve, wait); });
+			}
+			// Consentimento explícito e recalculado em toda tentativa.
+			const consent = hasTrackingConsent() === true;
+			payload.marketing_tracking_consent = consent;
+			if (consent) {
+				try {
+					const rkCookie = function (n) { const m = document.cookie.split('; ').find(function (c) { return c.startsWith(n + '='); }); return m ? decodeURIComponent(m.slice(n.length + 1)) : undefined; };
+					payload.meta_test_event_code = rkTestEventCode() || undefined;
+					payload.fbp = rkCookie('_fbp');
+					payload.fbc = rkCookie('_fbc');
+					payload.event_source_url = location.href;
+					Object.assign(payload, rkAttribution());
+				} catch (_) {}
+			} else {
+				['fbp','fbc','meta_test_event_code','event_source_url','utm_source','utm_campaign','utm_medium','utm_content','utm_term','fbclid'].forEach(function (k) { delete payload[k]; });
 			}
 			try {
 				const ctrl = new AbortController();
-				const timer = setTimeout(function () { ctrl.abort(); }, 10000);
+				const timer = setTimeout(function () { ctrl.abort(); }, 15000);
 				let res;
 				try {
 					res = await fetch('/api/lead', {
@@ -878,17 +913,18 @@ document.addEventListener('DOMContentLoaded', function () {
 						signal: ctrl.signal
 					});
 				} finally { clearTimeout(timer); }
-				lastStatus = res.status;
-				if (res.ok) { let body = null; try { body = await res.json(); } catch (_) {} return { saved: true, duplicate: !!(body && body.duplicate), status: res.status, attempts: attempt + 1, ambiguous: false }; }
-				if (!(res.status === 409 || res.status === 502 || res.status === 503 || res.status === 429)) {
-					const fail = { saved: false, status: res.status, attempts: attempt + 1, ambiguous: false, reason: 'http_' + res.status }; if (!(meta && meta.noQueue)) rkQueuePendingLead(payload, submissionId, meta); return fail;
-				}
+				let body = null;
+				try { body = await res.json(); } catch (_) {}
+				if (res.ok) return { saved: true, duplicate: !!(body && body.duplicate), status: res.status, code: (body && body.code) || '', attempts: attempt + 1, ambiguous: false, delivery: body && body.delivery };
+				last = { saved: false, status: res.status, code: (body && body.code) || '', fields: (body && Array.isArray(body.fields)) ? body.fields : [], error: (body && body.error) || '', attempts: attempt + 1, ambiguous: false, reason: 'http_' + res.status, retryAfterMs: rkRetryAfterMs(res) };
+				if (!rkIsTransientLeadResult(last)) return last;
+				if (last.retryAfterMs > 30000) break;
 			} catch (_) {
-				// Retry seguro: mesmo submissionId, dedupe persistente no servidor.
-				if (attempt === delays.length - 1) { const fail = { saved: false, status: lastStatus, attempts: attempt + 1, ambiguous: true, reason: 'timeout_or_network' }; if (!(meta && meta.noQueue)) rkQueuePendingLead(payload, submissionId, meta); return fail; }
+				last = { saved: false, status: last.status || 0, code: '', fields: [], attempts: attempt + 1, ambiguous: true, reason: 'timeout_or_network', retryAfterMs: 0 };
 			}
 		}
-		const fail = { saved: false, status: lastStatus, attempts: delays.length, ambiguous: false, reason: 'http_' + lastStatus }; if (!(meta && meta.noQueue)) rkQueuePendingLead(payload, submissionId, meta); return fail;
+		if (!(meta && meta.noQueue)) rkQueuePendingLead(payload, submissionId, meta, last);
+		return last;
 	}
 	function rkNewSubmissionId() {
 		if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -905,11 +941,61 @@ document.addEventListener('DOMContentLoaded', function () {
 			return id;
 		} catch (_) { return rkNewSubmissionId(); }
 	}
+	function rkRotateSubmissionId(scope) {
+		const id = rkNewSubmissionId();
+		try { sessionStorage.setItem('rk-submission:' + scope, id); } catch (_) {}
+		return id;
+	}
 	function rkClearSubmissionId(scope) {
 		try { sessionStorage.removeItem('rk-submission:' + scope); } catch (_) {}
 	}
+	function rkValidateLeadFields(values, requireWhatsapp) {
+		const errors = [];
+		const nome = String(values.nome || values.name || '').trim();
+		if (nome.length < 2) errors.push('nome');
+		const email = String(values.email || '').trim().toLowerCase();
+		if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errors.push('email');
+		if (!email && values.requireEmail) errors.push('email');
+		const whatsapp = String(values.whatsapp || values.phone || '').trim();
+		if (!whatsapp && requireWhatsapp) errors.push('whatsapp');
+		if (whatsapp) {
+			const brOk = /^\+55(?:1[1-9]|[2-9][1-9])(?:9[6-9]\d{7}|[2-5]\d{7})$/.test(whatsapp);
+			const intlOk = !whatsapp.startsWith('+55') && /^\+[1-9]\d{7,14}$/.test(whatsapp);
+			if (!brOk && !intlOk) errors.push('whatsapp');
+		}
+		if (values.consent === false) errors.push('consent');
+		return errors;
+	}
+	function rkLeadErrorMessage(result) {
+		const fields = (result && result.fields) || [];
+		const en = currentLang === 'en';
+		if (fields.includes('whatsapp')) return en ? 'Invalid contact: check your WhatsApp number with area/country code.' : 'Contato inválido: confira o WhatsApp com DDD.';
+		if (fields.includes('email')) return en ? 'Invalid contact: check your email address.' : 'Contato inválido: confira o e-mail informado.';
+		if (fields.includes('nome') || fields.includes('name')) return en ? 'Check your name and try again.' : 'Confira seu nome e tente de novo.';
+		if (fields.includes('consent')) return en ? 'Accept the Privacy Policy and Terms to continue.' : 'Aceite a Política de Privacidade e os Termos para continuar.';
+		if (result && (result.code === 'identity_conflict' || result.code === 'submission_conflict')) return en ? 'Check your email and WhatsApp: they may belong to different sign-ups.' : 'Confira e-mail e WhatsApp: eles podem pertencer a cadastros diferentes.';
+		if (result && result.status === 429) return en ? 'Too many attempts. Please wait a few minutes and try again.' : 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+		if (result && rkIsTransientLeadResult(result)) return en ? 'We could not confirm your sign-up yet. Your details were kept for an automatic retry; please try again in a moment.' : 'Não conseguimos confirmar seu cadastro agora. Seus dados ficaram guardados para nova tentativa automática; tente de novo em instantes.';
+		return (result && result.error) || (en ? 'Check your details and try again.' : 'Confira seus dados e tente de novo.');
+	}
+	function rkShowLeadError(form, messageEl, result) {
+		const fields = (result && result.fields) || [];
+		if (messageEl) { messageEl.style.display = 'block'; messageEl.textContent = rkLeadErrorMessage(result); }
+		let first = null;
+		fields.forEach(function (field) {
+			const name = field === 'name' ? 'nome' : field;
+			const input = form && form.querySelector('[name="' + name + '"]');
+			if (input) { input.setAttribute('aria-invalid', 'true'); if (!first) first = input; }
+		});
+		if (first) first.focus();
+	}
+	function rkClearLeadErrors(form, messageEl) {
+		if (messageEl) messageEl.textContent = '';
+		if (form) form.querySelectorAll('[aria-invalid="true"]').forEach(function (input) { input.removeAttribute('aria-invalid'); });
+	}
 	rkFlushPendingLeads();
-
+	window.addEventListener('online', rkFlushPendingLeads);
+	document.addEventListener('rk:consent', function () { rkCaptureAttribution(); });
 
 	// =========================================================
 	// 8. 8-Step Interactive Onboarding (/comecar/)
@@ -969,12 +1055,24 @@ document.addEventListener('DOMContentLoaded', function () {
 	
 	const leadForm = document.getElementById('rk-onb-form');
 		if (leadForm) {
+			let attempted = false;
+			let dirtyAfterAttempt = false;
+			leadForm.addEventListener('input', function () {
+				if (attempted) dirtyAfterAttempt = true;
+				rkClearLeadErrors(leadForm, document.getElementById('rk-onb-err'));
+			});
+			onb.querySelectorAll('.rk-onb-opt').forEach(function (opt) {
+				opt.addEventListener('click', function () { if (attempted) dirtyAfterAttempt = true; });
+			});
 			leadForm.addEventListener('submit', async function (e) {
 				e.preventDefault();
 				const submitBtn = leadForm.querySelector('button[type="submit"]');
-				if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
+				const originalText = submitBtn ? submitBtn.textContent : '';
+				const errEl = document.getElementById('rk-onb-err');
+				rkClearLeadErrors(leadForm, errEl);
 				const fd = Object.fromEntries(new FormData(leadForm));
-				if (!submissionId) submissionId = rkStoredSubmissionId('comecar-onboarding');
+				const whatsapp = (function () { const cc = fd.phone_country === "other" ? String(fd.phone_country_code || "").replace(/\D/g, "") : String(fd.phone_country || "+55").replace(/\D/g, ""); let d = String(fd.whatsapp || "").replace(/\D/g, ""); if (cc && d.startsWith(cc) && d.length > cc.length + 8) d = d.slice(cc.length); return "+" + cc + d; })();
+				const consentChecked = !!(leadForm.querySelector('input[name="consent"]') || {}).checked;
 				const questionnaire = {
 					objetivo: state.goal, objetivo_en: state.goal_en,
 					nivel: state.level, nivel_en: state.level_en,
@@ -984,23 +1082,42 @@ document.addEventListener('DOMContentLoaded', function () {
 					frequencia_semanal: state.weekly_frequency, frequencia_semanal_en: state.weekly_frequency_en,
 					barreira: state.barrier, barreira_en: state.barrier_en
 				};
-				let saved = false; let duplicateLead = false;
-				try {
-				const leadResult = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: (function () { const cc = fd.phone_country === "other" ? String(fd.phone_country_code || "").replace(/\D/g, "") : String(fd.phone_country || "+55").replace(/\D/g, ""); let d = String(fd.whatsapp || "").replace(/\D/g, ""); if (cc && d.startsWith(cc) && d.length > cc.length + 8) d = d.slice(cc.length); return "+" + cc + d; })(), objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, ...rkAttribution(), lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: !!(leadForm.querySelector('input[name="consent"]') || {}).checked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
-					if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
-				}, { event: 'onboarding_lead_submit' });
-				saved = !!(leadResult && leadResult.saved); duplicateLead = !!(leadResult && leadResult.duplicate); if (saved) rkClearSubmissionId('comecar-onboarding');
-				if (!saved) window.rkTrack('onboarding_lead_submit_failed', { lead_saved: false, status: leadResult ? leadResult.status : 0, attempts: leadResult ? leadResult.attempts : 0, ambiguous: !!(leadResult && leadResult.ambiguous), reason: leadResult ? leadResult.reason : 'unknown' });
-				} catch (_) { saved = false; window.rkTrack('onboarding_lead_submit_failed', { lead_saved: false, status: 0, attempts: 0, ambiguous: true, reason: 'exception' }); } finally {
-				// API do lead nao e barreira: falha/timeout nao bloqueia acesso.
-				const doneBox = document.getElementById('rk-onb-done');
-				const firstName = (fd.nome || 'Aluno').split(' ')[0];
-				const nameEl = document.getElementById('rk-onb-done-name');
-				if (nameEl) nameEl.textContent = firstName;
-				leadForm.style.display = 'none';
-				if (doneBox) doneBox.style.display = 'block';
-				if (saved) window.rkTrack('onboarding_lead_submit', { lead_saved: true, event_id: submissionId });
+				const localErrors = rkValidateLeadFields({ nome: fd.nome, email: fd.email, whatsapp: whatsapp, consent: consentChecked, requireEmail: true }, true);
+				['objetivo','nivel','local_treino','preferencia_alimentar','duracao_treino','frequencia_semanal'].forEach(function (field) { if (!questionnaire[field]) localErrors.push('questionario.' + field); });
+				if (localErrors.length) {
+					rkShowLeadError(leadForm, errEl, { fields: localErrors, status: 400, code: 'validation_error' });
+					return;
 				}
+				if (!submissionId) submissionId = rkStoredSubmissionId('comecar-onboarding');
+				if (dirtyAfterAttempt) { submissionId = rkRotateSubmissionId('comecar-onboarding'); dirtyAfterAttempt = false; }
+				attempted = true;
+				if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
+				let leadResult = null;
+				try {
+					leadResult = await rkPostLeadWithRetry({ nome: fd.nome, email: fd.email, whatsapp: whatsapp, objetivo: state.goal, barreira: state.barrier, questionario: questionnaire, questionario_versao: 'onboarding-v2', questionario_iniciado_em: startedAt, client_submission_id: submissionId, ...rkAttribution(), lang: currentLang, origem: 'comecar-onboarding', pagina: location.pathname, consent: consentChecked, marketing_opt_in: !!(leadForm.querySelector('input[name="marketing_opt_in"]') || {}).checked, consent_text_version: 'privacy-terms-v1' }, submissionId, function () {
+						if (submitBtn) submitBtn.textContent = currentLang === 'en' ? 'Almost there, confirming...' : 'Quase lá, confirmando...';
+					}, { event: 'onboarding_lead_submit' });
+				} catch (_) {
+					leadResult = { saved: false, status: 0, ambiguous: true, reason: 'exception', fields: [] };
+				}
+				if (leadResult && leadResult.saved) {
+					const eventId = submissionId;
+					rkClearSubmissionId('comecar-onboarding');
+					submissionId = '';
+					attempted = false;
+					const doneBox = document.getElementById('rk-onb-done');
+					const firstName = (fd.nome || 'Aluno').split(' ')[0];
+					const nameEl = document.getElementById('rk-onb-done-name');
+					if (nameEl) nameEl.textContent = firstName;
+					leadForm.style.display = 'none';
+					if (doneBox) doneBox.style.display = 'block';
+					window.rkTrack('onboarding_lead_submit', { lead_saved: true, event_id: eventId });
+					return;
+				}
+				window.rkTrack('onboarding_lead_submit_failed', { lead_saved: false, status: leadResult ? leadResult.status : 0, attempts: leadResult ? leadResult.attempts : 0, ambiguous: !!(leadResult && leadResult.ambiguous), reason: leadResult ? leadResult.reason : 'unknown' });
+				if (leadResult && !rkIsTransientLeadResult(leadResult)) dirtyAfterAttempt = true;
+				rkShowLeadError(leadForm, errEl, leadResult || { fields: [], status: 0 });
+				if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = originalText; }
 			});
 		}
 		showStep(0);
@@ -1010,52 +1127,66 @@ document.addEventListener('DOMContentLoaded', function () {
 	// 9. Resource Capture Form -> Unlocks PDFs AFTER Name + Email
 	// =========================================================
 	document.querySelectorAll('.rk-capture-form').forEach(function (form) {
+		if (form.id === 'rk-onb-form') return;
+		let attempted = false;
+		let dirtyAfterAttempt = false;
+		form.addEventListener('input', function () {
+			if (attempted) dirtyAfterAttempt = true;
+			rkClearLeadErrors(form, form.querySelector('.rk-form-msg'));
+		});
 		form.addEventListener('submit', async function (e) {
-			if (form.getAttribute('data-support-form') === '1') {
-				e.preventDefault();
-				const fd = Object.fromEntries(new FormData(form));
-				const btn = form.querySelector('button[type="submit"]');
-				if (btn) { btn.disabled = true; btn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
-				if (!form.dataset.submissionId) form.dataset.submissionId = rkStoredSubmissionId('suporte');
-				const ok = (await rkPostLeadWithRetry({ ...fd, consent: !!(form.querySelector('input[name="consent"]') || {}).checked, consent_text_version: 'privacy-terms-v1', lang: currentLang, origem: 'suporte', pagina: location.pathname, client_submission_id: form.dataset.submissionId }, form.dataset.submissionId)).saved;
-				const msg = form.querySelector('.rk-form-msg');
+			e.preventDefault();
+			const isSupport = form.getAttribute('data-support-form') === '1';
+			const isMaterial = form.getAttribute('data-static-form') === '1';
+			if (!isSupport && !isMaterial) return;
+			const fd = Object.fromEntries(new FormData(form));
+			const btn = form.querySelector('button[type="submit"]');
+			const originalText = btn ? btn.textContent : '';
+			const msg = form.querySelector('.rk-form-msg');
+			rkClearLeadErrors(form, msg);
+			const scope = isSupport ? 'suporte' : 'material:' + location.pathname;
+			const consentChecked = !!(form.querySelector('input[name="consent"]') || form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked;
+			const localErrors = rkValidateLeadFields({ nome: fd.nome || fd.name || 'Contato', email: fd.email, whatsapp: fd.whatsapp || fd.phone, consent: consentChecked, requireEmail: true }, false);
+			if (localErrors.length) { rkShowLeadError(form, msg, { fields: localErrors, status: 400, code: 'validation_error' }); return; }
+			if (!form.dataset.submissionId) form.dataset.submissionId = rkStoredSubmissionId(scope);
+			if (dirtyAfterAttempt) { form.dataset.submissionId = rkRotateSubmissionId(scope); dirtyAfterAttempt = false; }
+			attempted = true;
+			if (btn) { btn.disabled = true; btn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...'; }
+			const payload = isSupport
+				? { ...fd, consent: consentChecked, consent_text_version: 'privacy-terms-v1', lang: currentLang, origem: 'suporte', pagina: location.pathname, client_submission_id: form.dataset.submissionId }
+				: { ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, ...rkAttribution(), client_submission_id: form.dataset.submissionId, consent: consentChecked, marketing_opt_in: !!(form.querySelector('input[name="marketing_opt_in"]') || form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' };
+			const result = await rkPostLeadWithRetry(payload, form.dataset.submissionId, null, isMaterial ? { event: 'resource_lead_submit' } : null);
+			if (result && result.saved) {
+				const eventId = form.dataset.submissionId;
+				rkClearSubmissionId(scope);
+				delete form.dataset.submissionId;
+				attempted = false;
 				if (msg) {
 					msg.style.display = 'block';
-					msg.textContent = ok
+					msg.textContent = isSupport
 						? (currentLang === 'en' ? 'Message sent. We will reply to the email you provided.' : 'Mensagem enviada. Responderemos no e-mail que você informou.')
-						: (currentLang === 'en' ? 'We could not send your message. Please try again in a moment.' : 'Não conseguimos enviar sua mensagem. Tente novamente em instantes.');
+						: (currentLang === 'en' ? 'Ready! Your free PDF guide (EN) is unlocked below.' : 'Pronto! Seu PDF completo em Português (PT-BR) foi liberado abaixo.');
 				}
-				if (ok) rkClearSubmissionId('suporte'); if (ok && btn) btn.style.display = 'none';
-				else if (btn) { btn.disabled = false; btn.textContent = currentLang === 'en' ? 'Send Message' : 'Enviar Mensagem'; }
+				if (isMaterial) {
+					const box = form.closest('.rk-capture-box');
+					const dl = box ? box.querySelector('.rk-pdf-downloads') : null;
+					if (dl) {
+						dl.hidden = false;
+						dl.style.display = 'flex';
+						dl.querySelectorAll('a').forEach(function (a) {
+							const href = a.getAttribute('href') || '';
+							if (href.includes('/pdfs/pt/')) a.style.display = currentLang === 'pt' ? 'inline-flex' : 'none';
+							if (href.includes('/pdfs/en/')) a.style.display = currentLang === 'en' ? 'inline-flex' : 'none';
+						});
+					}
+					window.rkTrack('resource_lead_submit', { resource_path: location.pathname, lead_saved: true, event_id: eventId });
+				}
+				if (btn) btn.style.display = 'none';
 				return;
 			}
-			if (form.getAttribute('data-static-form') === '1') {
-				e.preventDefault();
-				const fd = Object.fromEntries(new FormData(form));
-				if (!form.dataset.submissionId) form.dataset.submissionId = rkStoredSubmissionId('material:' + location.pathname);
-				const _r = await rkPostLeadWithRetry({ ...fd, lang: currentLang, origem: 'material-gratuito', pagina: location.pathname, ...rkAttribution(), client_submission_id: form.dataset.submissionId, consent: !!(form.querySelector('input[name="consent"]') || form.querySelectorAll('input[type="checkbox"]')[0] || {}).checked, marketing_opt_in: !!(form.querySelector('input[name="marketing_opt_in"]') || form.querySelectorAll('input[type="checkbox"]')[1] || {}).checked, consent_text_version: 'privacy-terms-v1' }, form.dataset.submissionId, null, { event: 'resource_lead_submit' });
-				const msg = form.querySelector('.rk-form-msg');
-				if (msg) {
-					msg.style.display = 'block';
-					msg.textContent = currentLang === 'en'
-						? 'Ready! Your free PDF guide (EN) is unlocked below.'
-						: 'Pronto! Seu PDF completo em Português (PT-BR) foi liberado abaixo.';
-				}
-				const box = form.closest('.rk-capture-box');
-				const dl = box ? box.querySelector('.rk-pdf-downloads') : null;
-				if (dl) {
-					dl.hidden = false;
-					dl.style.display = 'flex';
-					dl.querySelectorAll('a').forEach(function (a) {
-						const href = a.getAttribute('href') || '';
-						if (href.includes('/pdfs/pt/')) a.style.display = currentLang === 'pt' ? 'inline-flex' : 'none';
-						if (href.includes('/pdfs/en/')) a.style.display = currentLang === 'en' ? 'inline-flex' : 'none';
-					});
-				}
-				const btn = form.querySelector('button[type="submit"]');
-				if (btn) btn.style.display = 'none';
-				if (_r && _r.saved) { rkClearSubmissionId('material:' + location.pathname); if (!_r.duplicate) window.rkTrack('resource_lead_submit', { resource_path: location.pathname, lead_saved: true, event_id: form.dataset.submissionId }); }
-			}
+			if (result && !rkIsTransientLeadResult(result)) dirtyAfterAttempt = true;
+			rkShowLeadError(form, msg, result || { fields: [], status: 0 });
+			if (btn) { btn.disabled = false; btn.textContent = originalText; }
 		});
 	});
 });
