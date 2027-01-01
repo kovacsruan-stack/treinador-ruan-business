@@ -348,6 +348,9 @@ document.addEventListener('DOMContentLoaded', function () {
 		'Experimente o 1 treino grátis no MFIT.': 'Try the 1 free workout on MFIT.',
 		'Você responde ao questionário, libera o 1 treino grátis no MFIT e ele permanece liberado na sua conta.': 'Answer the questionnaire, unlock your 1 free workout on MFIT, and it stays unlocked in your account.',
 		'Política de Privacidade': 'Privacy Policy',
+		'Experimente o treino de teste de 1 dia no MFIT.': 'Try the 1 free trial workout on MFIT.',
+		'Enviar respostas': 'Send answers',
+		'Primeiro você faz o treino de teste. Depois, se fizer sentido, o Ruan te apresenta os próximos passos.': 'First, you do the trial workout. Then, if it makes sense, Ruan will show you the next steps.',
 	};
 
 	// Save original PT text for every matching leaf element AND every element with data-en
