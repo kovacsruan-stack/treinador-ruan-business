@@ -280,7 +280,7 @@ function validate(data) {
   };
 }
 
-async function sanitizeLogText(value) {
+function sanitizeLogText(value) {
   return clean(
     String(value || '')
       .replace(/https?:\/\/[^\s'")]+/g, (match) => {
