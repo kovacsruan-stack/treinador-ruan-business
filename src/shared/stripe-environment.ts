@@ -81,8 +81,7 @@ export function resolveStripeEnvironment(
     }
     const expectedLivemode = explicit === 'true';
     if (
-      (appEnvironment === 'production' ||
-        appEnvironment === 'homologation') &&
+      (appEnvironment === 'production' || appEnvironment === 'homologation') &&
       expectedLivemode !== derived
     ) {
       throw new Error(
@@ -96,8 +95,7 @@ export function resolveStripeEnvironment(
     appEnvironment,
     expectedLivemode: derived,
     enforced:
-      appEnvironment === 'production' ||
-      appEnvironment === 'homologation',
+      appEnvironment === 'production' || appEnvironment === 'homologation',
   };
 }
 
