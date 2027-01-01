@@ -31,69 +31,73 @@ type ConfigGetter = (key: string) => string | undefined;
 export function resolveStripeEnvironment(
   get: ConfigGetter,
 ): StripeEnvironmentConfig {
-    const configured = get('APP_ENVIRONMENT')?.trim().toLowerCase();
-    if (!configured && get('NODE_ENV')?.trim().toLowerCase() === 'production') {
+  const configured = get('APP_ENVIRONMENT')?.trim().toLowerCase();
+  if (
+    !configured &&
+    get('NODE_ENV')?.trim().toLowerCase() === 'production'
+  ) {
+    throw new Error(
+      'APP_ENVIRONMENT é obrigatória quando NODE_ENV=production ' +
+        '(production ou homologation); sem ela o Stripe fica bloqueado.',
+    );
+  }
+  const raw = configured || 'development';
+  if (
+    raw !== 'production' &&
+    raw !== 'homologation' &&
+    raw !== 'development' &&
+    raw !== 'test'
+  ) {
+    throw new Error(
+      'APP_ENVIRONMENT inválido: use production, homologation, development ou test.',
+    );
+  }
+  const appEnvironment: AppEnvironment = raw;
+  // Vocabulários legados só são aceitos se concordarem com a fonte única.
+  const legacyAppEnv = get('APP_ENV')?.trim().toLowerCase();
+  if (legacyAppEnv) {
+    const legacyMapped =
+      legacyAppEnv === 'staging' ? 'homologation' : legacyAppEnv;
+    if (legacyMapped !== appEnvironment) {
       throw new Error(
-        'APP_ENVIRONMENT é obrigatória quando NODE_ENV=production ' +
-          '(production ou homologation); sem ela o Stripe fica bloqueado.',
+        'APP_ENV diverge de APP_ENVIRONMENT; use só APP_ENVIRONMENT.',
       );
     }
-    const raw = configured || 'development';
+  }
+  const legacyStripeMode = get('STRIPE_MODE')?.trim().toLowerCase();
+  if (legacyStripeMode) {
+    const expectedMode = appEnvironment === 'production' ? 'live' : 'test';
+    if (legacyStripeMode !== expectedMode) {
+      throw new Error(
+        'STRIPE_MODE diverge de APP_ENVIRONMENT; use só APP_ENVIRONMENT.',
+      );
+    }
+  }
+  const derived = appEnvironment === 'production';
+  const explicit = get('STRIPE_EXPECTED_LIVEMODE')?.trim().toLowerCase();
+  if (explicit !== undefined && explicit !== '') {
+    if (explicit !== 'true' && explicit !== 'false') {
+      throw new Error('STRIPE_EXPECTED_LIVEMODE deve ser true ou false.');
+    }
+    const expectedLivemode = explicit === 'true';
     if (
-      raw !== 'production' &&
-      raw !== 'homologation' &&
-      raw !== 'development' &&
-      raw !== 'test'
+      (appEnvironment === 'production' ||
+        appEnvironment === 'homologation') &&
+      expectedLivemode !== derived
     ) {
       throw new Error(
-        'APP_ENVIRONMENT inválido: use production, homologation, development ou test.',
+        'STRIPE_EXPECTED_LIVEMODE diverge de APP_ENVIRONMENT; ' +
+          'homologação nunca usa live e produção nunca usa test.',
       );
     }
-    const appEnvironment: AppEnvironment = raw;
-    // Vocabulários legados só são aceitos se concordarem com a fonte única.
-    const legacyAppEnv = get('APP_ENV')?.trim().toLowerCase();
-    if (legacyAppEnv) {
-      const legacyMapped =
-        legacyAppEnv === 'staging' ? 'homologation' : legacyAppEnv;
-      if (legacyMapped !== appEnvironment) {
-        throw new Error(
-          'APP_ENV diverge de APP_ENVIRONMENT; use só APP_ENVIRONMENT.',
-        );
-      }
-    }
-    const legacyStripeMode = get('STRIPE_MODE')?.trim().toLowerCase();
-    if (legacyStripeMode) {
-      const expectedMode = appEnvironment === 'production' ? 'live' : 'test';
-      if (legacyStripeMode !== expectedMode) {
-        throw new Error(
-          'STRIPE_MODE diverge de APP_ENVIRONMENT; use só APP_ENVIRONMENT.',
-        );
-      }
-    }
-    const derived = appEnvironment === 'production';
-    const explicit = get('STRIPE_EXPECTED_LIVEMODE')?.trim().toLowerCase();
-    if (explicit !== undefined && explicit !== '') {
-      if (explicit !== 'true' && explicit !== 'false') {
-        throw new Error('STRIPE_EXPECTED_LIVEMODE deve ser true ou false.');
-      }
-      const expectedLivemode = explicit === 'true';
-      if (
-        (appEnvironment === 'production' || appEnvironment === 'homologation') &&
-        expectedLivemode !== derived
-      ) {
-        throw new Error(
-          'STRIPE_EXPECTED_LIVEMODE diverge de APP_ENVIRONMENT; ' +
-            'homologação nunca usa live e produção nunca usa test.',
-        );
-      }
-      return { appEnvironment, expectedLivemode, enforced: true };
-    }
-    return {
-        appEnvironment,
-        expectedLivemode: derived,
-        enforced:
-          appEnvironment === 'production' || appEnvironment === 'homologation',
-    };
+    return { appEnvironment, expectedLivemode, enforced: true };
+  }
+  return {
+    appEnvironment,
+    expectedLivemode: derived,
+    enforced:
+      appEnvironment === 'production' || appEnvironment === 'homologation',
+  };
 }
 
 export function stripeKeyLivemode(secretKey: string): boolean | null {
