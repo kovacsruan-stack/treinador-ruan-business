@@ -1106,3 +1106,6 @@ img,video{max-width:100%}
  .rk-filter-bar{margin-bottom:1.25rem}
  .rk-search-input{flex:1 1 100%}
 }
+/* Codigo do pais fixo PT/EN (cache v15): select 86px, telefone flexivel */
+.rk-capture-form .rk-phone-row select[name="phone_country"]{flex:0 0 86px;width:86px;min-width:0;max-width:86px}
+.rk-capture-form .rk-phone-row input[name="whatsapp"]{flex:1 1 auto;min-width:0;width:auto}
