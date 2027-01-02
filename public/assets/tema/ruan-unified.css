@@ -1119,3 +1119,11 @@ img,video{max-width:100%}
 .rk-journey-figure figcaption{font-size:.8rem;line-height:1.35;text-wrap:balance;overflow-wrap:normal;padding-inline:.2rem}
 .rk-journey-section .rk-btn{display:flex;width:fit-content;max-width:100%;margin-inline:auto;justify-content:center;text-align:center}
 }
+/* Home mobile v17: forca celulares lado a lado + botao centralizado (print 10:41 sem mudanca) */
+@media(max-width:820px){
+.rk-journey-section .rk-journey-screens{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;flex-wrap:nowrap!important;justify-content:center!important;align-items:start!important;gap:0!important;width:100%!important;max-width:100%!important}
+.rk-journey-section .rk-journey-figure{flex:none!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important}
+.rk-journey-section .rk-journey-figure:last-child{margin-left:-6%!important;width:106%!important;max-width:106%!important}
+.rk-journey-section .rk-journey-screens img{display:block!important;width:100%!important;max-width:175px!important;height:auto!important;margin-inline:auto!important}
+.rk-journey-section .rk-btn{display:flex!important;width:fit-content!important;max-width:100%!important;margin-inline:auto!important;justify-content:center!important;text-align:center!important}
+}
