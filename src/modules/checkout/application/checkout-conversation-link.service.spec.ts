@@ -30,7 +30,7 @@ describe('CheckoutConversationLinkService', () => {
     customerConsentEvent: { upsert: jest.fn() },
   };
   const prisma = {
-    order: { findUnique: jest.fn() },
+    order: { findFirst: jest.fn() },
     $transaction: jest.fn(
       async (callback: (tx: typeof transaction) => Promise<unknown>) =>
         callback(transaction),
@@ -49,7 +49,7 @@ describe('CheckoutConversationLinkService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    prisma.order.findUnique.mockResolvedValue(order);
+    prisma.order.findFirst.mockResolvedValue(order);
     mockRetrieve.mockResolvedValue({
       id: 'cs_test_session123',
       payment_status: 'paid',
@@ -94,7 +94,7 @@ describe('CheckoutConversationLinkService', () => {
   });
 
   it('does not record WhatsApp consent before the webhook persists PAID', async () => {
-    prisma.order.findUnique.mockResolvedValueOnce({
+    prisma.order.findFirst.mockResolvedValueOnce({
       ...order,
       status: 'PENDING',
     });
@@ -105,14 +105,14 @@ describe('CheckoutConversationLinkService', () => {
   });
 
   it('keeps the success page in processing until the webhook persists PAID', async () => {
-    prisma.order.findUnique.mockResolvedValue({ ...order, status: 'PENDING' });
+    prisma.order.findFirst.mockResolvedValue({ ...order, status: 'PENDING' });
     await expect(
       service.createConfirmation('cs_test_session123'),
     ).resolves.toEqual({ status: 'PROCESSING' });
   });
 
   it('rejects a session that does not match the local order', async () => {
-    prisma.order.findUnique.mockResolvedValue({
+    prisma.order.findFirst.mockResolvedValue({
       ...order,
       providerOrderId: 'cs_test_other',
     });
@@ -130,7 +130,7 @@ describe('CheckoutConversationLinkService', () => {
     await expect(
       service.createConfirmation('cs_test_session123'),
     ).resolves.toEqual({ status: 'PROCESSING' });
-    expect(prisma.order.findUnique).not.toHaveBeenCalled();
+    expect(prisma.order.findFirst).not.toHaveBeenCalled();
   });
 
   it('binds signed tokens to the paid order and WhatsApp sender phone', async () => {
@@ -156,7 +156,7 @@ describe('CheckoutConversationLinkService', () => {
       total: 27.9,
       currency: 'BRL',
     };
-    prisma.order.findUnique.mockResolvedValueOnce(pendingOrder);
+    prisma.order.findFirst.mockResolvedValueOnce(pendingOrder);
     mockListSessions.mockResolvedValueOnce({
       data: [
         {
@@ -188,7 +188,7 @@ describe('CheckoutConversationLinkService', () => {
   });
 
   it('does not accept a Payment Link redirect before Stripe confirms the correct paid amount', async () => {
-    prisma.order.findUnique.mockResolvedValueOnce({
+    prisma.order.findFirst.mockResolvedValueOnce({
       ...order,
       providerOrderId: 'plink_test_123',
       status: 'PENDING',
@@ -245,7 +245,7 @@ describe('CheckoutConversationLinkService', () => {
   });
 
   it('does not issue an Essential triage token for another product', async () => {
-    prisma.order.findUnique.mockResolvedValue({
+    prisma.order.findFirst.mockResolvedValue({
       ...order,
       items: [{ productCodeSnapshot: 'OTHER-PRODUCT' }],
     });
@@ -256,11 +256,11 @@ describe('CheckoutConversationLinkService', () => {
 
   it('rejects public triage tokens for unpaid or unrelated orders', async () => {
     const result = await service.createConfirmation('cs_test_session123');
-    prisma.order.findUnique.mockResolvedValue({ ...order, status: 'REFUNDED' });
+    prisma.order.findFirst.mockResolvedValue({ ...order, status: 'REFUNDED' });
     await expect(
       service.validateTriageToken(result.triageToken!),
     ).resolves.toBeNull();
-    prisma.order.findUnique.mockResolvedValue({
+    prisma.order.findFirst.mockResolvedValue({
       ...order,
       items: [{ productCodeSnapshot: 'OTHER-PRODUCT' }],
     });
