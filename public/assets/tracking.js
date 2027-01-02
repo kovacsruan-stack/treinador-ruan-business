@@ -48,7 +48,8 @@
       );
       if (fromUrl && TEST_EVENT_CODE_RE.test(fromUrl)) {
         // Navegar antes de aceitar cookies nao pode perder o codigo.
-        { // codigo de teste do operador, sem PII: persistir ja na abertura
+        {
+          // codigo de teste do operador, sem PII: persistir ja na abertura
           try {
             sessionStorage.setItem('rk-test-event-code', fromUrl);
           } catch (_) {}
@@ -400,7 +401,7 @@
   }
 
   testEventCode(); // persiste test_event_code da query ja na abertura
-window.rkTrackingConsent = syncConsent;
+  window.rkTrackingConsent = syncConsent;
   window.rkMarketingTrack = track;
   window.rkTrackConversion = (kind, params = {}) => {
     const map = {
