@@ -108,14 +108,14 @@ export class CheckoutConversationLinkService {
       return { status: 'PROCESSING' };
     }
 
-    const orderId = session.metadata?.orderId;
+    const orderId = session.metadata?.orderId; const paymentLinkId = typeof session.payment_link === 'string' ? session.payment_link : session.payment_link?.id;
     if (!orderId)
       throw new ConflictException(
         'Pedido não associado à sessão de pagamento.',
       );
 
-    const order = await this.prisma.order.findUnique({
-      where: { id: orderId },
+    const order = await this.prisma.order.findFirst({
+      where: { OR: [{ id: orderId ?? '' }, { providerOrderId: session.id }, ...(paymentLinkId ? [{ providerOrderId: paymentLinkId }] : [])] }, orderBy: { createdAt: 'desc' },
       select: {
         id: true,
         provider: true,
@@ -132,7 +132,7 @@ export class CheckoutConversationLinkService {
     if (
       !order ||
       order.provider !== 'stripe' ||
-      order.providerOrderId !== session.id
+      (order.providerOrderId !== session.id && order.providerOrderId !== paymentLinkId)
     ) {
       throw new ConflictException('Sessão não corresponde a um pedido válido.');
     }
@@ -236,13 +236,13 @@ export class CheckoutConversationLinkService {
       );
     }
 
-    const orderId = session.metadata?.orderId;
+    const orderId = session.metadata?.orderId; const paymentLinkId = typeof session.payment_link === 'string' ? session.payment_link : session.payment_link?.id;
     if (!orderId || session.payment_status !== 'paid') {
       throw new ConflictException('A compra ainda não está confirmada.');
     }
 
-    const order = await this.prisma.order.findUnique({
-      where: { id: orderId },
+    const order = await this.prisma.order.findFirst({
+      where: { OR: [{ id: orderId ?? '' }, { providerOrderId: session.id }, ...(paymentLinkId ? [{ providerOrderId: paymentLinkId }] : [])] }, orderBy: { createdAt: 'desc' },
       select: {
         id: true,
         customerId: true,
@@ -254,7 +254,7 @@ export class CheckoutConversationLinkService {
     if (
       !order ||
       order.provider !== 'stripe' ||
-      order.providerOrderId !== session.id ||
+      (order.providerOrderId !== session.id && order.providerOrderId !== paymentLinkId) ||
       order.status !== 'PAID'
     ) {
       throw new ConflictException(
@@ -328,7 +328,7 @@ export class CheckoutConversationLinkService {
       return null;
     }
 
-    const order = await this.prisma.order.findUnique({
+    const order = await this.prisma.order.findFirst({
       where: { id: payload.orderId },
       select: {
         id: true,
@@ -357,7 +357,7 @@ export class CheckoutConversationLinkService {
     if (!payload || !/^\+[1-9]\d{7,14}$/.test(senderPhoneE164)) return false;
     if (payload.expiresAt <= Math.floor(Date.now() / 1000)) return false;
 
-    const order = await this.prisma.order.findUnique({
+    const order = await this.prisma.order.findFirst({
       where: { id: payload.orderId },
       select: {
         id: true,
