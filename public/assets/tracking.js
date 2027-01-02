@@ -264,9 +264,9 @@
       pixelIds.forEach((id) => {
         if (!window.__rkPixelsInit.has(id)) {
           window.__rkPixelsInit.add(id);
-          const testEventCode = getTestEventCode();
-          if (testEventCode) 
-            window.fbq('init', id, {}, { test_event_code: testEventCode }); 
+          const code = testEventCode();
+          if (code) 
+            window.fbq('init', id, {}, { test_event_code: code }); 
           else window.fbq('init', id);
         }
       });
