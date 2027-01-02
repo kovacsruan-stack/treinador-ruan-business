@@ -206,7 +206,7 @@
     return initPromise;
   }
 
-  async function doInit() {
+  async function doInit() { restoreTestEventCodeInUrl();
     const config = (await loadConfig()) || {};
     window.__rkTrackingConfig = config;
     const gaId = config.gaMeasurementId || 'G-F2GYK6YC5H';
@@ -263,7 +263,7 @@
       pixelIds.forEach((id) => {
         if (!window.__rkPixelsInit.has(id)) {
           window.__rkPixelsInit.add(id);
-          window.fbq('init', id);
+          const testEventCode = getTestEventCode(); if (testEventCode) window.fbq('init', id, {}, { test_event_code: testEventCode }); else window.fbq('init', id);
         }
       });
     }
