@@ -36,4 +36,9 @@ test('CAPI é tentado mesmo quando o webhook falha (502)', () => {
     assert.equal(source.split('return json(request, 502, {').length - 1, 2);
     assert.match(source, /CAPI best-effort desacoplado do webhook/);
     assert.match(source, /attempts: claim\.attempts/);
+    assert.match(source, /duplicate_retry/);
+    assert.match(source, /metaCapiSentEventIds/);
+    assert.match(source, /event_id: eventId/);
+    assert.match(source, /test_event_code_present/);
+    assert.match(source, /Retry duplicado: CAPI ja enviado/);
 });
