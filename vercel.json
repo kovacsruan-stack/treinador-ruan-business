@@ -174,7 +174,7 @@
       "schedule": "0 3 * * *"
     }
   ],
-  "rewrites": [
+  "rewrites": [    { "source": "/api/v1/:path*", "destination": "https://treinador-ruan-api-homologacao.onrender.com/api/v1/:path*" },
     {
       "source": "/en",
       "destination": "/index.html?lang=en"
