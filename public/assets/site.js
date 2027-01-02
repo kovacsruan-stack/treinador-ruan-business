@@ -492,7 +492,7 @@ if (imageLightbox && enlargedImg && closeImageLightbox) {
 (() => {
   const stickyCta = document.querySelector('.mobile-sticky-cta');
   const hiddenSections = document.querySelectorAll(
-    '#inicio, #oferta, .final-cta-section, .site-footer',
+    '#inicio, #oferta, .final-cta-section, .site-footer, #jornada, .rk-journey-section, main a[href*="/comecar"]:not(.mobile-sticky-cta)',
   );
   if (!stickyCta || !hiddenSections.length) return;
   stickyCta.classList.remove('is-visible');
