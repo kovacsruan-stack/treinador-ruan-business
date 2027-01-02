@@ -737,7 +737,7 @@ async function handler(request) {
     // receptor que deduplica por Idempotency-Key.
     if (delivery.leaseToken && process.env.LEAD_WEBHOOK_SECRET) await postSigned(webhookUrl.replace(/\/?$/, '/fail'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken }, process.env.LEAD_WEBHOOK_SECRET);
     const { leaseToken: _lt, fencingToken: _ft, pendingChannels: _pc, ...safeDelivery } = delivery; logEvent('lead_delivery_failed', { hash: shortHash, origem: fields.origem, delivery: safeDelivery });
-    // CAPI best-effort desacoplado do webhook: mesmo event_id da submissão, Meta deduplica Pixel+CAPI e retry.       await sendMetaCompleteRegistration({ fields, request, eventId: idempotencyKey, shortHash }).catch(() => {});       return json(request, 502, {
+           await sendMetaCompleteRegistration({ fields, request, eventId: idempotencyKey, shortHash }).catch(() => {});       return json(request, 502, {
       ok: false,
       code: 'lead_delivery_failed',
       error: 'Não conseguimos registrar seu cadastro agora. Tente novamente em instantes.',
@@ -749,7 +749,7 @@ async function handler(request) {
     const done = await postSigned(webhookUrl.replace(/\/?$/, '/complete'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken, delivery: { webhook: delivery.webhook, email: delivery.email, participantEmail: delivery.participantEmail } }, process.env.LEAD_WEBHOOK_SECRET || '');
     if (!done.ok) {
       await postSigned(webhookUrl.replace(/\/?$/, '/fail'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken }, process.env.LEAD_WEBHOOK_SECRET || '');
-      // CAPI best-effort desacoplado do webhook: mesmo event_id da submissão, Meta deduplica Pixel+CAPI e retry.       await sendMetaCompleteRegistration({ fields, request, eventId: idempotencyKey, shortHash }).catch(() => {});       return json(request, 502, { ok: false, code: 'lead_completion_failed', error: 'Cadastro recebido, mas a confirmação falhou. Tente novamente com o mesmo envio.' });
+             await sendMetaCompleteRegistration({ fields, request, eventId: idempotencyKey, shortHash }).catch(() => {});       return json(request, 502, { ok: false, code: 'lead_completion_failed', error: 'Cadastro recebido, mas a confirmação falhou. Tente novamente com o mesmo envio.' });
     }
   }
   logEvent('lead_received', {
