@@ -400,6 +400,7 @@ function leadDeliveryChannels() {
 // pixel via env; sem token daquele pixel, aquele alvo e pulado (nunca
 // inventar token, nunca falhar o lead por causa da CAPI).
 const META_CAPI_TIMEOUT_MS = 5000;
+const metaCapiSentEventIds = new Set(); // dedupe de retry na mesma instancia quente
 function metaCapiTargets(env = process.env) {
   const cleanId = (v, fallback) =>
     /^\d{6,30}$/.test(String(v || '').trim()) ? String(v).trim() : fallback;
@@ -450,22 +451,23 @@ function buildMetaCapiPayload(input) {
   return payload;
 }
 async function sendMetaCompleteRegistration({ fields, request, eventId, shortHash }) {
+  if (eventId && metaCapiSentEventIds.has(eventId)) { logEvent('meta_capi_skipped', { hash: shortHash, event_id: eventId, reason: 'duplicate_retry' }); return { sent: false, reason: 'duplicate_retry' }; }
   if (!fields.meta || !fields.meta.marketing_tracking_consent) {
-    logEvent('meta_capi_skipped', { hash: shortHash, reason: 'marketing_tracking_consent_absent' });
+    logEvent('meta_capi_skipped', { hash: shortHash, event_id: eventId, reason: 'marketing_tracking_consent_absent' });
     return { sent: false, reason: 'marketing_tracking_consent_absent' };
   }
   const allTargets = metaCapiTargets();
   const targets = allTargets.filter((t) => t.accessToken);
   if (!allTargets.length) {
-    logEvent('meta_capi_skipped', { hash: shortHash, reason: 'target_empty' });
+    logEvent('meta_capi_skipped', { hash: shortHash, event_id: eventId, reason: 'target_empty' });
     return { sent: false, reason: 'target_empty' };
   }
   if (!targets.length) {
-    logEvent('meta_capi_skipped', { hash: shortHash, reason: 'token_absent', pixels: allTargets.map((t) => t.pixelId) });
+    logEvent('meta_capi_skipped', { hash: shortHash, event_id: eventId, reason: 'token_absent', pixels: allTargets.map((t) => t.pixelId) });
     return { sent: false, reason: 'token_absent' };
   }
   const skippedPixels = allTargets.filter((t) => !t.accessToken).map((t) => t.pixelId);
-  if (skippedPixels.length) logEvent('meta_capi_target_skipped', { hash: shortHash, reason: 'token_absent', pixels: skippedPixels });
+  if (skippedPixels.length) logEvent('meta_capi_target_skipped', { hash: shortHash, event_id: eventId, reason: 'token_absent', pixels: skippedPixels });
   const version =
     String(process.env.META_CONVERSIONS_API_VERSION || '').trim() || 'v27.0';
   const fbc =
@@ -532,7 +534,8 @@ async function sendMetaCompleteRegistration({ fields, request, eventId, shortHas
       }
     }),
   );
-  logEvent('meta_capi_complete_registration', { hash: shortHash, results });
+  if (eventId && results.some((r) => r.ok)) metaCapiSentEventIds.add(eventId);
+  logEvent('meta_capi_complete_registration', { hash: shortHash, event_id: eventId, test_event_code_present: Boolean(fields.meta.test_event_code), results });
   return { sent: results.some((r) => r.ok), results };
 }
 
@@ -705,7 +708,7 @@ async function handler(request) {
         : postJson(webhookUrl, payload, { 'Idempotency-Key': idempotencyKey }),);
       const state = claim.body && claim.body.state;
       delivery.webhookStatus = claim.status;
-      logEvent('lead_webhook_claim', {
+      logEvent('lead_webhook_claim', { event_id: idempotencyKey,
         hash: shortHash,
         origem: fields.origem,
         ok: claim.ok,
@@ -716,8 +719,9 @@ async function handler(request) {
         ...(claim.first_error ? { first_error: claim.first_error } : {}),
       });
       if (claim.ok && state === 'completed') {
-        logEvent('lead_duplicate', { hash: shortHash, origem: fields.origem });
-        // Reenvio seguro: mesmo event_id, Meta deduplica Pixel+CAPI.
+        logEvent('lead_duplicate', { hash: shortHash, event_id: idempotencyKey, origem: fields.origem });
+        // Retry duplicado: CAPI ja enviado na primeira tentativa com o mesmo event_id; nao reenviar.
+        if (false) // guard explicito contra duplicacao em retry do webhook
         await sendMetaCompleteRegistration({
           fields,
           request,
@@ -846,7 +850,7 @@ async function handler(request) {
       return json(request, 502, { ok: false, code: 'lead_completion_failed', error: 'Cadastro recebido, mas a confirmação falhou. Tente novamente com o mesmo envio.' });
     }
   }
-  logEvent('lead_received', {
+  logEvent('lead_received', { event_id: idempotencyKey,
     hash: shortHash,
     origem: fields.origem,
     pagina: fields.pagina,

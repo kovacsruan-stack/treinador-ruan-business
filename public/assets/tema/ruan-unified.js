@@ -53,16 +53,18 @@ document.addEventListener('DOMContentLoaded', function () {
 	}
 	// Anuncio cai na home com ?utm_*; CTA /comecar/ descartava a query e o lead
 	// perdia a atribuicao. Propaga nos links internos sem guardar nada.
-	(function rkPropagateAttribution() {
+	rkTestEventCode(); // persiste test_event_code da query ja na abertura
+    (function rkPropagateAttribution() {
 		try {
 			const current = rkAttributionFromSearch();
 			const testCode = new URLSearchParams(location.search).get('test_event_code');
 			if (testCode && /^TEST[A-Za-z0-9_-]{1,64}$/.test(testCode)) current.test_event_code = testCode;
 			const present = RK_ATTRIBUTION_KEYS.concat(['test_event_code']).filter(function (k) { return current[k]; });
 			if (!present.length) return;
-			document.querySelectorAll('a[href^="/comecar"], a[href^="/en/comecar"]').forEach(function (a) {
+			document.querySelectorAll('a[href*="/comecar"]').forEach(function (a) {
 				try {
 					const url = new URL(a.getAttribute('href'), location.origin);
+          if (url.origin !== location.origin) return;
 					present.forEach(function (k) { if (!url.searchParams.has(k)) url.searchParams.set(k, current[k]); });
 					a.setAttribute('href', url.pathname + url.search + url.hash);
 				} catch (_) {}
@@ -76,7 +78,8 @@ document.addEventListener('DOMContentLoaded', function () {
 		try {
 			const fromUrl = new URLSearchParams(location.search).get('test_event_code');
 			const stored = sessionStorage.getItem('rk-test-event-code');
-			const candidate = fromUrl || stored;
+			if (fromUrl && /^TEST[A-Za-z0-9_-]{1,64}$/.test(fromUrl)) sessionStorage.setItem('rk-test-event-code', fromUrl);
+      const candidate = fromUrl || stored;
 			return candidate && /^TEST[A-Za-z0-9_-]{1,64}$/.test(candidate) ? candidate : null;
 		} catch (_) { return null; }
 	}
