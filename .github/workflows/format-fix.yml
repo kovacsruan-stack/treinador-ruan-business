@@ -1,6 +1,6 @@
 name: format-fix
 on:
-  workflow_dispatch:
+  push: {branches: [fix/complete-registration-dedupe-test-events]}
 permissions:
   contents: write
 jobs:
