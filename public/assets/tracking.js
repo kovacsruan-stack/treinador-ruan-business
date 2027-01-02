@@ -47,8 +47,9 @@
         'test_event_code',
       );
       if (fromUrl && TEST_EVENT_CODE_RE.test(fromUrl)) {
-        // So persiste apos consentimento, como a atribuicao UTM/fbclid.
-        if (consentValue()) {
+        // Navegar antes de aceitar cookies nao pode perder o codigo.
+        {
+          // codigo de teste do operador, sem PII: persistir ja na abertura
           try {
             sessionStorage.setItem('rk-test-event-code', fromUrl);
           } catch (_) {}
@@ -359,19 +360,20 @@
         dispatched = false;
       } else if (options.custom) {
         window.fbq('trackCustom', metaEvent, fbParams, fbOpts);
-        dispatched = true;
+        dispatched = !options.gaOnly; // gaOnly nao marca dedupe do Meta
       } else if (TRACK_SINGLE_EVENTS.has(metaEvent) && activePixelIds.length) {
         activePixelIds.forEach((id) => {
           window.fbq('trackSingle', id, metaEvent, fbParams, fbOpts);
+          console.info('[rk-track]', eventId, Boolean(testCode));
         });
       } else {
         window.fbq('track', metaEvent, fbParams, fbOpts);
       }
-      dispatched = true;
+      dispatched = !options.gaOnly; // gaOnly nao marca dedupe do Meta
     }
     if (typeof window.gtag === 'function' && options.gaEvent) {
       window.gtag('event', options.gaEvent, clean);
-      dispatched = true;
+      dispatched = !options.gaOnly; // gaOnly nao marca dedupe do Meta
     }
     const config = window.__rkTrackingConfig || {};
     const label =
@@ -384,7 +386,7 @@
         value: clean.value,
         currency: clean.currency,
       });
-      dispatched = true;
+      dispatched = !options.gaOnly; // gaOnly nao marca dedupe do Meta
     }
     if (dedupe && dispatched) {
       seen.add(dedupe);
@@ -398,6 +400,7 @@
     return dispatched;
   }
 
+  testEventCode(); // persiste test_event_code da query ja na abertura
   window.rkTrackingConsent = syncConsent;
   window.rkMarketingTrack = track;
   window.rkTrackConversion = (kind, params = {}) => {
