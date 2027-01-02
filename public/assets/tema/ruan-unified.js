@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', function () {  document.querySelectorAll('footer, .footer, .site-footer').forEach(function (el) { el.innerHTML = el.innerHTML.replace(/©\s*20\d{2}/g, '© ' + new Date().getFullYear()); });
   // =========================================================
   // 0. CONVERSION TRACKING HELPER (GA4 / dataLayer / Meta Pixel — Cookie Consent Aware)
   // =========================================================
