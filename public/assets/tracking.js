@@ -265,8 +265,7 @@
         if (!window.__rkPixelsInit.has(id)) {
           window.__rkPixelsInit.add(id);
           const code = testEventCode();
-          if (code)
-            window.fbq('init', id, {}, { test_event_code: code });
+          if (code) window.fbq('init', id, {}, { test_event_code: code });
           else window.fbq('init', id);
         }
       });
