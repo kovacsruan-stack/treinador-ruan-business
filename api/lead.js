@@ -138,12 +138,12 @@ const isTruthy = (v) => v === true || v === 1 || ['true', 'on', 'yes', 'sim'].in
 
 
 const QUESTIONNAIRE_FIELDS = [
-  'objetivo','objetivo_en','nivel','nivel_en','local_treino','local_treino_en',
-  'preferencia_alimentar','preferencia_alimentar_en','duracao_treino','duracao_treino_en',
-  'frequencia_semanal','frequencia_semanal_en','barreira','barreira_en',
+  'objetivo', 'objetivo_en', 'nivel', 'nivel_en', 'local_treino', 'local_treino_en',
+  'preferencia_alimentar', 'preferencia_alimentar_en', 'duracao_treino', 'duracao_treino_en',
+  'frequencia_semanal', 'frequencia_semanal_en', 'barreira', 'barreira_en',
 ];
 const REQUIRED_QUESTIONNAIRE_FIELDS = [
-  'objetivo','nivel','local_treino','preferencia_alimentar','duracao_treino','frequencia_semanal',
+  'objetivo', 'nivel', 'local_treino', 'preferencia_alimentar', 'duracao_treino', 'frequencia_semanal',
 ];
 function cleanQuestionnaire(raw, data) {
   const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -280,6 +280,59 @@ function validate(data) {
   };
 }
 
+function sanitizeLogText(value) {
+  return clean(
+    String(value || '')
+      .replace(/https?:\/\/[^\s'")]+/g, (match) => {
+        try {
+          const parsed = new URL(match);
+          return parsed.host + parsed.pathname;
+        } catch {
+          return '[url]';
+        }
+      })
+      .replace(/(access_token|token|secret|signature)=[^\s&'"]+/gi, '$1=[redacted]'),
+    200,
+  );
+}
+
+// Diagnóstico sem segredo: nome/mensagem/código do erro e da causa, mais
+// host/path do destino (nunca query string, headers ou corpo).
+function safeFetchError(error, url) {
+  let targetHost = '';
+  let targetPath = '';
+  try {
+    const parsed = new URL(url);
+    targetHost = parsed.host;
+    targetPath = parsed.pathname;
+  } catch {
+    targetHost = '';
+    targetPath = '';
+  }
+  const cause = error && error.cause;
+  return {
+    error_name: clean(error && error.name, 80) || 'Error',
+    error_message: sanitizeLogText(error && error.message) || undefined,
+    error_code: clean(error && error.code, 80) || undefined,
+    cause_name: clean(cause && cause.name, 80) || undefined,
+    cause_message: sanitizeLogText(cause && cause.message) || undefined,
+    cause_code: clean(cause && cause.code, 80) || undefined,
+    target_host: targetHost || undefined,
+    target_path: targetPath || undefined,
+  };
+}
+
+// O claim é atômico e idempotente por submission_id: uma falha de rede
+// (status 0, ex.: timeout/DNS/backend frio) pode ser repetida uma vez com
+// segurança. Respostas HTTP nunca são repetidas aqui.
+async function retryOnNetworkError(attempt) {
+  const first = await attempt();
+  if (!first || first.status !== 0) return { ...first, attempts: 1 };
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  const second = await attempt();
+  return { ...second, attempts: 2, first_error: first.error };
+}
+
 async function postJson(url, payload, extraHeaders = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), WEBHOOK_TIMEOUT_MS);
@@ -293,8 +346,8 @@ async function postJson(url, payload, extraHeaders = {}) {
     let body = null;
     try { body = await res.json(); } catch { body = null; }
     return { ok: res.ok, status: res.status, body };
-  } catch {
-    return { ok: false, status: 0, body: null };
+  } catch (error) {
+    return { ok: false, status: 0, body: null, error: safeFetchError(error, url) };
   } finally {
     clearTimeout(timer);
   }
@@ -317,8 +370,8 @@ async function postSigned(url, payload, secret, extraHeaders = {}) {
     let parsed = null;
     try { parsed = await res.json(); } catch { parsed = null; }
     return { ok: res.ok, status: res.status, body: parsed };
-  } catch {
-    return { ok: false, status: 0, body: null };
+  } catch (error) {
+    return { ok: false, status: 0, body: null, error: safeFetchError(error, url) };
   } finally { clearTimeout(timer); }
 }
 
@@ -459,9 +512,21 @@ async function sendMetaCompleteRegistration({ fields, request, eventId, shortHas
           fbtrace_id: clean(body && body.fbtrace_id, 80) || undefined,
           error_code: body && body.error ? body.error.code : undefined,
           error_subcode: body && body.error ? body.error.error_subcode : undefined,
+          error_message:
+            body && body.error ? sanitizeLogText(body.error.message) || undefined : undefined,
         };
-      } catch {
-        return { pixel: target.pixelId, ok: false, status: 0, events_received: 0, error_code: 'network_or_timeout' };
+      } catch (error) {
+        return {
+          pixel: target.pixelId,
+          ok: false,
+          status: 0,
+          events_received: 0,
+          ...safeFetchError(
+            error,
+            `https://graph.facebook.com/${version}/${encodeURIComponent(target.pixelId)}/events`,
+          ),
+          error_code: 'network_or_timeout',
+        };
       } finally {
         clearTimeout(timer);
       }
@@ -629,14 +694,27 @@ async function handler(request) {
     if (!webhookValid) {
       delivery.webhook = false;
       delivery.webhookStatus = 0;
-      logEvent('lead_webhook_invalid_url', { hash: shortHash, origem: fields.origem });
+      logEvent('lead_webhook_invalid_url', {
+        hash: shortHash,
+        origem: fields.origem,
+        ...safeFetchError(new Error('invalid_webhook_url'), webhookUrl),
+      });
     } else {
-      const claim = secret
-        ? await postSigned(webhookUrl, payload, secret, { 'Idempotency-Key': idempotencyKey })
-        : await postJson(webhookUrl, payload, { 'Idempotency-Key': idempotencyKey });
+      const claim = await retryOnNetworkError(() => secret
+        ? postSigned(webhookUrl, payload, secret, { 'Idempotency-Key': idempotencyKey })
+        : postJson(webhookUrl, payload, { 'Idempotency-Key': idempotencyKey }),);
       const state = claim.body && claim.body.state;
       delivery.webhookStatus = claim.status;
-      logEvent('lead_webhook_claim', { hash: shortHash, origem: fields.origem, status: claim.status, state: clean(state, 40) || 'unknown' });
+      logEvent('lead_webhook_claim', {
+        hash: shortHash,
+        origem: fields.origem,
+        ok: claim.ok,
+        status: claim.status,
+        state: clean(state, 40) || 'unknown',
+        attempts: claim.attempts || 1,
+        ...(claim.error || {}),
+        ...(claim.first_error ? { first_error: claim.first_error } : {}),
+      });
       if (claim.ok && state === 'completed') {
         logEvent('lead_duplicate', { hash: shortHash, origem: fields.origem });
         // Reenvio seguro: mesmo event_id, Meta deduplica Pixel+CAPI.
@@ -645,7 +723,7 @@ async function handler(request) {
           request,
           eventId: idempotencyKey,
           shortHash,
-        }).catch(() => {});
+        }).catch(() => { });
         return json(request, 200, { ok: true, duplicate: true, delivery: { trialUrl: TRIAL_URL }, idempotency_key: idempotencyKey });
       }
       if (claim.ok && state === 'identity_conflict') {
@@ -737,6 +815,14 @@ async function handler(request) {
     // receptor que deduplica por Idempotency-Key.
     if (delivery.leaseToken && process.env.LEAD_WEBHOOK_SECRET) await postSigned(webhookUrl.replace(/\/?$/, '/fail'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken }, process.env.LEAD_WEBHOOK_SECRET);
     const { leaseToken: _lt, fencingToken: _ft, pendingChannels: _pc, ...safeDelivery } = delivery; logEvent('lead_delivery_failed', { hash: shortHash, origem: fields.origem, delivery: safeDelivery });
+    // CAPI best-effort desacoplado do webhook: mesmo event_id da submissão,
+    // então a Meta deduplica Pixel+CAPI e um retry do cliente não duplica.
+    await sendMetaCompleteRegistration({
+      fields,
+      request,
+      eventId: idempotencyKey,
+      shortHash,
+    }).catch(() => { });
     return json(request, 502, {
       ok: false,
       code: 'lead_delivery_failed',
@@ -749,6 +835,14 @@ async function handler(request) {
     const done = await postSigned(webhookUrl.replace(/\/?$/, '/complete'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken, delivery: { webhook: delivery.webhook, email: delivery.email, participantEmail: delivery.participantEmail } }, process.env.LEAD_WEBHOOK_SECRET || '');
     if (!done.ok) {
       await postSigned(webhookUrl.replace(/\/?$/, '/fail'), { client_submission_id: idempotencyKey, lease_token: delivery.leaseToken, fencing_token: delivery.fencingToken }, process.env.LEAD_WEBHOOK_SECRET || '');
+      // CAPI best-effort desacoplado do webhook: mesmo event_id da submissão,
+      // então a Meta deduplica Pixel+CAPI e um retry do cliente não duplica.
+      await sendMetaCompleteRegistration({
+        fields,
+        request,
+        eventId: idempotencyKey,
+        shortHash,
+      }).catch(() => { });
       return json(request, 502, { ok: false, code: 'lead_completion_failed', error: 'Cadastro recebido, mas a confirmação falhou. Tente novamente com o mesmo envio.' });
     }
   }
@@ -768,7 +862,7 @@ async function handler(request) {
     request,
     eventId: idempotencyKey,
     shortHash,
-  }).catch(() => {});
+  }).catch(() => { });
 
   const { leaseToken, fencingToken, pendingChannels, ...publicDelivery } = delivery;
   return json(request, 200, { ok: true, duplicate: Boolean(delivery.duplicate), delivery: publicDelivery, idempotency_key: idempotencyKey });
@@ -809,4 +903,6 @@ module.exports.metaCapiTargets = metaCapiTargets;
 module.exports.verifiedLeadFromEmail = verifiedLeadFromEmail;
 module.exports.leadDeliveryChannels = leadDeliveryChannels;
 module.exports.TRIAL_URL = TRIAL_URL;
+module.exports.safeFetchError = safeFetchError;
+module.exports.retryOnNetworkError = retryOnNetworkError;
 module.exports.default = nodeHandler;
