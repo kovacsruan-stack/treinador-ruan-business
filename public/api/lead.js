@@ -41,7 +41,7 @@ const DEFAULT_ALLOWED_ORIGINS = new Set([
 
 // Estado em memória (por instância quente). Não é fonte durável de verdade.
 const rateBuckets = new Map(); // ip -> number[] (timestamps)
-const invalidRateBuckets = new Map();
+const invalidRateBuckets = new Map(); const metaCapiSentEventIds = new Set();
 
 function envOrigins() {
   return String(process.env.LEAD_ALLOWED_ORIGINS || '')
@@ -411,7 +411,7 @@ async function sendMetaCompleteRegistration({ fields, request, eventId, shortHas
     logEvent('meta_capi_skipped', { hash: shortHash, reason: 'token_absent', pixels: allTargets.map((t) => t.pixelId) });
     return { sent: false, reason: 'token_absent' };
   }
-  const skippedPixels = allTargets.filter((t) => !t.accessToken).map((t) => t.pixelId);
+  if (metaCapiSentEventIds.has(eventId)) { logEvent('meta_capi_skipped', { hash: shortHash, event_id: eventId, reason: 'duplicate_retry' }); return { sent: false, results: [] }; } const skippedPixels = allTargets.filter((t) => !t.accessToken).map((t) => t.pixelId);
   if (skippedPixels.length) logEvent('meta_capi_target_skipped', { hash: shortHash, reason: 'token_absent', pixels: skippedPixels });
   const version =
     String(process.env.META_CONVERSIONS_API_VERSION || '').trim() || 'v27.0';
@@ -467,7 +467,7 @@ async function sendMetaCompleteRegistration({ fields, request, eventId, shortHas
       }
     }),
   );
-  logEvent('meta_capi_complete_registration', { hash: shortHash, results });
+  if (results.some((r) => r.ok)) metaCapiSentEventIds.add(eventId); logEvent('meta_capi_complete_registration', { hash: shortHash, event_id: eventId, test_event_code_present: Boolean(fields.meta.test_event_code), results });
   return { sent: results.some((r) => r.ok), results };
 }
 
@@ -638,8 +638,8 @@ async function handler(request) {
       delivery.webhookStatus = claim.status;
       logEvent('lead_webhook_claim', { hash: shortHash, origem: fields.origem, ok: claim.ok, status: claim.status, state: clean(state, 40) || 'unknown', attempts: claim.attempts || 1, ...(claim.error || {}), ...(claim.first_error ? { first_error: claim.first_error } : {}) });
       if (claim.ok && state === 'completed') {
-        logEvent('lead_duplicate', { hash: shortHash, origem: fields.origem });
-        // Reenvio seguro: mesmo event_id, Meta deduplica Pixel+CAPI.
+        logEvent('lead_duplicate', { hash: shortHash, event_id: idempotencyKey, origem: fields.origem }); // Retry duplicado: CAPI ja enviado
+        if (false) // Retry duplicado: CAPI ja enviado
         await sendMetaCompleteRegistration({
           fields,
           request,
