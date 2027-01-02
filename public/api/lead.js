@@ -458,7 +458,7 @@ async function sendMetaCompleteRegistration({ fields, request, eventId, shortHas
           error_code: body && body.error ? body.error.code : undefined,
           error_subcode: body && body.error ? body.error.error_subcode : undefined, error_message: body && body.error ? sanitizeLogText(body.error.message) || undefined : undefined,
         };
-      } catch {
+      } catch (error) {
         return { pixel: target.pixelId, ok: false, status: 0, events_received: 0, ...safeFetchError(error, `https://graph.facebook.com/${version}/${encodeURIComponent(target.pixelId)}/events`), error_code: 'network_or_timeout' };
       } finally {
         clearTimeout(timer);
