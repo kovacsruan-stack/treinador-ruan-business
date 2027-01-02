@@ -1109,3 +1109,13 @@ img,video{max-width:100%}
 /* Codigo do pais fixo PT/EN (cache v15): select 86px, telefone flexivel */
 .rk-capture-form .rk-phone-row select[name="phone_country"]{flex:0 0 86px;width:86px;min-width:0;max-width:86px}
 .rk-capture-form .rk-phone-row input[name="whatsapp"]{flex:1 1 auto;min-width:0;width:auto}
+/* Home mobile: celulares da jornada lado a lado + botao centralizado (cache v16) */
+@media(max-width:760px){
+.rk-journey-screens{flex-wrap:nowrap;justify-content:center;align-items:flex-start;gap:0;margin-top:1.25rem}
+.rk-journey-figure{flex:0 1 47%;max-width:47%;min-width:0}
+.rk-journey-figure:first-child{transform:translateY(12px) rotate(-1deg);z-index:1}
+.rk-journey-figure:last-child{margin-left:-3%;transform:rotate(1deg)}
+.rk-journey-screens img{width:100%;max-width:175px;height:auto;margin-inline:auto}
+.rk-journey-figure figcaption{font-size:.8rem;line-height:1.35;text-wrap:balance;overflow-wrap:normal;padding-inline:.2rem}
+.rk-journey-section .rk-btn{display:flex;width:fit-content;max-width:100%;margin-inline:auto;justify-content:center;text-align:center}
+}
