@@ -206,7 +206,7 @@
     return initPromise;
   }
 
-  async function doInit() {    
+  async function doInit() {
     restoreTestEventCodeInUrl();
     const config = (await loadConfig()) || {};
     window.__rkTrackingConfig = config;
@@ -265,8 +265,8 @@
         if (!window.__rkPixelsInit.has(id)) {
           window.__rkPixelsInit.add(id);
           const code = testEventCode();
-          if (code) 
-            window.fbq('init', id, {}, { test_event_code: code }); 
+          if (code)
+            window.fbq('init', id, {}, { test_event_code: code });
           else window.fbq('init', id);
         }
       });
