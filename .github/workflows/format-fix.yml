@@ -1,0 +1,23 @@
+name: format-fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/complete-registration-dedupe-test-events
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npx prettier --write public/assets/tracking.js
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add public/assets/tracking.js
+          git diff --cached --quiet || git commit -m "style: prettier tracking.js"
+          git push
