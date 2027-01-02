@@ -363,7 +363,7 @@
       } else if (TRACK_SINGLE_EVENTS.has(metaEvent) && activePixelIds.length) {
         activePixelIds.forEach((id) => {
           window.fbq('trackSingle', id, metaEvent, fbParams, fbOpts);
-          console.info('[rk-track]', JSON.stringify({ event: metaEvent, event_id: eventId || null, pixel_id: id, test_event_code_present: Boolean(testCode) }));
+          console.info(             '[rk-track]',             JSON.stringify({               event: metaEvent,               event_id: eventId || null,               pixel_id: id,               test_event_code_present: Boolean(testCode),             }),           );
         });
       } else {
         window.fbq('track', metaEvent, fbParams, fbOpts);
