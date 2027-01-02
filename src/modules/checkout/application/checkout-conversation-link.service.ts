@@ -108,14 +108,21 @@ export class CheckoutConversationLinkService {
       return { status: 'PROCESSING' };
     }
 
-    const orderId = session.metadata?.orderId; const paymentLinkId = typeof session.payment_link === 'string' ? session.payment_link : session.payment_link?.id;
+    const orderId = session.metadata?.orderId;
+    const paymentLinkId = typeof session.payment_link === 'string' ? session.payment_link : session.payment_link?.id;
     if (!orderId && !paymentLinkId)
       throw new ConflictException(
         'Pedido não associado à sessão de pagamento.',
       );
 
     const order = await this.prisma.order.findFirst({
-      where: { OR: [{ id: orderId ?? '' }, { providerOrderId: session.id }, ...(paymentLinkId ? [{ providerOrderId: paymentLinkId }] : [])] }, orderBy: { createdAt: 'desc' },
+      where: {
+          OR: [
+            { id: orderId ?? '' },
+            { providerOrderId: session.id },
+            ...(paymentLinkId ? [{ providerOrderId: paymentLinkId }] : []),
+          ],
+        }, orderBy: { createdAt: 'desc' },
       select: {
         id: true,
         provider: true,
@@ -236,13 +243,20 @@ export class CheckoutConversationLinkService {
       );
     }
 
-    const orderId = session.metadata?.orderId; const paymentLinkId = typeof session.payment_link === 'string' ? session.payment_link : session.payment_link?.id;
+    const orderId = session.metadata?.orderId;
+    const paymentLinkId = typeof session.payment_link === 'string' ? session.payment_link : session.payment_link?.id;
     if ((!orderId && !paymentLinkId) || session.payment_status !== 'paid') {
       throw new ConflictException('A compra ainda não está confirmada.');
     }
 
     const order = await this.prisma.order.findFirst({
-      where: { OR: [{ id: orderId ?? '' }, { providerOrderId: session.id }, ...(paymentLinkId ? [{ providerOrderId: paymentLinkId }] : [])] }, orderBy: { createdAt: 'desc' },
+      where: {
+          OR: [
+            { id: orderId ?? '' },
+            { providerOrderId: session.id },
+            ...(paymentLinkId ? [{ providerOrderId: paymentLinkId }] : []),
+          ],
+        }, orderBy: { createdAt: 'desc' },
       select: {
         id: true,
         customerId: true,
