@@ -1127,3 +1127,10 @@ img,video{max-width:100%}
 .rk-journey-section .rk-journey-screens img{display:block!important;width:100%!important;max-width:175px!important;height:auto!important;margin-inline:auto!important}
 .rk-journey-section .rk-btn{display:flex!important;width:fit-content!important;max-width:100%!important;margin-inline:auto!important;justify-content:center!important;text-align:center!important}
 }
+/* Home mobile v18: celulares um pouco menores, topo alinhado, legendas alinhadas; botao/flutuante intactos */
+@media(max-width:820px){
+.rk-journey-section .rk-journey-screens{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:start!important;justify-content:center!important;gap:10px!important;width:100%!important;max-width:340px!important;margin-inline:auto!important}
+.rk-journey-section .rk-journey-figure,.rk-journey-section .rk-journey-figure:first-child,.rk-journey-section .rk-journey-figure:last-child{transform:none!important;margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;min-width:0!important;align-self:start!important}
+.rk-journey-section .rk-journey-screens img{display:block!important;width:100%!important;max-width:155px!important;height:auto!important;margin:0 auto!important}
+.rk-journey-section .rk-journey-figure figcaption{margin-top:.55rem!important;min-height:2.2em!important;text-align:center!important}
+}
