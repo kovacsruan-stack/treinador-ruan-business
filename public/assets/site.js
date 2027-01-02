@@ -2,7 +2,7 @@ window.__rkSiteJs = true;
 (() => {
   if (window.__rkTrackingLoaded) return;
   const s = document.createElement('script');
-  s.src = '/assets/tracking.js?v=7';
+  s.src = '/assets/tracking.js?v=8';
   s.defer = true;
   document.head.appendChild(s);
 })();
