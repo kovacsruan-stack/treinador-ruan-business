@@ -109,7 +109,7 @@ export class CheckoutConversationLinkService {
     }
 
     const orderId = session.metadata?.orderId; const paymentLinkId = typeof session.payment_link === 'string' ? session.payment_link : session.payment_link?.id;
-    if (!orderId)
+    if (!orderId && !paymentLinkId)
       throw new ConflictException(
         'Pedido não associado à sessão de pagamento.',
       );
@@ -237,7 +237,7 @@ export class CheckoutConversationLinkService {
     }
 
     const orderId = session.metadata?.orderId; const paymentLinkId = typeof session.payment_link === 'string' ? session.payment_link : session.payment_link?.id;
-    if (!orderId || session.payment_status !== 'paid') {
+    if ((!orderId && !paymentLinkId) || session.payment_status !== 'paid') {
       throw new ConflictException('A compra ainda não está confirmada.');
     }
 
